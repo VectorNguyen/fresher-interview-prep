@@ -1,6 +1,6 @@
-import { ApiError } from './http';
-import type { GeminiClientLike } from './gemini';
-import type { SessionQuestionRow, SessionRepo, SessionRow, TurnRow } from './sessionRepo';
+import { ApiError } from './http.js';
+import type { GeminiClientLike } from './gemini.js';
+import type { SessionQuestionRow, SessionRepo, SessionRow, TurnRow } from './sessionRepo.js';
 
 export interface ServiceDeps {
   repo: SessionRepo;

@@ -1,8 +1,8 @@
-import { SkipQuestionSchema } from '../../../shared/schemas';
-import { requireAuth } from '../../_lib/auth';
-import { getServiceDeps } from '../../_lib/deps';
-import { extractSessionId, handleRouteError, jsonResponse, parseJsonBody } from '../../_lib/http';
-import { skipQuestion } from '../../_lib/sessionService';
+import { SkipQuestionSchema } from '../../../shared/schemas.js';
+import { requireAuth } from '../../_lib/auth.js';
+import { getServiceDeps } from '../../_lib/deps.js';
+import { extractSessionId, handleRouteError, jsonResponse, parseJsonBody } from '../../_lib/http.js';
+import { skipQuestion } from '../../_lib/sessionService.js';
 
 export async function POST(request: Request): Promise<Response> {
   try {

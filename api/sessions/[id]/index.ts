@@ -1,7 +1,7 @@
-import { requireAuth } from '../../_lib/auth';
-import { getServiceDeps } from '../../_lib/deps';
-import { extractSessionId, handleRouteError, jsonResponse } from '../../_lib/http';
-import { getSessionView } from '../../_lib/sessionService';
+import { requireAuth } from '../../_lib/auth.js';
+import { getServiceDeps } from '../../_lib/deps.js';
+import { extractSessionId, handleRouteError, jsonResponse } from '../../_lib/http.js';
+import { getSessionView } from '../../_lib/sessionService.js';
 
 export async function GET(request: Request): Promise<Response> {
   try {

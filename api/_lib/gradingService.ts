@@ -4,17 +4,17 @@ import type {
   SessionRepo,
   SessionScoreWriter,
   TurnRow,
-} from './sessionRepo';
-import { verifyAllCriteriaCitations } from '../../shared/citation';
+} from './sessionRepo.js';
+import { verifyAllCriteriaCitations } from '../../shared/citation.js';
 import {
   calculateQuestionScore,
   calculateSessionScores,
   calculateValidCitationRatio,
-} from '../../shared/scoring';
+} from '../../shared/scoring.js';
 import {
   decideTurnTransition,
   type TurnTransitionOutput,
-} from '../../shared/stateMachine';
+} from '../../shared/stateMachine.js';
 import type {
   FinishMode,
   GeminiGradingResult,
@@ -25,17 +25,17 @@ import type {
   TargetQuestionCount,
   TurnPromptType,
   VerifiedEvidenceItem,
-} from '../../shared/types';
+} from '../../shared/types.js';
 import {
   MIN_MEANINGFUL_CALL_MS,
   callGeminiStructured,
   type GeminiClientLike,
-} from './gemini';
+} from './gemini.js';
 import {
   PROMPT_VERSION,
   buildCitationRepairPrompt,
   buildGradingPrompt,
-} from './promptBuilder';
+} from './promptBuilder.js';
 
 export interface TurnForGrading {
   id: string;

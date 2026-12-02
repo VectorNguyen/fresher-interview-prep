@@ -1,4 +1,4 @@
-import type { SessionStatus } from './types';
+import type { SessionStatus } from './types.js';
 
 export const DAILY_SESSION_LIMIT = 3;
 export const VIETNAM_UTC_OFFSET_MS = 7 * 60 * 60 * 1000;

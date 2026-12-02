@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import type { Criterion, Level, Role, TurnPromptType } from '../../shared/types';
+import type { Criterion, Level, Role, TurnPromptType } from '../../shared/types.js';
 
 export const PROMPT_VERSION = 'spec13-rubric-v1.0';
 

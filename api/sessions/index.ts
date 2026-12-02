@@ -1,8 +1,8 @@
-import { CreateSessionSchema } from '../../shared/schemas';
-import { requireAuth } from '../_lib/auth';
-import { getServiceDeps } from '../_lib/deps';
-import { handleRouteError, jsonResponse, parseJsonBody } from '../_lib/http';
-import { createSession } from '../_lib/sessionService';
+import { CreateSessionSchema } from '../../shared/schemas.js';
+import { requireAuth } from '../_lib/auth.js';
+import { getServiceDeps } from '../_lib/deps.js';
+import { handleRouteError, jsonResponse, parseJsonBody } from '../_lib/http.js';
+import { createSession } from '../_lib/sessionService.js';
 
 export async function POST(request: Request): Promise<Response> {
   try {

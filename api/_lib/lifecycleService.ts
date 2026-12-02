@@ -1,28 +1,28 @@
 import type { z } from 'zod';
-import { verifyAllCriteriaCitations } from '../../shared/citation';
+import { verifyAllCriteriaCitations } from '../../shared/citation.js';
 import type {
   FinishSessionSchema,
   RegradeSessionSchema,
   SkipFollowupSchema,
   SkipQuestionSchema,
-} from '../../shared/schemas';
-import { calculateValidCitationRatio } from '../../shared/scoring';
-import { resolveEarlyExitQuestionStatuses, resolveSkipOutcome } from '../../shared/stateMachine';
+} from '../../shared/schemas.js';
+import { calculateValidCitationRatio } from '../../shared/scoring.js';
+import { resolveEarlyExitQuestionStatuses, resolveSkipOutcome } from '../../shared/stateMachine.js';
 import type {
   FinishMode,
   GeminiGradingResult,
   QuestionStatus,
   RawEvidenceQuote,
   SessionReportSummary,
-} from '../../shared/types';
+} from '../../shared/types.js';
 import {
   FINISH_DEADLINE_BUDGET_MS,
   backfillUngradedQuestions,
   finalizeAndPersistSessionScores,
   regradeUnverifiedQuestions,
   type BatchGradingContext,
-} from './gradingService';
-import { ApiError } from './http';
+} from './gradingService.js';
+import { ApiError } from './http.js';
 import {
   assertInProgress,
   loadOwnedSession,
@@ -31,8 +31,8 @@ import {
   turnsOf,
   type QuestionView,
   type ServiceDeps,
-} from './sessionCommon';
-import type { GradingRow, SessionQuestionRow, SessionRepo, SessionRow, TurnRow } from './sessionRepo';
+} from './sessionCommon.js';
+import type { GradingRow, SessionQuestionRow, SessionRepo, SessionRow, TurnRow } from './sessionRepo.js';
 
 export { FINISH_DEADLINE_BUDGET_MS };
 /** Ngưỡng tỷ lệ trích dẫn hợp lệ để cho phép "Chấm lại báo cáo" (AC-23/24). */
