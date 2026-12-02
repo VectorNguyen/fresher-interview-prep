@@ -22,7 +22,7 @@ Vòng sửa 1: `reviews/prompts/phase-0-fix-1.md` — cập nhật 2 ô "(chờ 
 | 0.4 | `.env.example` 4 biến rỗng | Đạt |
 | 0.5 | `.gitignore` Node/Vite + `.agy-session` | Đạt — `git check-ignore`: `.env`, `.env.local`, `.agy-session` bị ignore; `.env.example` không bị ignore |
 | 0.6 | Remote origin đúng URL | Đạt |
-| 0.7 | Commit `chore: khởi tạo quy ước dự án` + push | Commit: đạt. Push: **chờ bạn đồng ý** |
+| 0.7 | Commit `chore: khởi tạo quy ước dự án` + push | Đạt — c8ab4cd, push `main` lên origin ngày 2026-12-02 sau khi bạn đồng ý |
 | G1 | Không secret | Đạt — grep `AIza|sk-|eyJ|service_role|_KEY=<giá trị>` không có kết quả thật |
 | G2 | Dòng ai-log | Đạt |
 | G3 | Commit đúng quy ước | Đạt |
