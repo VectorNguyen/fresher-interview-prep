@@ -5,10 +5,10 @@
     "api/**/*.ts": {
       "maxDuration": 30
     },
-    "api/sessions/[id]/answer.ts": {
+    "api/sessions/*/answer.ts": {
       "maxDuration": 60
     },
-    "api/sessions/[id]/finish.ts": {
+    "api/sessions/*/finish.ts": {
       "maxDuration": 120
     }
   },
