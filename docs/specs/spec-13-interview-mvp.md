@@ -42,7 +42,7 @@ SPEC-13 là ứng dụng web luyện trả lời câu hỏi phỏng vấn kỹ t
 
 ### 1.5 Ngoài phạm vi (Out of scope)
 - Các nhà cung cấp OAuth / mạng xã hội khác ngoài Google (GitHub, Facebook, Apple, v.v.).
-- Phỏng vấn bằng giọng nói / video / chuyển giọng nói thành văn bản (STT/TTS).
+- Phỏng vấn bằng video, ghi âm/lưu trữ tệp âm thanh hoặc chuyển đổi giọng nói (STT/TTS) ở phía server. *(Lưu ý: Tính năng đọc câu hỏi và nhập trả lời bằng giọng nói **chỉ chạy trên trình duyệt bằng Web Speech API** đã được duyệt bổ sung cho **giai đoạn sau M1**, không thay đổi backend/schema/prompt Gemini và không gửi audio lên server — xem AC-30…AC-33.)*
 - Live coding, trình biên dịch hoặc chạy code trực tiếp.
 - Tải lên CV hoặc dán mô tả công việc (JD) để sinh câu hỏi động.
 - Giao diện quản trị ngân hàng câu hỏi (Admin CMS) hoặc cho người dùng tự tạo/sửa câu hỏi.
@@ -300,6 +300,10 @@ Với một buổi gồm `N` câu chính (`N ∈ {3, 5, 7}`):
 | **AC-27** | Luồng 4 | **Given** người dùng có ít nhất 2 buổi đã kết thúc (`Hoàn thành` hoặc `Kết thúc sớm`), **When** mở Lịch sử hoặc lọc theo Vị trí/Mức độ, **Then** màn hình hiển thị điểm buổi gần nhất kèm delta so với buổi liền trước cùng vị trí–mức độ, trung bình 3 tiêu chí kèm chỉ báo tiêu chí thấp nhất, tổng số buổi và tỷ lệ trả lời trung bình `M/N`, cùng biểu đồ đường xu hướng có tooltip ghi ngày, `3/5/7 câu` và `M/N`. |
 | **AC-28** | Luồng 4 | **Given** người dùng mới có `0` hoặc `1` buổi đã kết thúc trong bộ lọc hiện tại, **When** mở màn Lịch sử, **Then** không hiển thị biểu đồ xu hướng rỗng/lỗi hay delta giả; với `0` buổi hiện trạng thái trống kèm nút tới Setup, với `1` buổi hiện chỉ số buổi đầu và ghi chú cần từ 2 buổi để xem biểu đồ tiến bộ. |
 | **AC-29** | Luồng 3 | **Given** người dùng đang ở câu chính thứ `N` và chưa trả lời câu chính nào trước đó (`M = 0`), **When** bấm "Bỏ qua câu" và xác nhận hộp thoại *"Bạn chưa trả lời câu nào — buổi sẽ bị hủy"*, **Then** không gọi Gemini, phiên chuyển sang `cancelled`, không tạo báo cáo, không xuất hiện trong Lịch sử và không bị trừ vào quota 3 buổi/ngày. |
+| **AC-30** | Luồng 3 *(Sau M1)* | **Given** người dùng đang ở màn Phỏng vấn (`/sessions/:id`) trên trình duyệt hỗ trợ `window.speechSynthesis`, **When** bấm nút 🔊 đọc câu hỏi trên câu hỏi chính hoặc câu hỏi tiếp nối, **Then** trình duyệt đọc nội dung câu hỏi bằng `window.speechSynthesis` với ngôn ngữ `vi-VN` (hỗ trợ dừng đọc khi bấm lại) và không gửi bất kỳ dữ liệu âm thanh nào lên server. |
+| **AC-31** | Luồng 3 *(Sau M1)* | **Given** người dùng đang ở màn Phỏng vấn trên trình duyệt hỗ trợ `SpeechRecognition` / `webkitSpeechRecognition` và đã cấp quyền micro, **When** bấm nút 🎤 ghi âm và nói câu trả lời, **Then** trình duyệt nhận diện tiếng Việt (`lang = 'vi-VN'`, bật `interimResults`) và đổ transcript trực tiếp vào ô trả lời văn bản; người dùng chỉnh sửa được nội dung trước khi bấm **"Gửi câu trả lời"** và hệ thống vẫn áp dụng đầy đủ luật tối thiểu `10` ký tự sau khi trim (`AC-09`). |
+| **AC-32** | Luồng 3 *(Sau M1)* | **Given** người dùng mở màn Phỏng vấn trên trình duyệt không hỗ trợ `SpeechRecognition` / `webkitSpeechRecognition` hoặc từ chối quyền truy cập micro, **When** màn hình tải xong hoặc khi người dùng bấm nút 🎤 và bị từ chối quyền, **Then** hệ thống ẩn nút 🎤, hiển thị thông báo rõ ràng bằng tiếng Việt, và người dùng vẫn nhập văn bản và gửi câu trả lời bình thường. |
+| **AC-33** | Luồng 3 *(Sau M1)* | **Given** người dùng sử dụng tính năng 🔊 đọc câu hỏi hoặc 🎤 nhập giọng nói trên màn Phỏng vấn, **When** câu trả lời được gửi đi, **Then** backend API (`api/`), schema cơ sở dữ liệu và prompt Gemini không thay đổi (chỉ nhận chuỗi văn bản `answerText`), tuyệt đối không gửi hoặc lưu dữ liệu audio lên server. |
 
 ---
 
@@ -367,12 +371,13 @@ erDiagram
   - Thanh tiêu đề hiển thị Vị trí, Mức độ, tiến độ `Câu k/N` và số lượt follow-up hiện tại.
   - Khung hội thoại hiển thị câu hỏi chính, câu trả lời đã gửi và câu hỏi follow-up (nếu có) của câu hiện tại.
   - Ô nhập văn bản kèm bộ đếm/gợi ý tối thiểu 10 ký tự và nút **"Gửi câu trả lời"**.
+  - *(Bổ sung sau M1 — Web Speech API phía trình duyệt):* Nút 🔊 đọc câu hỏi (`window.speechSynthesis`, `vi-VN`) trên câu hỏi chính/tiếp nối và nút 🎤 ghi âm (`SpeechRecognition` / `webkitSpeechRecognition`, `lang: 'vi-VN'`, `interimResults`) đổ transcript vào ô trả lời cho phép chỉnh sửa trước khi gửi; nếu trình duyệt không hỗ trợ hoặc bị từ chối quyền micro thì ẩn nút 🎤, hiện thông báo và vẫn nhập chữ bình thường. Không gửi audio lên server.
   - Nút **"Bỏ qua câu"**, nút **"Hủy buổi"** (chỉ hiện khi chưa trả lời câu nào) hoặc **"Kết thúc sớm"** (chỉ hiện sau khi đã trả lời ≥ 1 câu chính, kèm hộp thoại xác nhận).
 - **Trạng thái:**
   - *Loading:* Tải lại phiên từ DB khi mở/F5; khi gửi trả lời hiện trạng thái *"AI đang đọc câu trả lời..."* và sau `> 8 giây` hiện thêm *"AI đang xử lý lâu hơn bình thường, vui lòng chờ thêm..."*.
   - *Empty:* Không áp dụng cho phiên hợp lệ; nếu đường dẫn phiên không tồn tại hoặc không thuộc quyền sở hữu thì hiển thị thông báo kèm nút quay về Setup/Lịch sử.
   - *Error:* Lỗi validation tại chỗ khi câu trả lời `< 10` ký tự; khi Gemini lỗi/timeout (`25s`), giữ nguyên câu trả lời đã lưu và hiện thông báo lỗi kèm 2 nút **"Thử lại"** và **"Bỏ qua follow-up & sang câu tiếp"**.
-- **AC liên quan:** AC-03, AC-09, AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-17, AC-18, AC-19, AC-29.
+- **AC liên quan:** AC-03, AC-09, AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-17, AC-18, AC-19, AC-29, AC-30, AC-31, AC-32, AC-33 *(AC-30…AC-33 triển khai sau M1)*.
 
 ### 8.4 Màn hình 4: Báo cáo buổi phỏng vấn (`/reports/:id`)
 - **Mục đích:** Trình bày kết quả đánh giá theo rubric 3 tiêu chí, nhận xét kèm dẫn chứng nguyên văn từng câu và hỗ trợ chấm lại khi cần.
