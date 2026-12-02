@@ -4,6 +4,12 @@
   "functions": {
     "api/**/*.ts": {
       "maxDuration": 30
+    },
+    "api/sessions/[id]/answer.ts": {
+      "maxDuration": 60
+    },
+    "api/sessions/[id]/finish.ts": {
+      "maxDuration": 120
     }
   },
   "rewrites": [
