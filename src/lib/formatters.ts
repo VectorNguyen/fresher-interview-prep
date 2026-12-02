@@ -1,4 +1,4 @@
-import type { Level, Role, SessionStatus } from '../../shared/types';
+import type { Criterion, Level, Role, SessionStatus } from '../../shared/types';
 
 export const ROLE_LABELS: Record<Role, string> = {
   frontend: 'Frontend',
@@ -17,6 +17,12 @@ export const STATUS_LABELS: Record<SessionStatus, string> = {
   ended_early: 'Kết thúc sớm',
   grading_failed: 'Chờ chấm',
   cancelled: 'Đã hủy',
+};
+
+export const CRITERION_LABELS: Record<Criterion, string> = {
+  accuracy: 'Độ đúng kỹ thuật',
+  structure: 'Cấu trúc trình bày',
+  examples: 'Ví dụ cụ thể',
 };
 
 const VN_DATE_TIME = new Intl.DateTimeFormat('vi-VN', {
