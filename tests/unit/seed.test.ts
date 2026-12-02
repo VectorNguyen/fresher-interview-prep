@@ -67,16 +67,16 @@ function parseSeedRows(sql: string): SeedRow[] {
 const rows = parseSeedRows(SQL);
 
 describe('supabase/seed.sql — ngân hàng câu hỏi (AC-08)', () => {
-  it('có ≥ 60 câu, slug duy nhất', () => {
-    expect(rows.length).toBeGreaterThanOrEqual(60);
+  it('có ≥ 120 câu, slug duy nhất', () => {
+    expect(rows.length).toBeGreaterThanOrEqual(120);
     expect(new Set(rows.map((r) => r.slug)).size).toBe(rows.length);
   });
 
-  it('mỗi cặp Vị trí–Mức độ có ≥ 10 câu', () => {
+  it('mỗi cặp Vị trí–Mức độ có ≥ 20 câu', () => {
     for (const role of ['frontend', 'backend', 'fullstack']) {
       for (const level of ['intern', 'fresher']) {
         const count = rows.filter((r) => r.role === role && r.level === level).length;
-        expect(count, `${role}/${level}`).toBeGreaterThanOrEqual(10);
+        expect(count, `${role}/${level}`).toBeGreaterThanOrEqual(20);
       }
     }
     expect(rows.every((r) => ['frontend', 'backend', 'fullstack'].includes(r.role))).toBe(true);
