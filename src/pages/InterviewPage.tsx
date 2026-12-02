@@ -1,638 +1,518 @@
-import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AppLayout } from '../components/AppLayout';
-// TODO: thay bằng dữ liệu thật
-import { PLACEHOLDER_INTERVIEW } from '../data/placeholder';
+import { ConfirmDialog } from '../components/ConfirmDialog';
+import { MIN_ANSWER_LENGTH, SLOW_AI_NOTICE_MS, SLOW_AI_NOTICE_TEXT } from '../constants/setup';
+import { apiFetch } from '../lib/api';
+import { ApiClientError } from '../lib/apiClient';
+import { LEVEL_LABELS, ROLE_LABELS } from '../lib/formatters';
+import {
+  SKIP_CANCEL_CONFIRM_TEXT,
+  countFinishedAnswers,
+  deriveExitActions,
+  followupLabel,
+  isSessionMissing,
+  shouldConfirmCancelOnSkip,
+} from '../lib/interviewState';
+import {
+  deriveInterviewPosition,
+  validateAnswerText,
+  type AnswerResponse,
+  type InterviewPosition,
+  type SessionView,
+} from '../lib/viewModels';
+
+type Busy = null | 'answer' | 'finish' | 'skip' | 'skip_followup' | 'cancel';
+type Dialog = null | 'cancel' | 'end_early' | 'skip_cancel';
+type FinishMode = 'complete' | 'early_exit';
+
+type SkipResponse =
+  | { outcome: 'next_question' | 'ready_to_finish'; answeredCount: number }
+  | { outcome: 'confirm_cancel_required' | 'cancelled'; answeredCount: number };
+
+const PRIMARY_BTN =
+  'inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container text-on-primary font-semibold hover:bg-primary transition-colors disabled:opacity-60 disabled:cursor-not-allowed';
+const SECONDARY_BTN =
+  'inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-surface-container text-on-surface font-semibold hover:bg-surface-container-high transition-colors disabled:opacity-60 disabled:cursor-not-allowed';
+
+function toError(e: unknown, fallback: string): Error {
+  return e instanceof Error ? e : new Error(fallback);
+}
 
 export function InterviewPage() {
-  const { id } = useParams<{ id: string }>();
+  const { id = '' } = useParams();
   const navigate = useNavigate();
+  const [view, setView] = useState<SessionView | null>(null);
+  const [loadError, setLoadError] = useState<unknown>(null);
+  const [answer, setAnswer] = useState('');
+  const [busy, setBusy] = useState<Busy>(null);
+  const [slow, setSlow] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
+  const [inlineError, setInlineError] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<Dialog>(null);
+  const finishing = useRef(false);
 
-  // TODO: thay bằng dữ liệu thật
-  const [answerText, setAnswerText] = useState(
-    PLACEHOLDER_INTERVIEW.defaultDraftAnswer
+  const loadSession = useCallback(
+    () =>
+      apiFetch<SessionView>(`/api/sessions/${id}`).then(
+        (data) => {
+          setView(data);
+          setLoadError(null);
+        },
+        (e: unknown) => setLoadError(e)
+      ),
+    [id]
   );
-  const [simState, setSimState] = useState<'idle' | 'loading' | 'error'>(
-    'idle'
+
+  useEffect(() => {
+    let active = true;
+    apiFetch<SessionView>(`/api/sessions/${id}`).then(
+      (data) => active && setView(data),
+      (e: unknown) => active && setLoadError(e)
+    );
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  // Thông báo "AI đang xử lý lâu hơn bình thường" sau 8 giây (AC-17).
+  useEffect(() => {
+    if (busy !== 'answer' && busy !== 'finish') return;
+    const timer = window.setTimeout(() => setSlow(true), SLOW_AI_NOTICE_MS);
+    return () => {
+      window.clearTimeout(timer);
+      setSlow(false);
+    };
+  }, [busy]);
+
+  const position: InterviewPosition | null = view ? deriveInterviewPosition(view) : null;
+
+  const finish = useCallback(
+    async (mode: FinishMode) => {
+      if (finishing.current) return;
+      finishing.current = true;
+      setDialog(null);
+      setBusy('finish');
+      setError(null);
+      try {
+        await apiFetch(`/api/sessions/${id}/finish`, { body: { mode } });
+        navigate(`/reports/${id}`, { replace: true });
+      } catch (e) {
+        setError(toError(e, 'Không thể tổng hợp báo cáo.'));
+        setBusy(null);
+        finishing.current = false;
+      }
+    },
+    [id, navigate]
   );
-  const [showEarlyExitModal, setShowEarlyExitModal] = useState(false);
-  const [showCancelModal, setShowCancelModal] = useState(false);
 
-  const trimmedLength = answerText.trim().length;
-  const lengthPercent = Math.min(100, Math.round((trimmedLength / 350) * 100));
+  useEffect(() => {
+    if (!position) return;
+    if (position.kind === 'finished') navigate(`/reports/${id}`, { replace: true });
+    if (position.kind === 'ready_to_finish' && !finishing.current && error === null) void finish('complete');
+  }, [position, id, navigate, finish, error]);
 
-  const lengthBadge =
-    trimmedLength < 10
-      ? {
-          barClass: 'bg-error',
-          pillClass: 'bg-error-container text-on-error-container',
-          icon: 'warning',
-          label: 'Quá ngắn',
-        }
-      : trimmedLength < 80
-        ? {
-            barClass: 'bg-tertiary-fixed-dim',
-            pillClass: 'bg-tertiary-fixed text-on-tertiary-fixed',
-            icon: 'info',
-            label: 'Cần chi tiết hơn',
-          }
-        : {
-            barClass: 'bg-secondary',
-            pillClass: 'bg-secondary-container text-on-secondary-container',
-            icon: 'check_circle',
-            label: 'Độ dài phù hợp',
-          };
+  const send = async (retryTurnId?: string) => {
+    if (!position || position.kind !== 'answering') return;
+    if (!retryTurnId) {
+      const invalid = validateAnswerText(answer, MIN_ANSWER_LENGTH);
+      if (invalid) {
+        // AC-09: chặn tại UI, không gọi API.
+        setInlineError(invalid);
+        return;
+      }
+    }
+    setInlineError(null);
+    setError(null);
+    setBusy('answer');
+    try {
+      const res = await apiFetch<AnswerResponse>(`/api/sessions/${id}/answer`, {
+        body: {
+          sessionQuestionId: position.question.id,
+          answerText: retryTurnId ? position.pendingTurn?.userAnswer ?? '' : answer,
+          ...(retryTurnId ? { retryTurnId } : {}),
+        },
+      });
+      setAnswer('');
+      setBusy(null);
+      if (res.outcome === 'ready_to_finish') {
+        void finish('complete');
+        return;
+      }
+      await loadSession();
+    } catch (e) {
+      setBusy(null);
+      if (e instanceof ApiClientError && e.code === 'ANSWER_TOO_SHORT') {
+        setInlineError(e.message);
+        return;
+      }
+      // Câu trả lời đã lưu trước khi chấm: tải lại để hiện lượt đã lưu kèm 2 nút khôi phục.
+      setError(toError(e, 'Đã có lỗi xảy ra.'));
+      setAnswer('');
+      await loadSession();
+    }
+  };
 
-  const sessionReportTarget = id || PLACEHOLDER_INTERVIEW.reportId;
+  const skipQuestion = async (confirmCancelIfEmpty = false) => {
+    if (!view || !position || position.kind !== 'answering') return;
+    if (!confirmCancelIfEmpty && shouldConfirmCancelOnSkip(view, position.question)) {
+      setDialog('skip_cancel');
+      return;
+    }
+    setError(null);
+    setInlineError(null);
+    setBusy('skip');
+    try {
+      const res = await apiFetch<SkipResponse>(`/api/sessions/${id}/skip`, {
+        body: { sessionQuestionId: position.question.id, confirmCancelIfEmpty },
+      });
+      setBusy(null);
+      if (res.outcome === 'confirm_cancel_required') {
+        setDialog('skip_cancel');
+        return;
+      }
+      setDialog(null);
+      if (res.outcome === 'cancelled') {
+        navigate('/setup', { replace: true });
+        return;
+      }
+      setAnswer('');
+      if (res.outcome === 'ready_to_finish') {
+        void finish('complete');
+        return;
+      }
+      await loadSession();
+    } catch (e) {
+      setBusy(null);
+      setDialog(null);
+      setError(toError(e, 'Không thể bỏ qua câu này.'));
+    }
+  };
+
+  const skipFollowup = async () => {
+    if (!position || position.kind !== 'answering') return;
+    setError(null);
+    setBusy('skip_followup');
+    try {
+      const res = await apiFetch<{ outcome: 'next_question' | 'ready_to_finish' }>(
+        `/api/sessions/${id}/skip-followup`,
+        { body: { sessionQuestionId: position.question.id } }
+      );
+      setBusy(null);
+      setAnswer('');
+      if (res.outcome === 'ready_to_finish') {
+        void finish('complete');
+        return;
+      }
+      await loadSession();
+    } catch (e) {
+      setBusy(null);
+      setError(toError(e, 'Không thể chuyển sang câu tiếp.'));
+    }
+  };
+
+  const cancelSession = async () => {
+    setError(null);
+    setBusy('cancel');
+    try {
+      await apiFetch(`/api/sessions/${id}/cancel`, { body: {} });
+      navigate('/setup', { replace: true });
+    } catch (e) {
+      setBusy(null);
+      setDialog(null);
+      setError(toError(e, 'Không thể hủy buổi phỏng vấn.'));
+      await loadSession();
+    }
+  };
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void send();
+  };
+
+  if (loadError && isSessionMissing(loadError)) {
+    return (
+      <AppLayout>
+        <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-4">
+          <span className="material-symbols-outlined text-[48px] text-on-surface-variant">search_off</span>
+          <h1 className="font-headline-md text-headline-md text-on-surface">Không tìm thấy buổi phỏng vấn</h1>
+          <p className="font-body-md text-body-md text-on-surface-variant">
+            Buổi phỏng vấn này không tồn tại hoặc không thuộc tài khoản của bạn.
+          </p>
+          <div className="flex flex-wrap justify-center gap-3">
+            <Link className={PRIMARY_BTN} to="/setup">
+              Về màn Thiết lập
+            </Link>
+            <Link className={SECONDARY_BTN} to="/history">
+              Xem Lịch sử
+            </Link>
+          </div>
+        </div>
+      </AppLayout>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <AppLayout>
+        <div className="max-w-3xl mx-auto px-4 py-10">
+          <div className="p-4 rounded-xl bg-error-container text-on-error-container space-y-3" role="alert">
+            <p>{toError(loadError, 'Không tải được buổi phỏng vấn.').message}</p>
+            <button className={PRIMARY_BTN} onClick={() => void loadSession()} type="button">
+              <span className="material-symbols-outlined text-[18px]">refresh</span>
+              Thử lại
+            </button>
+          </div>
+        </div>
+      </AppLayout>
+    );
+  }
+
+  if (!view || !position) {
+    return (
+      <AppLayout>
+        <div aria-busy="true" className="w-full max-w-3xl mx-auto px-4 sm:px-6 py-8 space-y-5" role="status">
+          <span className="sr-only">Đang tải buổi phỏng vấn...</span>
+          <div className="h-4 w-40 rounded bg-surface-container animate-pulse"></div>
+          <div className="h-8 w-56 rounded bg-surface-container animate-pulse"></div>
+          <div className="h-2 w-full rounded-full bg-surface-container animate-pulse"></div>
+          <div className="h-24 w-4/5 rounded-xl bg-surface-container animate-pulse"></div>
+          <div className="h-44 w-full rounded-xl bg-surface-container animate-pulse"></div>
+        </div>
+      </AppLayout>
+    );
+  }
+
+  const { session } = view;
+  const exits = deriveExitActions(view);
+  const finishedAnswers = countFinishedAnswers(view);
+  const answering = position.kind === 'answering' && busy !== 'finish';
+  const locked = busy !== null;
+  const pending = position.kind === 'answering' ? position.pendingTurn : null;
 
   return (
     <AppLayout>
-      {/* Status & Session Progress Bar Strip */}
-      <div className="w-full bg-surface-container-lowest shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-          {/* Left: Role & Current Round Metadata */}
-          <div className="flex items-center flex-wrap gap-2.5">
-            {/* TODO: thay bằng dữ liệu thật */}
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label-badge text-label-badge bg-primary-fixed text-on-primary-fixed">
-              <span className="material-symbols-outlined text-[15px]">
-                terminal
+      <div className="w-full max-w-3xl mx-auto px-4 sm:px-6 py-8 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="font-body-sm text-body-sm text-on-surface-variant">
+              {ROLE_LABELS[session.role]} · {LEVEL_LABELS[session.level]}
+            </p>
+            <h1 className="font-headline-md text-headline-md text-on-surface">
+              {answering && position.kind === 'answering'
+                ? `Câu ${position.questionNumber}/${position.totalQuestions}`
+                : 'Đang tổng hợp báo cáo'}
+            </h1>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {answering && position.kind === 'answering' && (
+              <span
+                aria-label={`Đã dùng ${position.question.followupCount} trên 2 câu follow-up`}
+                className="px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container font-body-sm text-body-sm"
+              >
+                {followupLabel(position.question.followupCount)}
               </span>
-              {PLACEHOLDER_INTERVIEW.roleLabel}
+            )}
+            <span className="px-3 py-1 rounded-full bg-surface-container text-on-surface-variant font-body-sm text-body-sm">
+              Đã trả lời {finishedAnswers}/{session.targetQuestionCount} câu
             </span>
-            <span className="inline-flex items-center px-2.5 py-1 rounded-full font-label-badge text-label-badge bg-surface-container-high text-on-surface">
-              {PLACEHOLDER_INTERVIEW.levelLabel}
-            </span>
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-label-badge text-label-badge bg-surface-container-highest text-primary">
-              <span className="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
-              {PLACEHOLDER_INTERVIEW.onlineLabel}
-            </span>
-          </div>
-
-          {/* Center: Progress Meter (Câu 2 / 5 - 40%) */}
-          <div className="flex items-center gap-3 w-full md:w-80">
-            {/* TODO: thay bằng dữ liệu thật */}
-            <span className="font-headline-sm text-headline-sm text-on-surface whitespace-nowrap">
-              Câu {PLACEHOLDER_INTERVIEW.currentQuestionIndex}/
-              {PLACEHOLDER_INTERVIEW.totalQuestions}
-            </span>
-            <div className="flex-1 h-2 rounded-full bg-surface-container overflow-hidden">
-              <div
-                className="h-full bg-primary-container rounded-full transition-all duration-500 ease-out"
-                style={{ width: `${PLACEHOLDER_INTERVIEW.progressPercent}%` }}
-              ></div>
-            </div>
-            <span className="font-label-code text-label-code text-on-surface-variant">
-              {PLACEHOLDER_INTERVIEW.progressPercent}%
-            </span>
-          </div>
-
-          {/* Right: Early Exit & Cancel Actions */}
-          <div className="flex items-center gap-3 self-end md:self-auto">
-            <button
-              className="font-body-sm text-body-sm text-on-surface-variant hover:text-error transition-colors"
-              id="open-cancel-link"
-              onClick={() => setShowCancelModal(true)}
-              type="button"
-            >
-              Hủy buổi phỏng vấn
-            </button>
-            <button
-              className="px-3.5 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-headline-sm text-headline-sm transition-all flex items-center gap-1.5"
-              id="open-early-exit-btn"
-              onClick={() => setShowEarlyExitModal(true)}
-              type="button"
-            >
-              <span className="material-symbols-outlined text-[18px]">
-                exit_to_app
-              </span>
-              Kết thúc sớm
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Workspace Canvas */}
-      <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        {/* Top System Notice (Proctoring & Neutral Workspace - No Scores) */}
-        <div className="bg-surface-container-low rounded-xl p-4 flex items-start sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <span className="material-symbols-outlined text-primary text-[22px]">
-              verified_user
-            </span>
-            <div>
-              <p className="font-headline-sm text-headline-sm text-on-surface">
-                Không gian phỏng vấn thời gian thực (Live Text-Workspace)
-              </p>
-              <p className="font-body-sm text-body-sm text-on-surface-variant">
-                Hệ thống đang ghi nhận câu trả lời thô của bạn. Không công bố
-                điểm số hay nhận xét trong suốt phiên phỏng vấn.
-              </p>
-            </div>
-          </div>
-          {/* TODO: thay bằng dữ liệu thật */}
-          <div className="hidden lg:flex items-center gap-2 text-on-surface-variant font-label-code text-label-code bg-surface-container-lowest px-3 py-1.5 rounded-lg shadow-sm">
-            <span className="material-symbols-outlined text-[16px] text-secondary">
-              sync
-            </span>
-            {PLACEHOLDER_INTERVIEW.autoSaveText}
           </div>
         </div>
 
-        {/* Main Split Interaction Panel */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Conversation Flow Area (Questions & Previous Answers) */}
-          <div className="lg:col-span-7 space-y-4">
-            <div className="bg-surface-container-lowest rounded-xl shadow-sm p-5 sm:p-6 space-y-6">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-primary">
-                    chat_bubble
-                  </span>
-                  <h2 className="font-headline-md text-headline-md text-on-surface">
-                    Luồng câu hỏi kỹ thuật
-                  </h2>
-                </div>
-                {/* TODO: thay bằng dữ liệu thật */}
-                <span className="font-label-badge text-label-badge px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant">
-                  {PLACEHOLDER_INTERVIEW.topicTag}
-                </span>
-              </div>
+        <div className="w-full bg-surface-container rounded-full h-2 overflow-hidden">
+          <div
+            className="bg-primary-container h-full rounded-full transition-all duration-500"
+            style={{ width: `${(finishedAnswers / session.targetQuestionCount) * 100}%` }}
+          ></div>
+        </div>
 
-              {/* Thread Items */}
-              <div className="space-y-6">
-                {/* 1. AI Interviewer: Main Question */}
-                <div className="flex items-start gap-3.5">
-                  <div className="w-10 h-10 rounded-xl bg-primary-container text-on-primary flex items-center justify-center shrink-0 shadow-sm">
-                    <span className="material-symbols-outlined text-[22px]">
-                      smart_toy
-                    </span>
-                  </div>
-                  <div className="flex-1 space-y-2">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-headline-sm text-headline-sm text-on-surface">
-                        DevMock AI Interviewer
-                      </span>
-                      <span className="font-label-badge text-label-badge px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed">
-                        Câu hỏi chính
-                      </span>
-                      {/* TODO: thay bằng dữ liệu thật */}
-                      <span className="font-body-sm text-body-sm text-on-surface-variant">
-                        {PLACEHOLDER_INTERVIEW.mainQuestionTime}
-                      </span>
-                    </div>
-                    <div className="bg-surface-container-low rounded-xl p-4 sm:p-5 space-y-3">
-                      {/* TODO: thay bằng dữ liệu thật */}
-                      <p className="font-body-lg text-body-lg text-on-surface leading-relaxed">
-                        {PLACEHOLDER_INTERVIEW.mainQuestionParagraph1}
-                      </p>
-                      <p className="font-body-lg text-body-lg text-on-surface leading-relaxed">
-                        {PLACEHOLDER_INTERVIEW.mainQuestionParagraph2}
-                      </p>
-                      {/* Minimal Visual Schema Diagram */}
-                      <div className="bg-surface-container-lowest rounded-lg p-3 overflow-x-auto">
-                        <p className="font-label-badge text-label-badge text-on-surface-variant uppercase tracking-wider mb-2">
-                          Thực thể gợi ý tham chiếu
-                        </p>
-                        <div className="flex items-center gap-2 sm:gap-3 text-label-code font-label-code text-on-surface whitespace-nowrap text-xs">
-                          <span className="px-2 py-1 bg-surface-container rounded">
-                            {PLACEHOLDER_INTERVIEW.schemaReference.left}
-                          </span>
-                          <span className="text-primary font-bold">⇆</span>
-                          <span className="px-2 py-1 bg-primary-fixed text-on-primary-fixed rounded font-semibold">
-                            {PLACEHOLDER_INTERVIEW.schemaReference.middle}
-                          </span>
-                          <span className="text-primary font-bold">⇆</span>
-                          <span className="px-2 py-1 bg-surface-container rounded">
-                            {PLACEHOLDER_INTERVIEW.schemaReference.right}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+        {answering && position.kind === 'answering' && (
+          <>
+            <div className="space-y-3">
+              {position.completedTurns.map((t) => (
+                <div className="space-y-2" key={t.id}>
+                  <Bubble who="ai" label={t.promptType === 'main' ? 'Câu hỏi' : 'Follow-up'} text={t.promptText} />
+                  <Bubble who="user" label="Bạn" text={t.userAnswer} />
                 </div>
-
-                {/* 2. Candidate's Previous Response */}
-                <div className="flex items-start justify-end gap-3">
-                  <div className="max-w-[90%] sm:max-w-[85%] space-y-1 text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      {/* TODO: thay bằng dữ liệu thật */}
-                      <span className="font-body-sm text-body-sm text-on-surface-variant">
-                        {PLACEHOLDER_INTERVIEW.candidateTurnTime}
-                      </span>
-                      <span className="font-headline-sm text-headline-sm text-on-surface">
-                        Ứng viên
-                      </span>
-                    </div>
-                    <div className="bg-surface-container text-left rounded-2xl rounded-tr-sm p-4 text-on-surface font-body-md text-body-md space-y-2">
-                      {/* TODO: thay bằng dữ liệu thật */}
-                      <p>{PLACEHOLDER_INTERVIEW.candidateAnswerP1}</p>
-                      <p>
-                        {PLACEHOLDER_INTERVIEW.candidateAnswerP2Prefix}
-                        <code className="font-label-code text-primary bg-surface-container-lowest px-1.5 py-0.5 rounded">
-                          {PLACEHOLDER_INTERVIEW.candidateAnswerTableCode}
-                        </code>
-                        {PLACEHOLDER_INTERVIEW.candidateAnswerP2Mid}
-                        <code className="font-label-code text-primary bg-surface-container-lowest px-1.5 py-0.5 rounded">
-                          {PLACEHOLDER_INTERVIEW.candidateAnswerFk1}
-                        </code>{' '}
-                        và{' '}
-                        <code className="font-label-code text-primary bg-surface-container-lowest px-1.5 py-0.5 rounded">
-                          {PLACEHOLDER_INTERVIEW.candidateAnswerFk2}
-                        </code>
-                        {PLACEHOLDER_INTERVIEW.candidateAnswerP2Suffix}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="w-10 h-10 rounded-xl bg-surface-container-high text-on-surface flex items-center justify-center shrink-0">
-                    <span className="material-symbols-outlined text-[20px]">
-                      person
-                    </span>
-                  </div>
-                </div>
-
-                {/* 3. AI Interviewer: Follow-up Question */}
-                <div className="flex items-start gap-3.5">
-                  <div className="w-10 h-10 rounded-xl bg-primary-container text-on-primary flex items-center justify-center shrink-0 shadow-sm">
-                    <span className="material-symbols-outlined text-[22px]">
-                      smart_toy
-                    </span>
-                  </div>
-                  <div className="flex-1 space-y-2">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-headline-sm text-headline-sm text-on-surface">
-                        DevMock AI Interviewer
-                      </span>
-                      <span className="font-label-badge text-label-badge px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container">
-                        Câu hỏi tiếp nối
-                      </span>
-                      {/* TODO: thay bằng dữ liệu thật */}
-                      <span className="font-body-sm text-body-sm text-on-surface-variant">
-                        {PLACEHOLDER_INTERVIEW.followUpTime}
-                      </span>
-                    </div>
-                    <div className="bg-surface-container-low rounded-xl p-4 sm:p-5 space-y-2">
-                      {/* TODO: thay bằng dữ liệu thật */}
-                      <p className="font-body-lg text-body-lg text-on-surface leading-relaxed">
-                        {PLACEHOLDER_INTERVIEW.followUpPrefix}
-                        <code className="font-label-code text-primary bg-surface-container-lowest px-1.5 py-0.5 rounded">
-                          {PLACEHOLDER_INTERVIEW.followUpCode}
-                        </code>
-                        {PLACEHOLDER_INTERVIEW.followUpSuffix}
-                      </p>
-                      <p className="font-body-sm text-body-sm text-on-surface-variant">
-                        {PLACEHOLDER_INTERVIEW.followUpHint}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              ))}
+              <Bubble
+                who="ai"
+                label={position.currentPromptType === 'main' ? 'Câu hỏi' : 'Follow-up'}
+                text={position.currentPrompt}
+                highlight
+              />
+              {pending && <Bubble who="user" label="Bạn (đã lưu)" text={pending.userAnswer} />}
             </div>
 
-            {/* Simulation State Toggles for Preview */}
-            <div className="bg-surface-container-lowest rounded-xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3 text-on-surface-variant">
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-[18px]">
-                  tune
-                </span>
-                <span className="font-headline-sm text-headline-sm text-on-surface">
-                  Trạng thái mô phỏng cuộc phỏng vấn:
-                </span>
+            {busy === 'answer' && (
+              <div className="p-3 rounded-lg bg-surface-container-low text-on-surface-variant" role="status">
+                AI đang đọc câu trả lời của bạn...
+                {slow && <span className="block mt-1 font-semibold">{SLOW_AI_NOTICE_TEXT}</span>}
               </div>
-              <div className="flex items-center gap-2">
-                <button
-                  className="px-2.5 py-1 text-xs rounded font-label-badge bg-surface-container text-on-surface hover:bg-surface-container-high transition"
-                  id="toggle-idle-btn"
-                  onClick={() => setSimState('idle')}
-                  type="button"
-                >
-                  Bình thường (Nhập bài)
-                </button>
-                <button
-                  className="px-2.5 py-1 text-xs rounded font-label-badge bg-surface-container text-on-surface hover:bg-surface-container-high transition"
-                  id="toggle-loading-btn"
-                  onClick={() => setSimState('loading')}
-                  type="button"
-                >
-                  AI Đang đọc
-                </button>
-                <button
-                  className="px-2.5 py-1 text-xs rounded font-label-badge bg-surface-container text-on-surface hover:bg-surface-container-high transition"
-                  id="toggle-error-btn"
-                  onClick={() => setSimState('error')}
-                  type="button"
-                >
-                  Lỗi kết nối AI
-                </button>
-              </div>
-            </div>
-          </div>
+            )}
 
-          {/* Answer Input & Real-time Evaluation Controls */}
-          <div className="lg:col-span-5 space-y-4">
-            {/* Interactive Multi-line Answer Form Card */}
-            <div className="bg-surface-container-lowest rounded-xl shadow-sm p-5 sm:p-6 space-y-4 flex flex-col">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-primary">
-                    edit_note
-                  </span>
-                  <h3 className="font-headline-sm text-headline-sm text-on-surface">
-                    Câu trả lời của bạn
-                  </h3>
-                </div>
-                <span className="font-label-badge text-label-badge px-2 py-0.5 rounded bg-surface-container text-on-surface-variant">
-                  Markdown &amp; SQL Code
-                </span>
-              </div>
-
-              {/* Dynamic Notification Area (Loading State & Error State Render Here) */}
-              <div className="space-y-3" id="dynamic-state-container">
-                {/* 1. AI Loading State Box */}
-                <div
-                  className={`${
-                    simState === 'loading' ? '' : 'hidden'
-                  } bg-surface-container-low rounded-xl p-4 space-y-2`}
-                  id="ai-loading-box"
-                >
-                  <div className="flex items-center gap-3 text-primary">
-                    <span className="material-symbols-outlined animate-spin text-[22px]">
-                      progress_activity
-                    </span>
-                    <span className="font-headline-sm text-headline-sm">
-                      AI đang đọc câu trả lời...
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2 text-on-surface-variant font-body-sm text-body-sm pl-8">
-                    <span>
-                      AI đang xử lý lâu hơn bình thường, vui lòng chờ thêm
-                    </span>
-                    <span className="inline-flex gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-primary animate-ping"></span>
-                      <span
-                        className="w-1.5 h-1.5 rounded-full bg-primary animate-ping"
-                        style={{ animationDelay: '200ms' }}
-                      ></span>
-                      <span
-                        className="w-1.5 h-1.5 rounded-full bg-primary animate-ping"
-                        style={{ animationDelay: '400ms' }}
-                      ></span>
-                    </span>
-                  </div>
-                </div>
-
-                {/* 2. Connection/AI Error State Box */}
-                <div
-                  className={`${
-                    simState === 'error' ? '' : 'hidden'
-                  } bg-error-container/40 rounded-xl p-4 space-y-3`}
-                  id="ai-error-box"
-                >
-                  <div className="flex items-start gap-2.5">
-                    <span className="material-symbols-outlined text-error text-[22px] shrink-0">
-                      error
-                    </span>
-                    <div className="space-y-1">
-                      <p className="font-headline-sm text-headline-sm text-on-surface">
-                        Lỗi kết nối phỏng vấn viên AI
-                      </p>
-                      <p className="font-body-sm text-body-sm text-on-surface-variant">
-                        Đã xảy ra lỗi khi kết nối với AI phỏng vấn viên. Câu trả
-                        lời của bạn đã được lưu giữ an toàn bên dưới.
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 pt-1">
-                    <button
-                      className="px-3.5 py-1.5 bg-primary-container text-on-primary rounded-lg font-headline-sm text-headline-sm flex items-center gap-1.5 shadow-sm hover:opacity-95"
-                      onClick={() => setSimState('loading')}
-                      type="button"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">
-                        refresh
-                      </span>
-                      Thử lại
-                    </button>
-                    <button
-                      className="px-3 py-1.5 bg-surface-container text-on-surface rounded-lg font-body-sm text-body-sm hover:bg-surface-container-high transition"
-                      onClick={() => setSimState('idle')}
-                      type="button"
-                    >
-                      Bỏ qua câu hỏi tiếp nối &amp; sang câu tiếp
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Textarea Answer Box */}
-              <div className="space-y-2">
-                <label className="sr-only" htmlFor="candidate-answer">
-                  Nội dung câu trả lời kỹ thuật
-                </label>
-                <div className="relative rounded-xl bg-surface-container-low focus-within:ring-2 focus-within:ring-primary-container transition-all">
-                  <textarea
-                    className="w-full bg-transparent p-4 font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none resize-y leading-relaxed font-normal"
-                    id="candidate-answer"
-                    onChange={(e) => setAnswerText(e.target.value)}
-                    placeholder="Nhập câu trả lời kỹ thuật của bạn tại đây... Giải thích rõ ràng các khái niệm, cơ chế hoạt động hoặc đưa ví dụ code/schema nếu cần."
-                    rows={10}
-                    value={answerText}
-                  />
-                </div>
-              </div>
-
-              {/* Progress Meter & Character Count Footer */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-body-sm font-body-sm">
-                  <span
-                    className="text-on-surface-variant font-label-code text-label-code"
-                    id="char-counter"
-                  >
-                    <strong className="text-on-surface">{trimmedLength}</strong>{' '}
-                    ký tự (tối thiểu 10 ký tự)
-                  </span>
-                  <span
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-label-badge text-label-badge ${lengthBadge.pillClass}`}
-                    id="length-quality-badge"
-                  >
-                    <span className="material-symbols-outlined text-[13px]">
-                      {lengthBadge.icon}
-                    </span>
-                    {lengthBadge.label}
-                  </span>
-                </div>
-                {/* Dynamic Answer Length Bar Indicator */}
-                <div className="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all duration-300 ${lengthBadge.barClass}`}
-                    id="answer-length-fill"
-                    style={{ width: `${lengthPercent}%` }}
-                  ></div>
-                </div>
-              </div>
-
-              {/* Interactive Action Controls (Primary & Secondary) */}
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3">
-                <button
-                  className="w-full sm:w-auto px-4 py-2.5 rounded-lg bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors font-headline-sm text-headline-sm flex items-center justify-center gap-2"
-                  id="skip-question-btn"
-                  type="button"
-                >
-                  <span className="material-symbols-outlined text-[18px]">
-                    skip_next
-                  </span>
-                  Bỏ qua câu
-                </button>
-                <div className="flex items-center gap-2 w-full sm:w-auto">
-                  <button
-                    className="w-full sm:w-auto px-6 py-2.5 rounded-lg bg-primary-container text-on-primary font-headline-sm text-headline-sm flex items-center justify-center gap-2 shadow-sm hover:opacity-95 transition-all active:scale-[0.98]"
-                    id="submit-answer-btn"
-                    onClick={() => setSimState('loading')}
-                    type="button"
-                  >
-                    <span className="material-symbols-outlined text-[18px]">
-                      send
-                    </span>
-                    Gửi câu trả lời
+            {pending ? (
+              <div className="p-4 rounded-xl bg-error-container text-on-error-container space-y-3" role="alert">
+                <p>
+                  {error?.message ??
+                    'AI chưa chấm được câu trả lời này. Câu trả lời của bạn đã được lưu an toàn.'}
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  <button className={PRIMARY_BTN} disabled={locked} onClick={() => void send(pending.id)} type="button">
+                    <span className="material-symbols-outlined text-[18px]">refresh</span>
+                    {busy === 'answer' ? 'Đang thử lại...' : 'Thử lại'}
                   </button>
+                  {pending.gradingStatus === 'failed' && (
+                    <button className={SECONDARY_BTN} disabled={locked} onClick={() => void skipFollowup()} type="button">
+                      <span className="material-symbols-outlined text-[18px]">skip_next</span>
+                      {busy === 'skip_followup' ? 'Đang chuyển...' : 'Bỏ qua follow-up & sang câu tiếp'}
+                    </button>
+                  )}
                 </div>
               </div>
-            </div>
+            ) : (
+              <>
+                {error && busy === null && (
+                  <div className="p-3 rounded-lg bg-error-container text-on-error-container" role="alert">
+                    {error.message}
+                  </div>
+                )}
+                <form className="space-y-3" noValidate onSubmit={handleSubmit}>
+                  <label className="sr-only" htmlFor="answerInput">
+                    Câu trả lời của bạn
+                  </label>
+                  <textarea
+                    aria-describedby={inlineError ? 'answerError' : undefined}
+                    aria-invalid={inlineError ? true : undefined}
+                    className="w-full min-h-[180px] p-4 rounded-xl bg-surface-container-lowest shadow-sm focus:outline-none focus:shadow-md font-body-md text-body-md text-on-surface"
+                    disabled={locked}
+                    id="answerInput"
+                    maxLength={10000}
+                    onChange={(e) => {
+                      setAnswer(e.target.value);
+                      if (inlineError) setInlineError(null);
+                    }}
+                    placeholder="Nhập câu trả lời (tiếng Việt, tiếng Anh hoặc kết hợp)..."
+                    value={answer}
+                  />
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <span className="font-body-sm text-body-sm text-on-surface-variant">
+                      {answer.trim().length} ký tự (tối thiểu {MIN_ANSWER_LENGTH})
+                    </span>
+                    <button className={PRIMARY_BTN} disabled={locked} type="submit">
+                      {busy === 'answer' ? 'Đang gửi...' : 'Gửi câu trả lời'}
+                      <span className="material-symbols-outlined text-[18px]">send</span>
+                    </button>
+                  </div>
+                  {inlineError && (
+                    <p className="font-body-sm text-body-sm text-error" id="answerError" role="alert">
+                      {inlineError}
+                    </p>
+                  )}
+                </form>
+              </>
+            )}
 
-            {/* Technical Guidelines Callout */}
-            <div className="bg-surface-container rounded-xl p-4 text-on-surface-variant space-y-2">
-              <div className="flex items-center gap-2 text-on-surface font-headline-sm text-headline-sm">
-                <span className="material-symbols-outlined text-[18px] text-primary">
-                  lightbulb
-                </span>
-                Lời khuyên phỏng vấn kỹ thuật
-              </div>
-              <p className="font-body-sm text-body-sm leading-relaxed">
-                Ưu tiên làm rõ logic cốt lõi và các góc cạnh kỹ thuật
-                (Trade-offs, indexing, edge-cases). Không cần viết văn hoa, hãy
-                cấu trúc luận điểm bằng gạch đầu dòng rõ ràng.
-              </p>
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-surface-container">
+              <button className={SECONDARY_BTN} disabled={locked} onClick={() => void skipQuestion()} type="button">
+                <span className="material-symbols-outlined text-[18px]">redo</span>
+                {busy === 'skip' ? 'Đang bỏ qua...' : 'Bỏ qua câu'}
+              </button>
+              {exits.canCancel ? (
+                <button className={SECONDARY_BTN} disabled={locked} onClick={() => setDialog('cancel')} type="button">
+                  <span className="material-symbols-outlined text-[18px]">close</span>
+                  Hủy buổi
+                </button>
+              ) : (
+                <button className={SECONDARY_BTN} disabled={locked} onClick={() => setDialog('end_early')} type="button">
+                  <span className="material-symbols-outlined text-[18px]">flag</span>
+                  Kết thúc sớm
+                </button>
+              )}
             </div>
+          </>
+        )}
+
+        {!answering && (
+          <div className="p-4 rounded-xl bg-surface-container-low text-on-surface space-y-3" role="status">
+            {busy === 'finish' && <p>Đang tổng hợp báo cáo cuối buổi...</p>}
+            {busy === 'finish' && slow && <p className="font-semibold">{SLOW_AI_NOTICE_TEXT}</p>}
+            {error && busy === null && (
+              <>
+                <p className="text-error">{error.message}</p>
+                <button
+                  className={PRIMARY_BTN}
+                  onClick={() => {
+                    setError(null);
+                    void finish('complete');
+                  }}
+                  type="button"
+                >
+                  Thử tổng hợp lại
+                </button>
+              </>
+            )}
           </div>
-        </div>
+        )}
       </div>
 
-      {/* Early Exit Confirmation Dialog (Modal Backdrop & Card) */}
-      <div
-        className={`${
-          showEarlyExitModal ? 'flex' : 'hidden'
-        } fixed inset-0 z-50 items-center justify-center p-4 bg-inverse-surface/40 backdrop-blur-sm transition-opacity`}
-        id="early-exit-modal"
+      <ConfirmDialog
+        busy={busy === 'cancel'}
+        confirmLabel="Hủy buổi"
+        onCancel={() => setDialog(null)}
+        onConfirm={() => void cancelSession()}
+        open={dialog === 'cancel'}
+        title="Hủy buổi phỏng vấn?"
+        tone="danger"
       >
-        <div className="bg-surface-container-lowest rounded-2xl max-w-md w-full shadow-2xl p-6 space-y-5 animate-in fade-in zoom-in-95 duration-200">
-          <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-xl bg-error-container text-on-error-container flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-[26px]">
-                warning
-              </span>
-            </div>
-            <div className="space-y-1">
-              <h4 className="font-headline-md text-headline-md text-on-surface">
-                Kết thúc buổi phỏng vấn sớm?
-              </h4>
-              {/* TODO: thay bằng dữ liệu thật */}
-              <p className="font-body-md text-body-md text-on-surface-variant leading-relaxed">
-                Bạn có chắc chắn muốn kết thúc buổi phỏng vấn sớm? Kết quả sẽ
-                được tính dựa trên các câu hỏi bạn đã hoàn thành (
-                {PLACEHOLDER_INTERVIEW.currentQuestionIndex}/
-                {PLACEHOLDER_INTERVIEW.totalQuestions} câu).
-              </p>
-            </div>
-          </div>
-          <div className="bg-surface-container-low rounded-xl p-3.5 space-y-1.5 font-body-sm text-body-sm text-on-surface-variant">
-            <div className="flex items-center justify-between">
-              <span>Câu hỏi đã trả lời:</span>
-              {/* TODO: thay bằng dữ liệu thật */}
-              <span className="font-headline-sm text-headline-sm text-on-surface">
-                {PLACEHOLDER_INTERVIEW.answeredQuestionsCount} câu
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span>Câu đang thực hiện:</span>
-              {/* TODO: thay bằng dữ liệu thật */}
-              <span className="font-headline-sm text-headline-sm text-primary">
-                Câu {PLACEHOLDER_INTERVIEW.currentQuestionIndex} (Chưa gửi)
-              </span>
-            </div>
-          </div>
-          <div className="flex items-center justify-end gap-3 pt-2">
-            <button
-              className="px-4 py-2 rounded-lg bg-surface-container text-on-surface hover:bg-surface-container-high transition font-headline-sm text-headline-sm"
-              id="cancel-exit-modal-btn"
-              onClick={() => setShowEarlyExitModal(false)}
-              type="button"
-            >
-              Tiếp tục phỏng vấn
-            </button>
-            <button
-              className="px-4 py-2 rounded-lg bg-error text-on-error font-headline-sm text-headline-sm hover:opacity-90 transition"
-              id="confirm-exit-modal-btn"
-              onClick={() => {
-                setShowEarlyExitModal(false);
-                // TODO: thay bằng dữ liệu thật
-                navigate(`/reports/${sessionReportTarget}`);
-              }}
-              type="button"
-            >
-              Xác nhận kết thúc
-            </button>
-          </div>
-        </div>
-      </div>
+        <p>Bạn chưa trả lời câu nào. Buổi sẽ chuyển sang trạng thái đã hủy:</p>
+        <p>không tạo báo cáo, không hiện trong Lịch sử và không bị trừ vào lượt 3 buổi/ngày.</p>
+      </ConfirmDialog>
 
-      {/* Cancel Session Dialog (Link Triggered) */}
-      <div
-        className={`${
-          showCancelModal ? 'flex' : 'hidden'
-        } fixed inset-0 z-50 items-center justify-center p-4 bg-inverse-surface/40 backdrop-blur-sm transition-opacity`}
-        id="cancel-session-modal"
+      <ConfirmDialog
+        confirmLabel="Kết thúc sớm"
+        onCancel={() => setDialog(null)}
+        onConfirm={() => void finish('early_exit')}
+        open={dialog === 'end_early'}
+        title="Kết thúc buổi sớm?"
       >
-        <div className="bg-surface-container-lowest rounded-2xl max-w-md w-full shadow-2xl p-6 space-y-5">
-          <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-xl bg-surface-container-high text-on-surface flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-[26px]">
-                cancel
-              </span>
-            </div>
-            <div className="space-y-1">
-              <h4 className="font-headline-md text-headline-md text-on-surface">
-                Hủy phiên phỏng vấn
-              </h4>
-              <p className="font-body-md text-body-md text-on-surface-variant leading-relaxed">
-                Hủy phiên làm việc sẽ xóa dữ liệu nháp của câu hiện tại và đánh
-                dấu phiên chưa hoàn tất. Bạn có muốn thoát ra trang chính?
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center justify-end gap-3 pt-2">
-            <button
-              className="px-4 py-2 rounded-lg bg-surface-container text-on-surface hover:bg-surface-container-high transition font-headline-sm text-headline-sm"
-              id="close-cancel-modal-btn"
-              onClick={() => setShowCancelModal(false)}
-              type="button"
-            >
-              Quay lại
-            </button>
-            <button
-              className="px-4 py-2 rounded-lg bg-surface-variant text-on-surface hover:bg-error-container hover:text-error transition font-headline-sm text-headline-sm"
-              id="confirm-cancel-session-btn"
-              onClick={() => {
-                setShowCancelModal(false);
-                // TODO: thay bằng dữ liệu thật
-                navigate('/setup');
-              }}
-              type="button"
-            >
-              Xác nhận hủy
-            </button>
-          </div>
-        </div>
-      </div>
+        <p>Các câu đã trả lời được giữ lại để chấm điểm, kể cả câu đang làm dở nếu đã có lượt trả lời được chấm.</p>
+        <p>Các câu chưa làm phía sau tính là bỏ qua (0/0/0). Buổi chuyển sang trạng thái Kết thúc sớm kèm báo cáo.</p>
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        busy={busy === 'skip'}
+        confirmLabel="Xác nhận hủy buổi"
+        onCancel={() => setDialog(null)}
+        onConfirm={() => void skipQuestion(true)}
+        open={dialog === 'skip_cancel'}
+        title={SKIP_CANCEL_CONFIRM_TEXT}
+        tone="danger"
+      >
+        <p>Đây là câu cuối và bạn chưa trả lời câu nào. Nếu bỏ qua, buổi sẽ bị hủy:</p>
+        <p>không tạo báo cáo, không hiện trong Lịch sử và không bị trừ vào lượt 3 buổi/ngày.</p>
+      </ConfirmDialog>
     </AppLayout>
+  );
+}
+
+function Bubble({ who, label, text, highlight = false }: { who: 'ai' | 'user'; label: string; text: string; highlight?: boolean }) {
+  const isAi = who === 'ai';
+  return (
+    <div className={`flex ${isAi ? 'justify-start' : 'justify-end'}`}>
+      <div
+        className={`max-w-[85%] p-4 rounded-xl shadow-sm whitespace-pre-wrap ${
+          isAi
+            ? highlight
+              ? 'bg-surface-container-lowest ring-2 ring-primary-container text-on-surface'
+              : 'bg-surface-container-lowest text-on-surface'
+            : 'bg-primary-container text-on-primary'
+        }`}
+      >
+        <p className="font-body-sm text-body-sm font-semibold opacity-80 mb-1">{label}</p>
+        <p className="font-body-md text-body-md">{text}</p>
+      </div>
+    </div>
   );
 }
 
