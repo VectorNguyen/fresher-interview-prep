@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -25,6 +25,8 @@ export function ConfirmDialog({
   onCancel,
 }: ConfirmDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  // Mỗi trang có thể có nhiều hộp thoại: id tiêu đề phải duy nhất để aria-labelledby trỏ đúng.
+  const titleId = useId();
 
   useEffect(() => {
     const dialog = ref.current;
@@ -40,7 +42,7 @@ export function ConfirmDialog({
 
   return (
     <dialog
-      aria-labelledby="confirm-dialog-title"
+      aria-labelledby={titleId}
       className="rounded-xl p-0 shadow-xl backdrop:bg-black/40 max-w-md w-[calc(100%-2rem)] bg-surface-container-lowest text-on-surface"
       onCancel={(e) => {
         e.preventDefault();
@@ -49,7 +51,7 @@ export function ConfirmDialog({
       ref={ref}
     >
       <div className="p-5 space-y-3">
-        <h2 className="font-headline-sm text-headline-sm" id="confirm-dialog-title">
+        <h2 className="font-headline-sm text-headline-sm" id={titleId}>
           {title}
         </h2>
         <div className="font-body-md text-body-md text-on-surface-variant space-y-2">{children}</div>
