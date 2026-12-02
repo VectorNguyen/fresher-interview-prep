@@ -1,4 +1,4 @@
--- SPEC-13 Question Bank Seed: 60 câu (frontend/backend/fullstack × intern/fresher × 10 câu/bộ)
+-- SPEC-13 Question Bank Seed: 120 câu (frontend/backend/fullstack × intern/fresher × 20 câu/bộ)
 -- kèm key_points server-only (bảng question_key_points, không cấp quyền cho anon/authenticated).
 -- Idempotent via ON CONFLICT (slug) DO UPDATE — chạy lại nhiều lần không tạo trùng.
 
@@ -642,6 +642,628 @@ WITH seed_data (slug, role, level, topic, prompt_text, key_points) AS (
         'Cold start là độ trễ khi khởi tạo instance mới; giảm bằng bundle nhỏ, ít phụ thuộc nặng.',
         'Có giới hạn thời gian chạy (maxDuration) nên tác vụ dài phải đặt deadline, chia nhỏ hoặc chuyển sang xử lý nền.',
         'Function không giữ trạng thái giữa các request nên trạng thái phải lưu ở DB/cache; cần quản lý số kết nối DB.'
+      ]
+    ),
+    -- Mở rộng ngân hàng (issue #28): +10 câu mỗi Vị trí–Mức độ, chủ đề fresher/intern thường gặp
+    (
+      'be-intern-11', 'backend', 'intern', 'Kiến trúc & Bất đồng bộ cơ bản',
+      'Lập trình hướng đối tượng (OOP) có 4 tính chất nào? Hãy giải thích từng tính chất và cho ví dụ áp dụng trong code backend của bạn.',
+      ARRAY[
+        'Đóng gói (encapsulation): gom dữ liệu và hành vi vào một lớp, che giấu trạng thái nội bộ qua private/getter/setter.',
+        'Kế thừa (inheritance): lớp con tái sử dụng và mở rộng thuộc tính, phương thức của lớp cha.',
+        'Đa hình (polymorphism): cùng một interface/phương thức nhưng mỗi lớp cài đặt hành vi khác nhau (override, overload).',
+        'Trừu tượng (abstraction): chỉ lộ ra những gì cần dùng qua abstract class/interface, ẩn chi tiết cài đặt.',
+        'Nêu được ví dụ backend cụ thể như interface PaymentService có nhiều cài đặt (Momo, VNPay) hoặc lớp User che giấu mật khẩu đã băm.'
+      ]
+    ),
+    (
+      'be-intern-12', 'backend', 'intern', 'Xử lý lỗi & Bảo mật API',
+      'Bạn xử lý exception (ngoại lệ) trong một API backend như thế nào? Khi nào nên bắt lỗi tại chỗ và khi nào nên để lỗi đi lên tầng trên?',
+      ARRAY[
+        'Dùng try/catch (hoặc cơ chế tương đương) để bắt lỗi có thể dự đoán, không nuốt lỗi im lặng.',
+        'Chỉ bắt tại chỗ khi xử lý được (thử lại, giá trị mặc định, chuyển thành lỗi nghiệp vụ); còn lại để lỗi đi lên middleware xử lý lỗi tập trung.',
+        'Phân biệt lỗi nghiệp vụ/validation (4xx) với lỗi hệ thống (5xx) và trả mã trạng thái tương ứng.',
+        'Ghi log lỗi kèm ngữ cảnh (request id, stack trace) ở server nhưng không lộ chi tiết nội bộ cho client.'
+      ]
+    ),
+    (
+      'be-intern-13', 'backend', 'intern', 'Cơ sở dữ liệu (SQL, Indexing, Transaction)',
+      'Chuẩn hóa cơ sở dữ liệu (normalization) là gì? Hãy giải thích ngắn 1NF, 2NF, 3NF và khi nào người ta chấp nhận phi chuẩn hóa.',
+      ARRAY[
+        'Chuẩn hóa là tổ chức bảng để giảm dư thừa dữ liệu và tránh dị thường khi thêm, sửa, xóa.',
+        '1NF: mỗi cột chứa giá trị nguyên tố, không có nhóm lặp; 2NF: đạt 1NF và mọi cột không khóa phụ thuộc đầy đủ vào toàn bộ khóa chính.',
+        '3NF: đạt 2NF và không có phụ thuộc bắc cầu giữa các cột không khóa.',
+        'Phi chuẩn hóa (denormalization) được chấp nhận khi cần tối ưu đọc, giảm JOIN (báo cáo, cache số đếm) và đánh đổi bằng việc đồng bộ dữ liệu trùng.'
+      ]
+    ),
+    (
+      'be-intern-14', 'backend', 'intern', 'Cơ sở dữ liệu (SQL, Indexing, Transaction)',
+      'Khóa chính (primary key) và khóa ngoại (foreign key) là gì? Ràng buộc ON DELETE CASCADE và ON DELETE RESTRICT khác nhau thế nào?',
+      ARRAY[
+        'Khóa chính định danh duy nhất mỗi dòng, không được NULL và không trùng.',
+        'Khóa ngoại tham chiếu tới khóa chính của bảng khác để đảm bảo toàn vẹn tham chiếu.',
+        'ON DELETE CASCADE: xóa dòng cha thì tự xóa các dòng con tham chiếu tới nó.',
+        'ON DELETE RESTRICT: chặn xóa dòng cha khi còn dòng con tham chiếu, buộc xử lý dữ liệu con trước.',
+        'Nêu ví dụ cụ thể như bảng orders tham chiếu users và lý do chọn CASCADE hay RESTRICT.'
+      ]
+    ),
+    (
+      'be-intern-15', 'backend', 'intern', 'Kiến trúc & Bất đồng bộ cơ bản',
+      'Trong Node.js, callback, Promise và async/await khác nhau thế nào? Vì sao không nên chạy tác vụ tính toán nặng trên luồng chính của Node.js?',
+      ARRAY[
+        'Callback truyền hàm xử lý kết quả, dễ dẫn tới callback hell và xử lý lỗi rời rạc.',
+        'Promise biểu diễn kết quả tương lai với then/catch, cho phép nối chuỗi và gom lỗi.',
+        'async/await là cú pháp trên Promise giúp code bất đồng bộ đọc như tuần tự, bắt lỗi bằng try/catch.',
+        'Node.js chạy JavaScript trên một luồng với event loop; tác vụ CPU nặng sẽ chặn event loop làm mọi request khác bị treo.',
+        'Giải pháp cho tác vụ nặng: worker threads, tách sang job queue/service riêng hoặc chia nhỏ công việc.'
+      ]
+    ),
+    (
+      'be-intern-16', 'backend', 'intern', 'Kiến trúc & Bất đồng bộ cơ bản',
+      'Mô hình MVC là gì? Trong một ứng dụng backend, bạn tổ chức code theo các tầng controller, service và repository như thế nào?',
+      ARRAY[
+        'MVC tách Model (dữ liệu, nghiệp vụ), View (hiển thị) và Controller (nhận request, điều phối).',
+        'Controller chỉ nhận/validate input và trả response, không chứa logic nghiệp vụ phức tạp.',
+        'Service chứa logic nghiệp vụ, có thể tái sử dụng và dễ unit test.',
+        'Repository/DAO đóng gói truy cập database, giúp đổi nguồn dữ liệu hoặc mock khi test.',
+        'Nêu được lợi ích: dễ bảo trì, dễ test, phân chia trách nhiệm rõ ràng.'
+      ]
+    ),
+    (
+      'be-intern-17', 'backend', 'intern', 'Xử lý lỗi & Bảo mật API',
+      'Vì sao không được lưu mật khẩu người dùng dạng plain text? Băm mật khẩu (hashing) bằng bcrypt khác gì mã hóa (encryption)?',
+      ARRAY[
+        'Lưu plain text khiến toàn bộ mật khẩu bị lộ khi database rò rỉ, ảnh hưởng cả tài khoản ở dịch vụ khác do người dùng dùng lại mật khẩu.',
+        'Hashing là hàm một chiều, không giải ngược được; encryption là hai chiều, giải mã được bằng khóa.',
+        'bcrypt/argon2 có salt ngẫu nhiên cho mỗi mật khẩu để chống rainbow table và có cost factor làm chậm brute force.',
+        'Không dùng MD5/SHA1 thuần cho mật khẩu vì quá nhanh, dễ bị dò.',
+        'Khi đăng nhập, server băm mật khẩu nhập vào rồi so sánh với hash đã lưu (dùng hàm compare của thư viện).'
+      ]
+    ),
+    (
+      'be-intern-18', 'backend', 'intern', 'HTTP/REST API & Authentication/Authorization',
+      'Path parameter, query parameter và request body khác nhau thế nào? Khi thiết kế API tìm kiếm sản phẩm có lọc và phân trang, bạn đặt dữ liệu ở đâu?',
+      ARRAY[
+        'Path parameter định danh tài nguyên cụ thể, ví dụ /products/:id.',
+        'Query parameter dùng cho lọc, sắp xếp, phân trang, ví dụ /products?category=phone&page=2&limit=20.',
+        'Request body chứa dữ liệu tạo/cập nhật (POST/PUT/PATCH), thường dạng JSON.',
+        'API tìm kiếm dùng GET với query parameter để có thể cache và chia sẻ URL; validate và giới hạn giá trị limit ở server.'
+      ]
+    ),
+    (
+      'be-intern-19', 'backend', 'intern', 'Cơ sở dữ liệu (SQL, Indexing, Transaction)',
+      'Bạn thường dùng Redis để làm gì trong backend? Vì sao Redis nhanh và cần lưu ý gì khi dùng Redis làm cache?',
+      ARRAY[
+        'Redis là kho key-value lưu trên RAM, dùng cho cache, session, rate limit, hàng đợi đơn giản, bảng xếp hạng.',
+        'Nhanh vì dữ liệu nằm trong bộ nhớ và cấu trúc dữ liệu được tối ưu, truy cập độ trễ rất thấp.',
+        'Cần đặt TTL hợp lý và chiến lược xóa/cập nhật cache khi dữ liệu gốc thay đổi để tránh dữ liệu cũ.',
+        'Dữ liệu trong RAM có thể mất khi restart nếu không cấu hình persistence (RDB/AOF), nên không coi cache là nguồn dữ liệu chính.'
+      ]
+    ),
+    (
+      'be-intern-20', 'backend', 'intern', 'HTTP/REST API & Authentication/Authorization',
+      'WebSocket khác gì HTTP request-response thông thường? Nếu làm chức năng chat thời gian thực, bạn chọn polling, long polling hay WebSocket và vì sao?',
+      ARRAY[
+        'HTTP truyền thống là client gửi request rồi server trả response, server không tự đẩy dữ liệu xuống.',
+        'WebSocket mở kết nối hai chiều, lâu dài sau bước handshake nâng cấp từ HTTP, server có thể đẩy tin bất kỳ lúc nào.',
+        'Polling gửi request định kỳ tốn tài nguyên; long polling giữ request tới khi có dữ liệu, giảm độ trễ nhưng vẫn tốn kết nối.',
+        'Chat thời gian thực nên dùng WebSocket (hoặc thư viện như Socket.IO), cần xử lý xác thực khi kết nối và tự kết nối lại khi rớt mạng.'
+      ]
+    ),
+    (
+      'be-fresher-11', 'backend', 'fresher', 'Kiến trúc & Bất đồng bộ cơ bản',
+      'Nguyên tắc SOLID là gì? Hãy chọn 2 nguyên tắc bạn áp dụng nhiều nhất và cho ví dụ code backend minh họa.',
+      ARRAY[
+        'S - Single Responsibility: mỗi lớp/mô-đun chỉ có một lý do để thay đổi.',
+        'O - Open/Closed: mở để mở rộng, đóng để sửa đổi; thêm hành vi mới bằng cách thêm lớp thay vì sửa code cũ.',
+        'L - Liskov Substitution: lớp con thay thế được lớp cha mà không làm sai hành vi.',
+        'I - Interface Segregation và D - Dependency Inversion: interface nhỏ chuyên biệt; phụ thuộc vào abstraction và tiêm phụ thuộc (dependency injection).',
+        'Ví dụ cụ thể như tách NotificationService theo interface để thêm kênh SMS/Email mà không sửa code gọi.'
+      ]
+    ),
+    (
+      'be-fresher-12', 'backend', 'fresher', 'Kiến trúc & Bất đồng bộ cơ bản',
+      'Event loop của Node.js gồm những giai đoạn (phase) chính nào? process.nextTick, Promise và setImmediate được thực thi theo thứ tự ra sao?',
+      ARRAY[
+        'Event loop của Node.js (libuv) có các phase chính: timers, pending callbacks, poll, check, close callbacks.',
+        'setTimeout/setInterval chạy ở phase timers; setImmediate chạy ở phase check, sau phase poll.',
+        'process.nextTick queue và microtask của Promise được xử lý ngay sau khi tác vụ hiện tại kết thúc, trước khi sang phase tiếp theo; nextTick chạy trước Promise.',
+        'Lạm dụng process.nextTick đệ quy có thể làm đói (starve) event loop.',
+        'Tác vụ I/O được libuv/thread pool xử lý, callback trả về được đưa vào hàng đợi tương ứng.'
+      ]
+    ),
+    (
+      'be-fresher-13', 'backend', 'fresher', 'Cơ sở dữ liệu (SQL, Indexing, Transaction)',
+      'Deadlock trong cơ sở dữ liệu xảy ra khi nào? Bạn phòng tránh và xử lý deadlock trong ứng dụng thực tế như thế nào?',
+      ARRAY[
+        'Deadlock xảy ra khi hai (hoặc nhiều) transaction giữ khóa mà transaction kia cần và chờ nhau vô hạn.',
+        'Database phát hiện deadlock và hủy một transaction (victim), ứng dụng nhận lỗi và cần retry.',
+        'Phòng tránh bằng cách khóa tài nguyên theo cùng một thứ tự, giữ transaction ngắn, tránh tương tác người dùng trong transaction.',
+        'Dùng index phù hợp để giảm phạm vi khóa và cân nhắc SELECT ... FOR UPDATE đúng chỗ hoặc khóa lạc quan (version).'
+      ]
+    ),
+    (
+      'be-fresher-14', 'backend', 'fresher', 'Cơ sở dữ liệu (SQL, Indexing, Transaction)',
+      'Khi nào bạn chọn cơ sở dữ liệu NoSQL (như MongoDB) thay vì SQL? Hãy so sánh về mô hình dữ liệu, tính nhất quán và khả năng mở rộng.',
+      ARRAY[
+        'SQL dùng schema cố định, quan hệ, JOIN mạnh và transaction ACID, phù hợp dữ liệu có quan hệ chặt như đơn hàng, thanh toán.',
+        'NoSQL (document, key-value, column, graph) có schema linh hoạt, phù hợp dữ liệu bán cấu trúc, thay đổi nhanh.',
+        'NoSQL thường dễ scale ngang (sharding) nhưng nhiều hệ chọn nhất quán cuối cùng (eventual consistency).',
+        'Lựa chọn dựa trên mẫu truy vấn, yêu cầu nhất quán và quy mô; nhiều hệ thống dùng kết hợp cả hai.'
+      ]
+    ),
+    (
+      'be-fresher-15', 'backend', 'fresher', 'Kiến trúc & Bất đồng bộ cơ bản',
+      'Định lý CAP nói gì? Khi thiết kế hệ thống phân tán, bạn hiểu đánh đổi giữa tính nhất quán và tính sẵn sàng như thế nào?',
+      ARRAY[
+        'CAP: hệ phân tán chỉ đảm bảo tối đa 2 trong 3 tính chất Consistency, Availability, Partition tolerance.',
+        'Vì phân vùng mạng luôn có thể xảy ra, thực tế phải chọn giữa CP (nhất quán, có thể từ chối phục vụ) và AP (luôn phản hồi, dữ liệu có thể cũ).',
+        'Ví dụ: hệ thanh toán ưu tiên nhất quán; mạng xã hội/đếm lượt thích có thể chấp nhận nhất quán cuối cùng.',
+        'Nêu được khái niệm eventual consistency và cách bù trừ như retry, đối soát (reconciliation).'
+      ]
+    ),
+    (
+      'be-fresher-16', 'backend', 'fresher', 'Kiến trúc & Bất đồng bộ cơ bản',
+      'Docker giải quyết vấn đề gì trong phát triển và triển khai backend? Image, container và Dockerfile khác nhau thế nào?',
+      ARRAY[
+        'Docker đóng gói ứng dụng cùng môi trường chạy giúp chạy giống nhau ở máy dev, CI và production.',
+        'Image là bản đóng gói chỉ đọc gồm các layer; container là thực thể đang chạy tạo từ image.',
+        'Dockerfile mô tả các bước build image (base image, copy code, cài dependency, lệnh chạy).',
+        'Tối ưu image bằng multi-stage build, tận dụng cache layer, không đưa secret vào image.',
+        'docker compose dùng để chạy nhiều service cùng lúc như API, database, Redis ở môi trường local.'
+      ]
+    ),
+    (
+      'be-fresher-17', 'backend', 'fresher', 'Kiến trúc & Bất đồng bộ cơ bản',
+      'Kiến trúc monolith và microservices khác nhau thế nào? Với một startup mới có team nhỏ, bạn chọn kiến trúc nào và vì sao?',
+      ARRAY[
+        'Monolith triển khai toàn bộ ứng dụng như một khối, đơn giản để phát triển, test, deploy ban đầu.',
+        'Microservices tách thành các dịch vụ nhỏ độc lập, scale và deploy riêng, mỗi service có dữ liệu riêng.',
+        'Microservices tăng độ phức tạp vận hành: giao tiếp mạng, theo dõi phân tán, nhất quán dữ liệu, cần DevOps tốt.',
+        'Team nhỏ thường nên bắt đầu với monolith có mô-đun rõ ràng (modular monolith) rồi tách dần khi có nhu cầu thật.'
+      ]
+    ),
+    (
+      'be-fresher-18', 'backend', 'fresher', 'Xử lý lỗi & Bảo mật API',
+      'Bạn làm logging và monitoring cho backend production như thế nào để phát hiện và điều tra sự cố nhanh?',
+      ARRAY[
+        'Ghi log có cấu trúc (JSON) với mức độ (info, warn, error) và ngữ cảnh như request id, user id.',
+        'Dùng correlation/request id xuyên suốt các service để lần theo một request.',
+        'Theo dõi metric chính: tỉ lệ lỗi, độ trễ (p95/p99), throughput, tài nguyên; đặt cảnh báo (alert) theo ngưỡng.',
+        'Không ghi dữ liệu nhạy cảm (mật khẩu, token, thông tin cá nhân) vào log.',
+        'Tập trung log/metric vào công cụ như ELK, Grafana/Prometheus, Sentry để tìm kiếm và trực quan hóa.'
+      ]
+    ),
+    (
+      'be-fresher-19', 'backend', 'fresher', 'HTTP/REST API & Authentication/Authorization',
+      'Bạn thiết kế chức năng upload file (ví dụ ảnh đại diện) cho API như thế nào để an toàn và không làm quá tải server?',
+      ARRAY[
+        'Giới hạn kích thước file và kiểm tra loại file bằng nội dung (magic bytes) chứ không chỉ dựa vào phần mở rộng.',
+        'Lưu file ở object storage (S3, Cloud Storage) thay vì ổ đĩa server, đặt tên file ngẫu nhiên để tránh ghi đè và path traversal.',
+        'Dùng presigned URL để client upload thẳng lên storage, giảm tải băng thông cho API.',
+        'Xử lý nặng như resize, quét virus chạy bất đồng bộ qua job queue.',
+        'Kiểm tra quyền truy cập file khi đọc và phục vụ qua CDN.'
+      ]
+    ),
+    (
+      'be-fresher-20', 'backend', 'fresher', 'Xử lý lỗi & Bảo mật API',
+      'CSRF là gì và khác XSS thế nào? Backend cần làm gì để chống CSRF khi xác thực bằng cookie?',
+      ARRAY[
+        'CSRF lừa trình duyệt của người dùng đã đăng nhập gửi request ngoài ý muốn tới site đích, lợi dụng cookie tự động gửi kèm.',
+        'XSS là chèn script độc vào trang để chạy trong trình duyệt nạn nhân; CSRF không cần chạy script trên site đích.',
+        'Chống CSRF bằng cookie SameSite (Lax/Strict), CSRF token đồng bộ, kiểm tra header Origin/Referer.',
+        'Không dùng GET cho thao tác thay đổi dữ liệu; API dùng token trong header Authorization ít bị CSRF hơn cookie.'
+      ]
+    ),
+    (
+      'fe-intern-11', 'frontend', 'intern', 'HTML/CSS & Responsive',
+      'So sánh display: none, visibility: hidden và opacity: 0 trong CSS. Mỗi cách ảnh hưởng thế nào tới layout và tương tác của người dùng?',
+      ARRAY[
+        'display: none loại phần tử khỏi layout, không chiếm chỗ và không nhận sự kiện.',
+        'visibility: hidden ẩn phần tử nhưng vẫn giữ chỗ trong layout, không nhận click.',
+        'opacity: 0 làm trong suốt nhưng phần tử vẫn chiếm chỗ và vẫn nhận click/focus.',
+        'Ảnh hưởng tới trình đọc màn hình: display none và visibility hidden bị bỏ qua, opacity 0 vẫn được đọc.'
+      ]
+    ),
+    (
+      'fe-intern-12', 'frontend', 'intern', 'HTML/CSS & Responsive',
+      'Giải thích các giá trị position trong CSS: static, relative, absolute, fixed và sticky. Cho ví dụ khi nào dùng từng loại.',
+      ARRAY[
+        'static là mặc định, phần tử theo luồng bình thường và bỏ qua top/left.',
+        'relative dịch chuyển so với vị trí gốc nhưng vẫn giữ chỗ, thường làm mốc cho con absolute.',
+        'absolute bị đưa ra khỏi luồng, định vị theo tổ tiên gần nhất có position khác static.',
+        'fixed định vị theo viewport, giữ nguyên khi cuộn (ví dụ nút chat, header cố định); sticky chuyển từ relative sang fixed khi cuộn tới ngưỡng.',
+        'Nhắc tới z-index và stacking context khi các phần tử chồng nhau.'
+      ]
+    ),
+    (
+      'fe-intern-13', 'frontend', 'intern', 'HTML/CSS & Responsive',
+      'CSS specificity (độ ưu tiên) được tính như thế nào? Khi hai rule cùng áp vào một phần tử, trình duyệt chọn rule nào và vì sao nên hạn chế !important?',
+      ARRAY[
+        'Độ ưu tiên xếp theo: inline style > ID > class/attribute/pseudo-class > element/pseudo-element.',
+        'Cùng độ ưu tiên thì rule khai báo sau thắng (cascade).',
+        '!important ghi đè thứ tự thông thường, lạm dụng làm CSS khó bảo trì và khó ghi đè về sau.',
+        'Nên dùng quy ước đặt tên như BEM hoặc CSS Modules để giữ độ ưu tiên thấp và dễ đoán.'
+      ]
+    ),
+    (
+      'fe-intern-14', 'frontend', 'intern', 'JavaScript/TypeScript cốt lõi',
+      'Từ khóa this trong JavaScript được xác định như thế nào? Arrow function xử lý this khác function thường ra sao?',
+      ARRAY[
+        'Với function thường, this phụ thuộc cách gọi: gọi như method thì this là object đó, gọi độc lập thì undefined (strict mode) hoặc global.',
+        'call, apply, bind cho phép chỉ định this tường minh.',
+        'Arrow function không có this riêng mà lấy this của phạm vi bao quanh (lexical this).',
+        'Lỗi thường gặp: truyền method làm callback bị mất this; cách sửa là bind hoặc dùng arrow function.'
+      ]
+    ),
+    (
+      'fe-intern-15', 'frontend', 'intern', 'JavaScript/TypeScript cốt lõi',
+      'Kiểu dữ liệu nguyên thủy (primitive) và kiểu tham chiếu (object, array) trong JavaScript khác nhau thế nào khi gán và so sánh? Làm sao sao chép một object?',
+      ARRAY[
+        'Primitive (string, number, boolean, null, undefined, symbol, bigint) được sao chép theo giá trị.',
+        'Object/array được gán theo tham chiếu: hai biến cùng trỏ một vùng nhớ, sửa qua biến này thì biến kia thấy thay đổi.',
+        'So sánh object bằng === là so sánh tham chiếu, không so sánh nội dung.',
+        'Shallow copy bằng spread hoặc Object.assign chỉ sao chép cấp đầu; deep copy dùng structuredClone (hoặc JSON.parse(JSON.stringify()) với hạn chế mất Date, function, undefined).'
+      ]
+    ),
+    (
+      'fe-intern-16', 'frontend', 'intern', 'JavaScript/TypeScript cốt lõi',
+      'Hãy giải thích các phương thức mảng map, filter, reduce và forEach. Khi nào dùng phương thức nào?',
+      ARRAY[
+        'map tạo mảng mới cùng độ dài bằng cách biến đổi từng phần tử.',
+        'filter tạo mảng mới gồm các phần tử thỏa điều kiện.',
+        'reduce gộp mảng thành một giá trị (tổng, object nhóm) với giá trị khởi tạo.',
+        'forEach chỉ lặp để tạo hiệu ứng phụ, không trả về mảng mới và không dừng giữa chừng được.',
+        'Các phương thức này không làm thay đổi mảng gốc (trừ khi callback tự sửa), phù hợp với cập nhật state bất biến trong React.'
+      ]
+    ),
+    (
+      'fe-intern-17', 'frontend', 'intern', 'React (State, Lifecycle, Hooks)',
+      'Virtual DOM là gì và vì sao React dùng nó? Quá trình reconciliation diễn ra như thế nào ở mức khái niệm?',
+      ARRAY[
+        'Virtual DOM là cây object JavaScript mô tả giao diện, nhẹ hơn thao tác DOM thật.',
+        'Khi state/props đổi, React tạo cây mới và so sánh (diffing) với cây cũ.',
+        'React chỉ áp dụng những thay đổi cần thiết lên DOM thật, gom thay đổi để giảm reflow.',
+        'Thuật toán dựa trên giả định: khác loại phần tử thì thay cả cây con; dùng key để nhận diện phần tử trong danh sách.'
+      ]
+    ),
+    (
+      'fe-intern-18', 'frontend', 'intern', 'React (State, Lifecycle, Hooks)',
+      'React Router dùng để làm gì trong ứng dụng single-page (SPA)? Hãy giải thích route động (ví dụ /products/:id) và cách bảo vệ trang cần đăng nhập.',
+      ARRAY[
+        'SPA chỉ tải một trang HTML, React Router đổi component hiển thị theo URL mà không tải lại trang.',
+        'Route động dùng tham số trên URL, đọc bằng hook useParams để lấy id và tải dữ liệu tương ứng.',
+        'Dùng Link/NavLink hoặc useNavigate để điều hướng thay cho thẻ a gây tải lại trang.',
+        'Bảo vệ route bằng component bao (protected route) kiểm tra trạng thái đăng nhập và chuyển hướng về trang đăng nhập.',
+        'Server/hosting cần cấu hình rewrite mọi đường dẫn về index.html để F5 không bị 404.'
+      ]
+    ),
+    (
+      'fe-intern-19', 'frontend', 'intern', 'React (State, Lifecycle, Hooks)',
+      'Bạn gọi API trong React như thế nào? Hãy mô tả cách xử lý trạng thái loading, lỗi và tránh cập nhật state khi component đã unmount.',
+      ARRAY[
+        'Gọi API trong useEffect (hoặc thư viện như React Query/SWR), không gọi trực tiếp trong thân render.',
+        'Quản lý 3 trạng thái: loading, data, error và hiển thị giao diện tương ứng.',
+        'Dùng AbortController hoặc cờ hủy trong hàm cleanup của useEffect để bỏ kết quả khi component unmount hoặc dependency đổi.',
+        'Kiểm tra response.ok khi dùng fetch vì fetch không reject với lỗi HTTP 4xx/5xx.'
+      ]
+    ),
+    (
+      'fe-intern-20', 'frontend', 'intern', 'Hiệu năng & Bảo mật web cơ bản',
+      'Git là gì và bạn làm việc nhóm với Git như thế nào? Giải thích branch, commit, merge, pull request và cách xử lý conflict.',
+      ARRAY[
+        'Git là hệ thống quản lý phiên bản phân tán, lưu lịch sử thay đổi của mã nguồn.',
+        'Mỗi tính năng làm trên branch riêng, commit nhỏ với message rõ ràng.',
+        'Pull request để đồng đội review code trước khi merge vào nhánh chính.',
+        'Conflict xảy ra khi hai nhánh sửa cùng đoạn code; xử lý bằng cách đọc cả hai thay đổi, chọn/gộp đúng, chạy lại test rồi commit.',
+        'Phân biệt merge và rebase ở mức cơ bản và không force push lên nhánh dùng chung.'
+      ]
+    ),
+    (
+      'fe-fresher-11', 'frontend', 'fresher', 'JavaScript/TypeScript cốt lõi',
+      'Prototype và prototype chain trong JavaScript hoạt động thế nào? Class trong ES6 liên quan gì tới prototype?',
+      ARRAY[
+        'Mỗi object có liên kết tới một prototype; khi truy cập thuộc tính không có, JavaScript tìm dần lên prototype chain tới null.',
+        'Hàm khởi tạo có thuộc tính prototype; object tạo bằng new có liên kết prototype nội bộ (__proto__) trỏ tới đó.',
+        'class trong ES6 là cú pháp đường (syntactic sugar) trên cơ chế prototype, extends thiết lập chuỗi prototype.',
+        'Method khai báo trên prototype được chia sẻ giữa các instance, tiết kiệm bộ nhớ.'
+      ]
+    ),
+    (
+      'fe-fresher-12', 'frontend', 'fresher', 'JavaScript/TypeScript cốt lõi',
+      'Debounce và throttle khác nhau thế nào? Hãy cho ví dụ áp dụng cho ô tìm kiếm và sự kiện cuộn trang.',
+      ARRAY[
+        'Debounce trì hoãn thực thi tới khi sự kiện ngừng xảy ra trong một khoảng thời gian; lần gọi mới reset bộ đếm.',
+        'Throttle giới hạn hàm chạy tối đa một lần mỗi khoảng thời gian dù sự kiện xảy ra liên tục.',
+        'Ô tìm kiếm gợi ý dùng debounce (ví dụ 300ms) để giảm số request gọi API.',
+        'Sự kiện scroll/resize dùng throttle (hoặc requestAnimationFrame) để cập nhật đều đặn mà không quá tải.',
+        'Nêu cách cài đặt cơ bản bằng setTimeout/clearTimeout và closure.'
+      ]
+    ),
+    (
+      'fe-fresher-13', 'frontend', 'fresher', 'JavaScript/TypeScript cốt lõi',
+      'Event delegation là gì? Giải thích event bubbling, capturing và lợi ích của delegation khi danh sách có hàng nghìn phần tử.',
+      ARRAY[
+        'Sự kiện DOM đi qua 3 pha: capturing từ ngoài vào, target, bubbling từ phần tử lên tổ tiên.',
+        'Event delegation gắn một listener ở phần tử cha và dùng event.target để xác định phần tử con được thao tác.',
+        'Giảm số listener, tiết kiệm bộ nhớ và tự hoạt động với phần tử thêm động sau này.',
+        'stopPropagation dừng lan truyền, preventDefault chặn hành vi mặc định; không lạm dụng stopPropagation.'
+      ]
+    ),
+    (
+      'fe-fresher-14', 'frontend', 'fresher', 'React (State, Lifecycle, Hooks)',
+      'useRef dùng để làm gì và khác useState thế nào? Hãy cho ví dụ dùng useRef để thao tác DOM và để lưu giá trị qua các lần render.',
+      ARRAY[
+        'useRef trả về object có thuộc tính current tồn tại suốt vòng đời component.',
+        'Thay đổi ref.current không gây re-render, còn cập nhật state thì có.',
+        'Dùng ref để truy cập DOM như focus input, đo kích thước, cuộn tới phần tử.',
+        'Dùng ref lưu giá trị không cần hiển thị như id timer, giá trị trước đó, cờ đã mount.',
+        'Không nên đọc/ghi ref trong lúc render để quyết định giao diện vì dễ gây hiển thị sai.'
+      ]
+    ),
+    (
+      'fe-fresher-15', 'frontend', 'fresher', 'React (State, Lifecycle, Hooks)',
+      'Custom hook là gì? Hãy thiết kế một custom hook (ví dụ useFetch hoặc useDebounce) và nêu các quy tắc của hooks cần tuân thủ.',
+      ARRAY[
+        'Custom hook là hàm bắt đầu bằng use, đóng gói logic có state/effect để tái sử dụng giữa các component.',
+        'Mỗi component gọi hook có state riêng, hook không chia sẻ state trực tiếp.',
+        'Quy tắc hooks: chỉ gọi ở cấp cao nhất, không gọi trong điều kiện/vòng lặp, chỉ gọi trong component hoặc hook khác.',
+        'Ví dụ cụ thể trả về data/loading/error hoặc giá trị đã debounce, có cleanup đúng cách.'
+      ]
+    ),
+    (
+      'fe-fresher-16', 'frontend', 'fresher', 'Hiệu năng & Bảo mật web cơ bản',
+      'Server-Side Rendering (SSR), Static Site Generation (SSG) và Client-Side Rendering (CSR) khác nhau thế nào? Khi nào chọn cách nào?',
+      ARRAY[
+        'CSR: trình duyệt tải JS rồi mới dựng giao diện, phù hợp ứng dụng sau đăng nhập, nhưng tải đầu chậm và kém SEO hơn.',
+        'SSR: server dựng HTML cho mỗi request, tốt cho SEO và nội dung động, tốn tài nguyên server.',
+        'SSG: dựng HTML lúc build, phục vụ qua CDN rất nhanh, phù hợp nội dung ít thay đổi như blog, landing page.',
+        'Hydration gắn sự kiện React vào HTML đã render; các framework như Next.js hỗ trợ kết hợp nhiều cách (ISR).'
+      ]
+    ),
+    (
+      'fe-fresher-17', 'frontend', 'fresher', 'Hiệu năng & Bảo mật web cơ bản',
+      'Code splitting và lazy loading giúp gì cho hiệu năng? Bạn áp dụng chúng trong ứng dụng React như thế nào?',
+      ARRAY[
+        'Code splitting chia bundle thành nhiều phần nhỏ, chỉ tải code cần cho trang hiện tại.',
+        'React.lazy kết hợp Suspense và dynamic import() để tải component theo route hoặc khi cần.',
+        'Lazy loading ảnh bằng thuộc tính loading="lazy" hoặc IntersectionObserver.',
+        'Đo hiệu quả bằng phân tích bundle (bundle analyzer) và chỉ số như LCP, thời gian tải.'
+      ]
+    ),
+    (
+      'fe-fresher-18', 'frontend', 'fresher', 'Hiệu năng & Bảo mật web cơ bản',
+      'Bạn viết test cho frontend như thế nào? Phân biệt unit test, integration test và end-to-end test, kèm công cụ tương ứng.',
+      ARRAY[
+        'Unit test kiểm tra hàm hoặc component nhỏ độc lập (Jest/Vitest).',
+        'Integration/component test render component và tương tác như người dùng (React Testing Library), mock API khi cần.',
+        'E2E test chạy trên trình duyệt thật qua toàn bộ luồng (Playwright, Cypress).',
+        'Ưu tiên test hành vi người dùng thấy thay vì chi tiết cài đặt; tổ chức theo kim tự tháp test.'
+      ]
+    ),
+    (
+      'fe-fresher-19', 'frontend', 'fresher', 'JavaScript/TypeScript cốt lõi',
+      'Memory leak trong ứng dụng frontend xảy ra do đâu? Bạn phát hiện và khắc phục bằng công cụ gì?',
+      ARRAY[
+        'Nguyên nhân phổ biến: không gỡ event listener, setInterval/timer không clear, subscription/WebSocket không đóng khi unmount.',
+        'Closure hoặc biến toàn cục giữ tham chiếu tới DOM đã bị xóa (detached DOM).',
+        'Phát hiện bằng Chrome DevTools: tab Memory (heap snapshot, so sánh), Performance monitor theo dõi heap tăng dần.',
+        'Khắc phục bằng hàm cleanup trong useEffect, AbortController, hủy đăng ký và giải phóng tham chiếu.'
+      ]
+    ),
+    (
+      'fe-fresher-20', 'frontend', 'fresher', 'HTML/CSS & Responsive',
+      'Bạn tổ chức CSS cho dự án lớn như thế nào? So sánh BEM, CSS Modules, CSS-in-JS và utility-first như Tailwind.',
+      ARRAY[
+        'BEM là quy ước đặt tên block__element--modifier giúp tránh xung đột và dễ đọc.',
+        'CSS Modules tự tạo tên class cục bộ theo file, tránh xung đột toàn cục.',
+        'CSS-in-JS (styled-components, Emotion) viết style trong JS, dễ dùng theo props nhưng tốn chi phí runtime.',
+        'Utility-first (Tailwind) dùng class tiện ích nhỏ, nhanh và đồng bộ design token, đổi lại class dài trong markup.',
+        'Lựa chọn dựa vào quy mô team, design system và yêu cầu hiệu năng.'
+      ]
+    ),
+    (
+      'fs-intern-11', 'fullstack', 'intern', 'Luồng dữ liệu FE–BE & REST/Auth',
+      'Điều gì xảy ra khi bạn gõ một địa chỉ web vào trình duyệt và nhấn Enter, cho tới khi trang hiển thị?',
+      ARRAY[
+        'Trình duyệt phân giải tên miền qua DNS (cache trình duyệt, hệ điều hành, DNS resolver) để lấy địa chỉ IP.',
+        'Thiết lập kết nối TCP và bắt tay TLS với HTTPS.',
+        'Gửi HTTP request, server (có thể qua load balancer/CDN) xử lý và trả HTML.',
+        'Trình duyệt parse HTML, tải CSS/JS/ảnh, dựng DOM và CSSOM, layout và paint để hiển thị.'
+      ]
+    ),
+    (
+      'fs-intern-12', 'fullstack', 'intern', 'Luồng dữ liệu FE–BE & REST/Auth',
+      'HTTP và HTTPS khác nhau thế nào? Vì sao ứng dụng có đăng nhập bắt buộc phải dùng HTTPS?',
+      ARRAY[
+        'HTTPS là HTTP chạy trên TLS, mã hóa dữ liệu truyền giữa client và server.',
+        'TLS đảm bảo bảo mật (mã hóa), toàn vẹn (không bị sửa) và xác thực server bằng chứng chỉ do CA cấp.',
+        'Không có HTTPS, mật khẩu, token, cookie có thể bị nghe lén hoặc giả mạo trên mạng công cộng (man-in-the-middle).',
+        'Cookie nên đặt cờ Secure để chỉ gửi qua HTTPS; trình duyệt hiện đại hạn chế nhiều API trên HTTP.'
+      ]
+    ),
+    (
+      'fs-intern-13', 'fullstack', 'intern', 'Luồng dữ liệu FE–BE & REST/Auth',
+      'Client-side rendering và server-side rendering khác nhau thế nào khi trang lấy dữ liệu từ API? Ảnh hưởng gì tới SEO và tốc độ hiển thị?',
+      ARRAY[
+        'CSR: server trả HTML gần rỗng, JS tải xong mới gọi API và dựng giao diện.',
+        'SSR: server gọi dữ liệu và trả HTML đã có nội dung, người dùng thấy nội dung sớm hơn.',
+        'SSR có lợi cho SEO vì bot đọc được nội dung ngay trong HTML.',
+        'CSR đơn giản hạ tầng, phù hợp trang sau đăng nhập; SSR tốn tài nguyên server và phức tạp hơn.'
+      ]
+    ),
+    (
+      'fs-intern-14', 'fullstack', 'intern', 'Cơ sở dữ liệu & tích hợp API',
+      'Khi lưu dữ liệu từ form đăng ký vào database, bạn xử lý các bước nào từ frontend tới backend để đảm bảo dữ liệu đúng và an toàn?',
+      ARRAY[
+        'Frontend validate cơ bản (bắt buộc, định dạng email, độ dài mật khẩu) để phản hồi nhanh cho người dùng.',
+        'Backend validate lại toàn bộ bằng schema vì không tin dữ liệu client.',
+        'Kiểm tra trùng email bằng ràng buộc unique trong database và trả lỗi 409 thân thiện.',
+        'Băm mật khẩu trước khi lưu, dùng truy vấn tham số hóa/ORM để chống SQL injection.',
+        'Trả response không chứa dữ liệu nhạy cảm và hiển thị thông báo lỗi rõ ràng ở giao diện.'
+      ]
+    ),
+    (
+      'fs-intern-15', 'fullstack', 'intern', 'Cơ sở dữ liệu & tích hợp API',
+      'Postman (hoặc công cụ tương tự) giúp gì khi phát triển API? Bạn kiểm thử một API tạo đơn hàng như thế nào trước khi frontend tích hợp?',
+      ARRAY[
+        'Postman cho phép gửi request với method, header, body tùy ý và xem response, status code.',
+        'Kiểm thử các trường hợp thành công, thiếu trường, sai kiểu dữ liệu, chưa đăng nhập, không đủ quyền.',
+        'Dùng biến môi trường (base URL, token) và collection để chia sẻ với team.',
+        'Có thể viết test script trong Postman hoặc tài liệu hóa bằng Swagger/OpenAPI để frontend tích hợp đúng hợp đồng.'
+      ]
+    ),
+    (
+      'fs-intern-16', 'fullstack', 'intern', 'State & Caching cơ bản',
+      'Session và token (JWT) lưu trạng thái đăng nhập khác nhau thế nào từ góc nhìn frontend? Khi token hết hạn, giao diện nên xử lý ra sao?',
+      ARRAY[
+        'Với session, server lưu trạng thái và trình duyệt chỉ giữ session id trong cookie tự động gửi kèm.',
+        'Với JWT, client giữ token và gửi kèm header Authorization ở mỗi request.',
+        'Khi API trả 401 do token hết hạn, frontend thử refresh token (nếu có) rồi gọi lại request.',
+        'Nếu refresh thất bại, xóa trạng thái đăng nhập và chuyển về trang đăng nhập kèm thông báo rõ ràng.'
+      ]
+    ),
+    (
+      'fs-intern-17', 'fullstack', 'intern', 'Debug & Deploy thực tế',
+      'Bạn dùng Chrome DevTools như thế nào để debug một trang web? Hãy kể các tab bạn hay dùng và mục đích của từng tab.',
+      ARRAY[
+        'Tab Elements để xem và sửa thử DOM, CSS, kiểm tra box model.',
+        'Tab Console để xem lỗi JavaScript, log và chạy thử lệnh.',
+        'Tab Network để xem request/response API, status code, header, thời gian tải.',
+        'Tab Sources để đặt breakpoint, chạy từng bước; Application để xem cookie, localStorage.',
+        'Tab Performance/Lighthouse để đo hiệu năng tải trang.'
+      ]
+    ),
+    (
+      'fs-intern-18', 'fullstack', 'intern', 'Debug & Deploy thực tế',
+      'Kể về một lỗi khó bạn từng gặp trong đồ án (frontend hoặc backend). Bạn đã khoanh vùng nguyên nhân và sửa nó như thế nào?',
+      ARRAY[
+        'Mô tả rõ bối cảnh và triệu chứng lỗi (khi nào xảy ra, ảnh hưởng gì).',
+        'Trình bày cách tái hiện lỗi ổn định và khoanh vùng (log, breakpoint, kiểm tra request trong Network).',
+        'Xác định nguyên nhân gốc chứ không chỉ sửa triệu chứng.',
+        'Nêu cách sửa, cách kiểm chứng (test) và bài học hoặc biện pháp phòng tránh lặp lại.'
+      ]
+    ),
+    (
+      'fs-intern-19', 'fullstack', 'intern', 'Cơ sở dữ liệu & tích hợp API',
+      'Bạn làm chức năng tìm kiếm và lọc danh sách sản phẩm như thế nào để vừa đúng vừa nhanh, từ giao diện tới truy vấn database?',
+      ARRAY[
+        'Giao diện gửi từ khóa và bộ lọc qua query parameter, có debounce khi gõ để giảm request.',
+        'Backend validate tham số và dùng truy vấn tham số hóa với WHERE, ORDER BY và phân trang (LIMIT/OFFSET hoặc cursor).',
+        'Tạo index cho cột hay lọc/sắp xếp; tìm kiếm văn bản dùng full-text search thay vì LIKE %từ khóa% trên bảng lớn.',
+        'Trả kèm tổng số kết quả hoặc thông tin trang để giao diện hiển thị phân trang và trạng thái rỗng.'
+      ]
+    ),
+    (
+      'fs-intern-20', 'fullstack', 'intern', 'Debug & Deploy thực tế',
+      'Bạn deploy một ứng dụng web gồm frontend và API lên internet lần đầu như thế nào? Cần chú ý những gì?',
+      ARRAY[
+        'Chọn nền tảng phù hợp (Vercel/Netlify cho frontend, Render/Railway/VPS/serverless cho API, dịch vụ database có sẵn).',
+        'Cấu hình biến môi trường trên nền tảng, không commit secret vào Git.',
+        'Cấu hình domain, HTTPS và CORS cho phép đúng origin của frontend.',
+        'Chạy build và migration database, kiểm tra log sau deploy và thử lại các luồng chính.'
+      ]
+    ),
+    (
+      'fs-fresher-11', 'fullstack', 'fresher', 'Luồng dữ liệu FE–BE & REST/Auth',
+      'Bạn thiết kế chức năng thông báo thời gian thực (ví dụ có bình luận mới) cho ứng dụng web như thế nào? So sánh WebSocket, Server-Sent Events và polling.',
+      ARRAY[
+        'Polling đơn giản nhưng tốn request và có độ trễ; phù hợp khi dữ liệu ít thay đổi.',
+        'Server-Sent Events là kết nối một chiều server đẩy xuống client qua HTTP, tự kết nối lại, phù hợp thông báo.',
+        'WebSocket là kết nối hai chiều, phù hợp chat hoặc tương tác qua lại nhiều.',
+        'Cần xác thực kết nối, xử lý mất kết nối, và khi scale nhiều instance phải dùng pub/sub (Redis) để phát tin tới đúng client.'
+      ]
+    ),
+    (
+      'fs-fresher-12', 'fullstack', 'fresher', 'Luồng dữ liệu FE–BE & REST/Auth',
+      'Bạn thiết kế phân quyền theo vai trò (RBAC) cho một ứng dụng có admin, biên tập viên và người dùng thường như thế nào ở cả frontend và backend?',
+      ARRAY[
+        'RBAC gán quyền cho vai trò và gán vai trò cho người dùng thay vì gán quyền trực tiếp từng người.',
+        'Backend là nơi bắt buộc kiểm tra quyền ở mỗi API (middleware), kể cả quyền sở hữu tài nguyên.',
+        'Frontend chỉ ẩn/hiện menu, nút theo vai trò để cải thiện trải nghiệm, không coi là lớp bảo mật.',
+        'Lưu vai trò trong database và đưa vào token/session; trả 403 khi không đủ quyền.',
+        'Có thể bổ sung kiểm soát ở tầng dữ liệu như Row Level Security.'
+      ]
+    ),
+    (
+      'fs-fresher-13', 'fullstack', 'fresher', 'Cơ sở dữ liệu & tích hợp API',
+      'GraphQL khác REST thế nào? Khi nào GraphQL là lựa chọn tốt và nhược điểm của nó là gì?',
+      ARRAY[
+        'REST có nhiều endpoint theo tài nguyên; GraphQL thường có một endpoint và client tự chọn trường dữ liệu cần lấy.',
+        'GraphQL giảm over-fetching/under-fetching và số lần gọi khi màn hình cần dữ liệu từ nhiều nguồn.',
+        'Có schema định kiểu rõ ràng, hỗ trợ introspection và sinh type cho frontend.',
+        'Nhược điểm: khó cache HTTP, dễ gặp N+1 nếu không dùng DataLoader, cần giới hạn độ sâu/độ phức tạp truy vấn để tránh lạm dụng.'
+      ]
+    ),
+    (
+      'fs-fresher-14', 'fullstack', 'fresher', 'Cơ sở dữ liệu & tích hợp API',
+      'Bạn đảm bảo dữ liệu nhất quán như thế nào khi một thao tác cần cập nhật nhiều bảng hoặc gọi nhiều dịch vụ (ví dụ đặt hàng trừ kho và tạo thanh toán)?',
+      ARRAY[
+        'Trong cùng một database dùng transaction để mọi thay đổi cùng thành công hoặc cùng rollback.',
+        'Khi qua nhiều dịch vụ không dùng được transaction chung, áp dụng mẫu Saga với các bước bù trừ (compensation).',
+        'Dùng outbox pattern để ghi sự kiện cùng transaction rồi phát đi, tránh mất sự kiện.',
+        'Thiết kế thao tác idempotent để retry an toàn và có cơ chế đối soát.'
+      ]
+    ),
+    (
+      'fs-fresher-15', 'fullstack', 'fresher', 'State & Caching cơ bản',
+      'Server state và client state khác nhau thế nào? Vì sao các thư viện như React Query/SWR hữu ích hơn tự quản lý dữ liệu API bằng useState?',
+      ARRAY[
+        'Server state là dữ liệu từ backend, có thể cũ, chia sẻ giữa nhiều màn hình; client state là trạng thái giao diện cục bộ.',
+        'React Query/SWR cung cấp cache theo key, tự refetch, dedupe request, trạng thái loading/error sẵn có.',
+        'Hỗ trợ invalidate cache sau mutation và optimistic update.',
+        'Giảm code lặp và lỗi như race condition khi tự viết bằng useEffect và useState.'
+      ]
+    ),
+    (
+      'fs-fresher-16', 'fullstack', 'fresher', 'State & Caching cơ bản',
+      'CDN là gì và giúp gì cho ứng dụng web? Bạn xử lý việc người dùng vẫn thấy phiên bản cũ sau khi deploy như thế nào?',
+      ARRAY[
+        'CDN là mạng máy chủ phân tán lưu bản sao nội dung tĩnh gần người dùng, giảm độ trễ và tải cho server gốc.',
+        'Phù hợp cho JS, CSS, ảnh, font và cả trang tĩnh.',
+        'Đặt tên file theo hash nội dung (cache busting) để cache dài hạn mà vẫn lấy bản mới khi nội dung đổi.',
+        'File HTML đặt cache ngắn hoặc no-cache; khi cần có thể purge cache trên CDN sau deploy.'
+      ]
+    ),
+    (
+      'fs-fresher-17', 'fullstack', 'fresher', 'Debug & Deploy thực tế',
+      'Website tải chậm, bạn điều tra từ đầu tới cuối (frontend, mạng, backend, database) theo quy trình nào để tìm điểm nghẽn?',
+      ARRAY[
+        'Đo trước khi tối ưu: Lighthouse/Core Web Vitals cho frontend, tab Network để xem request nào chậm.',
+        'Phân biệt chậm do tải tài nguyên (bundle lớn, ảnh nặng) hay do API phản hồi chậm (TTFB cao).',
+        'Ở backend xem log, APM/tracing để tìm đoạn xử lý tốn thời gian; ở database dùng EXPLAIN, slow query log.',
+        'Áp dụng giải pháp tương ứng: nén/chia nhỏ bundle, tối ưu ảnh, CDN, cache, index, sửa N+1; đo lại để xác nhận.'
+      ]
+    ),
+    (
+      'fs-fresher-18', 'fullstack', 'fresher', 'Debug & Deploy thực tế',
+      'Bạn quản lý cấu hình và môi trường (development, staging, production) cho một dự án fullstack như thế nào?',
+      ARRAY[
+        'Tách cấu hình khỏi code theo nguyên tắc 12-factor, dùng biến môi trường cho từng môi trường.',
+        'Mỗi môi trường có database và secret riêng, không dùng dữ liệu production để thử nghiệm.',
+        'Secret quản lý qua secret manager hoặc cài đặt của nền tảng, chỉ commit file mẫu không chứa giá trị.',
+        'Staging gần giống production để kiểm thử trước khi phát hành; dùng feature flag khi cần bật tắt tính năng.'
+      ]
+    ),
+    (
+      'fs-fresher-19', 'fullstack', 'fresher', 'Cơ sở dữ liệu & tích hợp API',
+      'Bạn thiết kế API và database cho chức năng giỏ hàng và đặt hàng như thế nào để xử lý tranh chấp khi nhiều người mua sản phẩm cuối cùng trong kho?',
+      ARRAY[
+        'Thiết kế bảng sản phẩm, giỏ hàng, đơn hàng và chi tiết đơn hàng; lưu giá tại thời điểm đặt.',
+        'Trừ kho trong transaction với điều kiện số lượng còn đủ (UPDATE ... WHERE stock >= qty) hoặc khóa dòng.',
+        'Nếu không đủ hàng trả lỗi rõ ràng để frontend thông báo; tránh kiểm tra rồi mới trừ ở hai bước tách rời.',
+        'Đơn hàng chờ thanh toán có thể giữ hàng trong thời gian giới hạn rồi hoàn kho; dùng Idempotency-Key khi tạo đơn.'
+      ]
+    ),
+    (
+      'fs-fresher-20', 'fullstack', 'fresher', 'Debug & Deploy thực tế',
+      'Bạn đảm bảo chất lượng code khi làm việc nhóm như thế nào? Hãy nói về code review, linting, test tự động và quy ước commit.',
+      ARRAY[
+        'Dùng linter và formatter (ESLint, Prettier) chạy tự động trước commit hoặc trong CI.',
+        'Mọi thay đổi qua pull request có code review, tập trung vào đúng đắn, bảo mật, dễ đọc.',
+        'Có test tự động (unit, integration, e2e) chạy trong CI và chặn merge khi đỏ.',
+        'Quy ước commit (Conventional Commits) và đặt tên nhánh giúp lịch sử rõ ràng, sinh changelog.',
+        'Chia PR nhỏ, mô tả rõ cách kiểm tra để review hiệu quả.'
       ]
     )
 ),
