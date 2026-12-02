@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AppLayout } from '../components/AppLayout';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
+import { useSpeechSynthesis } from '../hooks/useSpeechSynthesis';
 import { MIN_ANSWER_LENGTH, SLOW_AI_NOTICE_MS, SLOW_AI_NOTICE_TEXT } from '../constants/setup';
 import { apiFetch } from '../lib/api';
 import { ApiClientError } from '../lib/apiClient';
@@ -14,6 +16,7 @@ import {
   isSessionMissing,
   shouldConfirmCancelOnSkip,
 } from '../lib/interviewState';
+import { micStatus } from '../lib/speech';
 import {
   deriveInterviewPosition,
   validateAnswerText,
@@ -32,6 +35,8 @@ type SkipResponse =
 
 const PRIMARY_BTN =
   'inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container text-on-primary font-semibold hover:bg-primary transition-colors disabled:opacity-60 disabled:cursor-not-allowed';
+const DANGER_TOGGLE_BTN =
+  'inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-error-container text-on-error-container font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed';
 const SECONDARY_BTN =
   'inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-surface-container text-on-surface font-semibold hover:bg-surface-container-high transition-colors disabled:opacity-60 disabled:cursor-not-allowed';
 
@@ -87,6 +92,27 @@ export function InterviewPage() {
 
   const position: InterviewPosition | null = view ? deriveInterviewPosition(view) : null;
 
+  // 🔊 / 🎤 chạy hoàn toàn trên trình duyệt; chỉ chuỗi văn bản được gửi qua /answer (AC-33).
+  const speech = useSpeechSynthesis();
+  const mic = useSpeechRecognition();
+  const onVoiceTranscript = useCallback((text: string) => {
+    setAnswer(text);
+    setInlineError(null);
+  }, []);
+  const { stop: stopSpeaking } = speech;
+  const { cancel: cancelListening } = mic;
+  const promptKey =
+    position?.kind === 'answering' ? `${position.question.id}:${position.completedTurns.length}` : null;
+
+  // Đổi câu hỏi (hoặc rời màn) → dừng đọc và dừng nghe.
+  useEffect(
+    () => () => {
+      stopSpeaking();
+      cancelListening();
+    },
+    [promptKey, stopSpeaking, cancelListening]
+  );
+
   const finish = useCallback(
     async (mode: FinishMode) => {
       if (finishing.current) return;
@@ -122,6 +148,7 @@ export function InterviewPage() {
         return;
       }
     }
+    cancelListening();
     setInlineError(null);
     setError(null);
     setBusy('answer');
@@ -288,6 +315,7 @@ export function InterviewPage() {
   const finishedAnswers = countFinishedAnswers(view);
   const answering = position.kind === 'answering' && busy !== 'finish';
   const locked = busy !== null;
+  const micState = micStatus(mic);
   const pending = position.kind === 'answering' ? position.pendingTurn : null;
 
   return (
@@ -331,7 +359,12 @@ export function InterviewPage() {
             <div className="space-y-3">
               {position.completedTurns.map((t) => (
                 <div className="space-y-2" key={t.id}>
-                  <Bubble who="ai" label={t.promptType === 'main' ? 'Câu hỏi' : 'Follow-up'} text={t.promptText} />
+                  <Bubble
+                    label={t.promptType === 'main' ? 'Câu hỏi' : 'Follow-up'}
+                    speak={speech.isSupported ? { active: speech.speakingKey === t.id, onToggle: () => speech.toggle(t.id, t.promptText) } : undefined}
+                    text={t.promptText}
+                    who="ai"
+                  />
                   <Bubble who="user" label="Bạn" text={t.userAnswer} />
                 </div>
               ))}
@@ -340,6 +373,14 @@ export function InterviewPage() {
                 label={position.currentPromptType === 'main' ? 'Câu hỏi' : 'Follow-up'}
                 text={position.currentPrompt}
                 highlight
+                speak={
+                  speech.isSupported
+                    ? {
+                        active: speech.speakingKey === 'current',
+                        onToggle: () => speech.toggle('current', position.currentPrompt),
+                      }
+                    : undefined
+                }
               />
               {pending && <Bubble who="user" label="Bạn (đã lưu)" text={pending.userAnswer} />}
             </div>
@@ -389,6 +430,8 @@ export function InterviewPage() {
                     id="answerInput"
                     maxLength={10000}
                     onChange={(e) => {
+                      // Gõ tay khi đang nghe → dừng nghe để transcript không ghi đè phần vừa sửa.
+                      if (mic.isListening) cancelListening();
                       setAnswer(e.target.value);
                       if (inlineError) setInlineError(null);
                     }}
@@ -396,14 +439,39 @@ export function InterviewPage() {
                     value={answer}
                   />
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <span className="font-body-sm text-body-sm text-on-surface-variant">
-                      {answer.trim().length} ký tự (tối thiểu {MIN_ANSWER_LENGTH})
-                    </span>
+                    <div className="flex flex-wrap items-center gap-3">
+                      {micState.showButton && (
+                        <button
+                          aria-pressed={mic.isListening}
+                          className={mic.isListening ? DANGER_TOGGLE_BTN : SECONDARY_BTN}
+                          disabled={locked}
+                          onClick={() => (mic.isListening ? mic.stop() : mic.start(answer, onVoiceTranscript))}
+                          type="button"
+                        >
+                          <span className="material-symbols-outlined text-[18px]">{mic.isListening ? 'stop_circle' : 'mic'}</span>
+                          {mic.isListening ? 'Dừng ghi âm' : 'Trả lời bằng giọng nói'}
+                        </button>
+                      )}
+                      <span className="font-body-sm text-body-sm text-on-surface-variant">
+                        {answer.trim().length} ký tự (tối thiểu {MIN_ANSWER_LENGTH})
+                      </span>
+                    </div>
                     <button className={PRIMARY_BTN} disabled={locked} type="submit">
                       {busy === 'answer' ? 'Đang gửi...' : 'Gửi câu trả lời'}
                       <span className="material-symbols-outlined text-[18px]">send</span>
                     </button>
                   </div>
+                  {mic.isListening && (
+                    <p className="flex items-center gap-2 font-body-sm text-body-sm text-primary" role="status">
+                      <span className="inline-block w-2.5 h-2.5 rounded-full bg-error animate-pulse"></span>
+                      Đang nghe... Lời nói sẽ hiện trong ô trả lời, bạn có thể sửa trước khi gửi.
+                    </p>
+                  )}
+                  {micState.notice && (
+                    <p className="font-body-sm text-body-sm text-on-surface-variant" role="status">
+                      {micState.notice}
+                    </p>
+                  )}
                   {inlineError && (
                     <p className="font-body-sm text-body-sm text-error" id="answerError" role="alert">
                       {inlineError}
@@ -496,7 +564,24 @@ export function InterviewPage() {
   );
 }
 
-function Bubble({ who, label, text, highlight = false }: { who: 'ai' | 'user'; label: string; text: string; highlight?: boolean }) {
+interface SpeakControl {
+  active: boolean;
+  onToggle: () => void;
+}
+
+function Bubble({
+  who,
+  label,
+  text,
+  highlight = false,
+  speak,
+}: {
+  who: 'ai' | 'user';
+  label: string;
+  text: string;
+  highlight?: boolean;
+  speak?: SpeakControl;
+}) {
   const isAi = who === 'ai';
   return (
     <div className={`flex ${isAi ? 'justify-start' : 'justify-end'}`}>
@@ -509,7 +594,23 @@ function Bubble({ who, label, text, highlight = false }: { who: 'ai' | 'user'; l
             : 'bg-primary-container text-on-primary'
         }`}
       >
-        <p className="font-body-sm text-body-sm font-semibold opacity-80 mb-1">{label}</p>
+        <div className="flex items-center justify-between gap-3 mb-1">
+          <p className="font-body-sm text-body-sm font-semibold opacity-80">{label}</p>
+          {speak && (
+            <button
+              aria-label={speak.active ? 'Dừng đọc câu hỏi' : 'Đọc câu hỏi'}
+              aria-pressed={speak.active}
+              className={`inline-flex items-center justify-center w-8 h-8 rounded-full transition-colors ${
+                speak.active ? 'bg-primary-container text-on-primary' : 'text-primary hover:bg-surface-container'
+              }`}
+              onClick={speak.onToggle}
+              title={speak.active ? 'Dừng đọc' : 'Đọc câu hỏi'}
+              type="button"
+            >
+              <span className="material-symbols-outlined text-[18px]">{speak.active ? 'stop' : 'volume_up'}</span>
+            </button>
+          )}
+        </div>
         <p className="font-body-md text-body-md">{text}</p>
       </div>
     </div>
