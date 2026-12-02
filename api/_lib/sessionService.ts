@@ -1,10 +1,10 @@
 import { z } from 'zod';
-import { countQuotaUsedSessions, DAILY_SESSION_LIMIT, getVietnamDayBoundsUtc } from '../../shared/quota';
-import { CreateSessionSchema } from '../../shared/schemas';
-import { MAX_FOLLOWUPS, MIN_ANSWER_LENGTH } from '../../shared/stateMachine';
-import { AiServiceError } from './gemini';
-import { gradeTurnWithVerification } from './gradingService';
-import { ApiError } from './http';
+import { countQuotaUsedSessions, DAILY_SESSION_LIMIT, getVietnamDayBoundsUtc } from '../../shared/quota.js';
+import { CreateSessionSchema } from '../../shared/schemas.js';
+import { MAX_FOLLOWUPS, MIN_ANSWER_LENGTH } from '../../shared/stateMachine.js';
+import { AiServiceError } from './gemini.js';
+import { gradeTurnWithVerification } from './gradingService.js';
+import { ApiError } from './http.js';
 import {
   assertInProgress,
   loadOwnedSession,
@@ -12,10 +12,10 @@ import {
   toQuestionView,
   type QuestionView,
   type ServiceDeps,
-} from './sessionCommon';
-import type { SessionQuestionRow, SessionRepo, SessionRow, TurnRow } from './sessionRepo';
+} from './sessionCommon.js';
+import type { SessionQuestionRow, SessionRepo, SessionRow, TurnRow } from './sessionRepo.js';
 
-export type { QuestionView, ServiceDeps } from './sessionCommon';
+export type { QuestionView, ServiceDeps } from './sessionCommon.js';
 export {
   cancelSession,
   finishSession,
@@ -23,7 +23,7 @@ export {
   skipFollowup,
   skipQuestion,
   FINISH_DEADLINE_BUDGET_MS,
-} from './lifecycleService';
+} from './lifecycleService.js';
 
 /** Ngân sách thời gian cho 1 request `answer` (maxDuration 60s, chừa ≥ 8s ghi DB/trả lỗi). */
 export const ANSWER_DEADLINE_BUDGET_MS = 52_000;

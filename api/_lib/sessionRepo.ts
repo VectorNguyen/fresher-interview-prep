@@ -11,9 +11,9 @@ import type {
   TargetQuestionCount,
   TurnGradingStatus,
   TurnPromptType,
-} from '../../shared/types';
-import { ApiError } from './http';
-import { getSupabaseAdmin } from './supabaseAdmin';
+} from '../../shared/types.js';
+import { ApiError } from './http.js';
+import { getSupabaseAdmin } from './supabaseAdmin.js';
 
 export interface SessionRow {
   id: string;

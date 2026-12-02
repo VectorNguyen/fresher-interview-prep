@@ -1,4 +1,4 @@
-import type { AiNextAction, QuestionStatus, TargetQuestionCount } from './types';
+import type { AiNextAction, QuestionStatus, TargetQuestionCount } from './types.js';
 
 export const MAX_FOLLOWUPS = 2;
 export const MIN_ANSWER_LENGTH = 10;

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Criterion } from './types';
+import type { Criterion } from './types.js';
 
 export const RoleSchema = z.enum(['frontend', 'backend', 'fullstack']);
 export const LevelSchema = z.enum(['intern', 'fresher']);

@@ -1,7 +1,7 @@
 import { GoogleGenAI, Type, type Schema } from '@google/genai';
-import { GeminiGradingSchema } from '../../shared/schemas';
-import type { GeminiGradingResult } from '../../shared/types';
-import { ApiError } from './http';
+import { GeminiGradingSchema } from '../../shared/schemas.js';
+import type { GeminiGradingResult } from '../../shared/types.js';
+import { ApiError } from './http.js';
 
 // gemini-2.5-flash đã ngừng cấp cho key mới (404, 2026-12); flash-lite phản hồi ~1–2s, vừa ngân sách 52s/lượt.
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';

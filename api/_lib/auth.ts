@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { ApiError } from './http';
-import { getSupabaseAdmin } from './supabaseAdmin';
+import { ApiError } from './http.js';
+import { getSupabaseAdmin } from './supabaseAdmin.js';
 
 export interface AuthenticatedUser {
   userId: string;

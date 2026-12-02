@@ -1,4 +1,4 @@
-import type { Criterion, GeminiGradingResult, VerifiedEvidenceItem } from './types';
+import type { Criterion, GeminiGradingResult, VerifiedEvidenceItem } from './types.js';
 
 export interface SpanRange {
   start: number;

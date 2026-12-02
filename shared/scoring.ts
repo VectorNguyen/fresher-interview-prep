@@ -6,7 +6,7 @@ import type {
   HistorySessionRecord,
   QuestionStatus,
   TargetQuestionCount,
-} from './types';
+} from './types.js';
 
 function roundTo1(value: number): number {
   return Math.round((value + Number.EPSILON) * 10) / 10;
