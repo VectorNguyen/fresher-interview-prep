@@ -372,7 +372,7 @@ Mọi endpoint sử dụng chuẩn Web Fetch API (`export async function GET/POS
 
 ### 4.1 Cấu hình `@google/genai`
 - SDK: `@google/genai` (`new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY })`).
-- Model mặc định: `process.env.GEMINI_MODEL || 'gemini-2.5-flash'` (ghi chính xác giá trị model thực tế đã dùng vào `turn_gradings.model_version`).
+- Model mặc định: `process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite'` (cập nhật 2026-12-02: `gemini-2.5-flash` trả 404 cho key mới) (ghi chính xác giá trị model thực tế đã dùng vào `turn_gradings.model_version`).
 - `prompt_version`: hằng số phiên bản hóa trong `api/_lib/promptBuilder.ts` (khởi đầu `'spec13-rubric-v1.0'`), lưu vào `turn_gradings.prompt_version` ở mọi lượt chấm.
 - Tham số sinh: `temperature: 0.1`, `responseMimeType: 'application/json'`, `responseSchema` khai báo bằng enum `Type` của `@google/genai`.
 
