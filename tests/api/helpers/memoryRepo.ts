@@ -302,7 +302,36 @@ export class MemoryRepo implements SessionRepo {
     const sqIds = new Set(this.sessionQuestions.filter((sq) => sq.session_id === sessionId).map((sq) => sq.id));
     return this.evidence
       .filter((e) => sqIds.has(e.sessionQuestionId))
-      .map((e) => ({ citationStatus: e.citationStatus as CitationStatus }));
+      .map((e) => ({ sessionQuestionId: e.sessionQuestionId, citationStatus: e.citationStatus as CitationStatus }));
+  }
+
+  async listGradings(sessionId: string) {
+    const sqIds = new Set(this.sessionQuestions.filter((sq) => sq.session_id === sessionId).map((sq) => sq.id));
+    return this.turnGradings
+      .filter((g) => sqIds.has(g.sessionQuestionId))
+      .map((g) => ({
+        turnId: g.turnId,
+        sessionQuestionId: g.sessionQuestionId,
+        attemptNumber: g.attemptNumber,
+        isFinalForQuestion: g.isFinalForQuestion,
+        rawScores: g.rawScores,
+        rawFeedback: g.rawFeedback,
+        rawEvidenceQuotes: g.rawEvidenceQuotes,
+        aiNextAction: g.aiNextAction,
+        isOffTopic: g.isOffTopic,
+      }));
+  }
+
+  async setFinalGrading(sessionQuestionId: string, turnId: string, attemptNumber: number) {
+    for (const g of this.turnGradings) {
+      if (g.sessionQuestionId === sessionQuestionId) {
+        g.isFinalForQuestion = g.turnId === turnId && g.attemptNumber === attemptNumber;
+      }
+    }
+  }
+
+  async deleteEvidenceForQuestion(sessionQuestionId: string) {
+    this.evidence = this.evidence.filter((e) => e.sessionQuestionId !== sessionQuestionId);
   }
 
   async updateSession(sessionId: string, patch: SessionPatch) {

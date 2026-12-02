@@ -85,7 +85,9 @@ export function deriveInterviewPosition(view: SessionView): InterviewPosition {
   const current = ordered.find((q) => q.status === 'in_progress');
 
   if (!current) {
-    const allDone = ordered.length > 0 && ordered.every((q) => q.status === 'answered' || q.status === 'skipped');
+    const allDone = ordered.length > 0 && ordered.every(
+        (q) => q.status === 'answered' || q.status === 'skipped' || q.status === 'ungraded'
+      );
     return allDone ? { kind: 'ready_to_finish' } : { kind: 'finished' };
   }
 

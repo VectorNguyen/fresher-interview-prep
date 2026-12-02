@@ -24,6 +24,10 @@ const { POST: createPost } = await import('../../api/sessions/index');
 const { GET: sessionGet } = await import('../../api/sessions/[id]/index');
 const { POST: answerPost } = await import('../../api/sessions/[id]/answer');
 const { POST: finishPost } = await import('../../api/sessions/[id]/finish');
+const { POST: skipPost } = await import('../../api/sessions/[id]/skip');
+const { POST: skipFollowupPost } = await import('../../api/sessions/[id]/skip-followup');
+const { POST: cancelPost } = await import('../../api/sessions/[id]/cancel');
+const { POST: regradePost } = await import('../../api/sessions/[id]/regrade');
 
 function req(path: string, init: { method?: string; body?: unknown; token?: string | null } = {}) {
   const headers: Record<string, string> = { 'content-type': 'application/json' };
@@ -62,6 +66,10 @@ describe('api/sessions handlers', () => {
       sessionGet(req(`/api/sessions/${id}`, { method: 'GET', token: 'bad' })),
       answerPost(req(`/api/sessions/${id}/answer`, { token: null, body: {} })),
       finishPost(req(`/api/sessions/${id}/finish`, { token: null, body: { mode: 'complete' } })),
+      skipPost(req(`/api/sessions/${id}/skip`, { token: null, body: {} })),
+      skipFollowupPost(req(`/api/sessions/${id}/skip-followup`, { token: null, body: {} })),
+      cancelPost(req(`/api/sessions/${id}/cancel`, { token: null, body: {} })),
+      regradePost(req(`/api/sessions/${id}/regrade`, { token: 'bad', body: { reason: 'recover_failed' } })),
     ]);
     for (const r of responses) {
       expect(r.status).toBe(401);
@@ -101,5 +109,23 @@ describe('api/sessions handlers', () => {
     );
     expect(r.status).toBe(400);
     expect((await json(r)).error.code).toBe('ANSWER_TOO_SHORT');
+  });
+
+  it('POST skip / cancel / regrade: đúng hợp đồng HTTP', async () => {
+    const created = await (await createPost(req('/api/sessions', { body: { role: 'backend', level: 'intern', targetQuestionCount: 3 } })).then(json));
+    const sid = created.sessionId;
+
+    const badRegrade = await regradePost(req(`/api/sessions/${sid}/regrade`, { body: { reason: 'nope' } }));
+    expect(badRegrade.status).toBe(400);
+
+    const skip = await skipPost(
+      req(`/api/sessions/${sid}/skip`, { body: { sessionQuestionId: created.currentQuestion.sessionQuestionId } })
+    );
+    expect(skip.status).toBe(200);
+    expect(((await skip.json()) as { outcome: string }).outcome).toBe('next_question');
+
+    const cancel = await cancelPost(req(`/api/sessions/${sid}/cancel`, { body: {} }));
+    expect(cancel.status).toBe(200);
+    expect(await cancel.json()).toEqual({ sessionId: sid, status: 'cancelled' });
   });
 });
