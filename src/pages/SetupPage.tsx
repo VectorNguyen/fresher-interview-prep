@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AppLayout } from '../components/AppLayout';
 import {
@@ -9,9 +9,9 @@ import {
   ROLE_OPTIONS,
 } from '../constants/setup';
 import { apiFetch } from '../lib/api';
-import { ApiClientError } from '../lib/apiClient';
 import { LEVEL_LABELS, ROLE_LABELS } from '../lib/formatters';
 import { listMySessions } from '../lib/sessionData';
+import { canStartSession, resolveCreateSessionError } from '../lib/setupLogic';
 import { computeSetupState, type CreateSessionResponse, type SetupState } from '../lib/viewModels';
 import type { Level, Role, TargetQuestionCount } from '../../shared/types';
 import { DAILY_SESSION_LIMIT } from '../../shared/quota';
@@ -26,6 +26,18 @@ export function SetupPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const loadState = useCallback(
+    () =>
+      listMySessions().then(
+        (rows) => {
+          setState(computeSetupState(rows));
+          setLoadError(null);
+        },
+        (e: unknown) => setLoadError(e instanceof Error ? e.message : 'Không tải được dữ liệu.')
+      ),
+    []
+  );
+
   useEffect(() => {
     let active = true;
     listMySessions()
@@ -38,7 +50,8 @@ export function SetupPage() {
 
   const quotaExhausted = state !== null && state.remaining <= 0;
   const activeSession = state?.activeSession ?? null;
-  const canStart = state !== null && !quotaExhausted && !activeSession && !submitting;
+  const canStart = canStartSession(state, submitting);
+  const loading = state === null && loadError === null;
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -51,14 +64,16 @@ export function SetupPage() {
       });
       navigate(`/sessions/${res.sessionId}`);
     } catch (e) {
-      if (e instanceof ApiClientError && e.code === 'ACTIVE_SESSION_EXISTS') {
-        const id = (e.details as { activeSessionId?: string } | undefined)?.activeSessionId;
-        if (id) {
-          navigate(`/sessions/${id}`);
-          return;
-        }
+      const action = resolveCreateSessionError(e);
+      if (action.kind === 'redirect') {
+        navigate(`/sessions/${action.sessionId}`);
+        return;
       }
-      setSubmitError(e instanceof Error ? e.message : 'Không thể tạo buổi phỏng vấn.');
+      if (action.kind === 'quota_exhausted') {
+        // Đồng bộ lại quota thật từ DB để hiện trạng thái 0/3.
+        void loadState();
+      }
+      setSubmitError(action.message);
       setSubmitting(false);
     }
   };
@@ -83,9 +98,15 @@ export function SetupPage() {
             </p>
           </div>
           <div className="bg-surface-container-lowest px-4 py-3 rounded-xl shadow-sm" aria-live="polite">
-            <p className="font-headline-sm text-headline-sm text-on-surface">
-              {state === null ? 'Đang tải lượt...' : `Còn ${state.remaining}/${DAILY_SESSION_LIMIT} buổi hôm nay`}
-            </p>
+            {state === null ? (
+              <div aria-busy={loading} className="h-7 w-48 rounded bg-surface-container animate-pulse">
+                <span className="sr-only">{loading ? 'Đang tải lượt...' : 'Chưa tải được lượt'}</span>
+              </div>
+            ) : (
+              <p className="font-headline-sm text-headline-sm text-on-surface">
+                Còn {state.remaining}/{DAILY_SESSION_LIMIT} buổi hôm nay
+              </p>
+            )}
             <p className="font-body-sm text-body-sm text-on-surface-variant">
               Lượt mới mở lại lúc 00:00 (giờ Việt Nam, UTC+7)
             </p>
@@ -93,9 +114,26 @@ export function SetupPage() {
         </div>
 
         {loadError && (
-          <div className="p-3 rounded-lg bg-error-container text-on-error-container" role="alert">
-            {loadError}
+          <div
+            className="p-3 rounded-lg bg-error-container text-on-error-container flex flex-wrap items-center justify-between gap-3"
+            role="alert"
+          >
+            <span>Không tải được lượt và buổi đang dở: {loadError}</span>
+            <button
+              className="px-4 py-2 rounded-lg bg-primary-container text-on-primary font-semibold hover:bg-primary"
+              onClick={() => {
+                setLoadError(null);
+                void loadState();
+              }}
+              type="button"
+            >
+              Thử lại
+            </button>
           </div>
+        )}
+
+        {loading && (
+          <div aria-hidden="true" className="h-20 w-full rounded-xl bg-surface-container animate-pulse"></div>
         )}
 
         {activeSession && (
@@ -208,7 +246,9 @@ export function SetupPage() {
             type="submit"
           >
             {submitting ? 'Đang tạo buổi...' : 'Bắt đầu phỏng vấn'}
-            <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+            <span className={`material-symbols-outlined text-[18px] ${submitting ? 'animate-spin' : ''}`}>
+              {submitting ? 'progress_activity' : 'arrow_forward'}
+            </span>
           </button>
         </form>
       </div>
