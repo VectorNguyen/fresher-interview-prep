@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { isGoogleProviderEnabled } from '../lib/authProviders';
 
 interface LocationState {
   from?: string;
@@ -17,6 +18,21 @@ export function AuthPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // Chỉ hiện nút Google khi Supabase đã bật provider này (tránh trang lỗi "provider is not enabled").
+  const [googleEnabled, setGoogleEnabled] = useState(false);
+
+  useEffect(() => {
+    const url = import.meta.env.VITE_SUPABASE_URL;
+    const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+    if (!url || !anonKey) return;
+    let active = true;
+    void isGoogleProviderEnabled(url, anonKey).then((enabled) => {
+      if (active) setGoogleEnabled(enabled);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const from = (location.state as LocationState | null)?.from ?? '/setup';
 
@@ -136,6 +152,8 @@ export function AuthPage() {
                 </div>
               )}
 
+              {googleEnabled && (
+              <>
               <button
                 className="w-full flex items-center justify-center gap-3 py-3 px-4 rounded-lg bg-surface-container-lowest hover:bg-surface-container-low active:scale-[0.99] transition-all duration-150 shadow-sm text-on-surface font-body-md font-medium group disabled:opacity-60 disabled:cursor-not-allowed"
                 disabled={disabled}
@@ -169,6 +187,8 @@ export function AuthPage() {
                   Hoặc tiếp tục bằng Email
                 </span>
               </div>
+              </>
+              )}
 
               <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
                 <div className="flex flex-col gap-1.5">
