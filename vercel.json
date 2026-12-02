@@ -3,7 +3,7 @@
   "fluid": true,
   "functions": {
     "api/**/*.ts": {
-      "maxDuration": 30
+      "maxDuration": 120
     }
   },
   "rewrites": [

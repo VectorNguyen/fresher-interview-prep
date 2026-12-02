@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { SessionScoreWriter } from './sessionRepo';
 import { verifyAllCriteriaCitations } from '../../shared/citation';
 import {
   calculateQuestionScore,
@@ -225,7 +225,7 @@ export interface FinalizeQuestionInput {
 }
 
 export async function finalizeAndPersistSessionScores(params: {
-  admin: SupabaseClient;
+  admin: SessionScoreWriter;
   sessionId: string;
   targetQuestionCount: TargetQuestionCount;
   finishMode: FinishMode;
@@ -249,25 +249,18 @@ export async function finalizeAndPersistSessionScores(params: {
   const completedAt = new Date().toISOString();
 
   // 1. Update interview_sessions first so trigger enforce_no_scores_while_active allows writing final_* scores
-  const { error: sessionUpdateError } = await admin
-    .from('interview_sessions')
-    .update({
-      status: targetStatus,
-      finish_mode: finishMode,
-      answered_count: agg.answeredCount,
-      total_score: agg.totalScore,
-      avg_accuracy: agg.avgAccuracy,
-      avg_structure: agg.avgStructure,
-      avg_examples: agg.avgExamples,
-      valid_citation_ratio: validCitationRatio,
-      manual_regrade_count: manualRegradeCount,
-      completed_at: completedAt,
-    })
-    .eq('id', sessionId);
-
-  if (sessionUpdateError) {
-    throw new Error(`Failed finalizing interview_sessions: ${sessionUpdateError.message}`);
-  }
+  await admin.updateSession(sessionId, {
+    status: targetStatus,
+    finish_mode: finishMode,
+    answered_count: agg.answeredCount,
+    total_score: agg.totalScore,
+    avg_accuracy: agg.avgAccuracy,
+    avg_structure: agg.avgStructure,
+    avg_examples: agg.avgExamples,
+    valid_citation_ratio: validCitationRatio,
+    manual_regrade_count: manualRegradeCount,
+    completed_at: completedAt,
+  });
 
   // 2. Persist per-question final scores
   for (const q of questions) {
@@ -279,21 +272,14 @@ export async function finalizeAndPersistSessionScores(params: {
       ? Math.round((calculateQuestionScore(finalAccuracy, finalStructure, finalExamples) + Number.EPSILON) * 10) / 10
       : 0;
 
-    const { error: sqErr } = await admin
-      .from('session_questions')
-      .update({
-        status: isAnswered ? 'answered' : 'skipped',
-        final_accuracy: finalAccuracy,
-        final_structure: finalStructure,
-        final_examples: finalExamples,
-        final_score: finalScore,
-        low_citation_confidence: isAnswered ? q.lowCitationConfidence : false,
-      })
-      .eq('id', q.sessionQuestionId);
-
-    if (sqErr) {
-      throw new Error(`Failed persisting session_questions scores: ${sqErr.message}`);
-    }
+    await admin.updateSessionQuestion(q.sessionQuestionId, {
+      status: isAnswered ? 'answered' : 'skipped',
+      final_accuracy: finalAccuracy,
+      final_structure: finalStructure,
+      final_examples: finalExamples,
+      final_score: finalScore,
+      low_citation_confidence: isAnswered ? q.lowCitationConfidence : false,
+    });
   }
 
   return {
