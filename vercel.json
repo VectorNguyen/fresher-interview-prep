@@ -2,15 +2,6 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "fluid": true,
   "functions": {
-    "api/sessions/[id]/answer.ts": {
-      "maxDuration": 60
-    },
-    "api/sessions/[id]/finish.ts": {
-      "maxDuration": 120
-    },
-    "api/sessions/[id]/regrade.ts": {
-      "maxDuration": 120
-    },
     "api/**/*.ts": {
       "maxDuration": 30
     }
