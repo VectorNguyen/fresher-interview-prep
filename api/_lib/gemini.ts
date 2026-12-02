@@ -3,7 +3,8 @@ import { GeminiGradingSchema } from '../../shared/schemas';
 import type { GeminiGradingResult } from '../../shared/types';
 import { ApiError } from './http';
 
-export const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+// gemini-2.5-flash đã ngừng cấp cho key mới (404, 2026-12); flash-lite phản hồi ~1–2s, vừa ngân sách 52s/lượt.
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 export const MIN_MEANINGFUL_CALL_MS = 6_000;
 export const TRANSIENT_BACKOFF_MS = 1_000;
 
@@ -218,6 +219,13 @@ export async function callGeminiStructured(
         await sleep(TRANSIENT_BACKOFF_MS);
         continue;
       }
+      // Log phía server (không chứa key) để chẩn đoán lỗi thật từ Gemini.
+      const errInfo = err as { status?: number; message?: string };
+      console.error(
+        `[gemini] model=${modelVersion} call=${callsUsed} status=${errInfo?.status ?? 'n/a'}: ${String(
+          errInfo?.message ?? err
+        ).slice(0, 300)}`
+      );
       if (isTimeout || remAfter < MIN_MEANINGFUL_CALL_MS) {
         throw new AiServiceError(
           'AI_TIMEOUT',

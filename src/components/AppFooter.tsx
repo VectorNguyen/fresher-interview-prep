@@ -9,7 +9,7 @@ export function AppFooter() {
           </p>
         </div>
         <p className="font-body-sm text-body-sm text-on-surface-variant max-w-md text-right sm:block hidden">
-          Chấm điểm theo rubric: Technical Accuracy, Clarity &amp; Structure, Practical Thinking.
+          Chấm điểm theo rubric: Độ đúng kỹ thuật (50%), Cấu trúc trình bày (25%), Ví dụ cụ thể (25%).
         </p>
       </div>
     </footer>
