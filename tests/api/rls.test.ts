@@ -1,23 +1,52 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-const SUPABASE_URL = process.env.VITE_SUPABASE_URL;
-const SUPABASE_ANON_KEY = process.env.VITE_SUPABASE_ANON_KEY;
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const USER_A_EMAIL = process.env.TEST_USER_A_EMAIL;
-const USER_A_PASSWORD = process.env.TEST_USER_A_PASSWORD;
-const USER_B_EMAIL = process.env.TEST_USER_B_EMAIL;
-const USER_B_PASSWORD = process.env.TEST_USER_B_PASSWORD;
+function loadLocalEnvFiles(): void {
+  const cwd = process.cwd();
+  const initialKeys = new Set(Object.keys(process.env).filter((k) => Boolean(process.env[k])));
 
-function assertRequiredEnv(): void {
+  for (const filename of ['.env', '.env.local']) {
+    const filePath = path.join(cwd, filename);
+    if (!fs.existsSync(filePath)) continue;
+    const raw = fs.readFileSync(filePath, 'utf8');
+    for (const line of raw.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) continue;
+      const eqIdx = trimmed.indexOf('=');
+      if (eqIdx === -1) continue;
+      const key = trimmed.slice(0, eqIdx).trim();
+      let value = trimmed.slice(eqIdx + 1).trim();
+      if (
+        (value.startsWith('"') && value.endsWith('"')) ||
+        (value.startsWith("'") && value.endsWith("'"))
+      ) {
+        value = value.slice(1, -1);
+      }
+      if (!initialKeys.has(key) && value !== '') {
+        process.env[key] = value;
+      }
+    }
+  }
+}
+
+loadLocalEnvFiles();
+
+function getRequiredSupabaseEnv(): {
+  url: string;
+  anonKey: string;
+  serviceRoleKey: string;
+} {
+  const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+  const anonKey = process.env.VITE_SUPABASE_ANON_KEY;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
   const missing = [
-    ['VITE_SUPABASE_URL', SUPABASE_URL],
-    ['VITE_SUPABASE_ANON_KEY', SUPABASE_ANON_KEY],
-    ['SUPABASE_SERVICE_ROLE_KEY', SUPABASE_SERVICE_ROLE_KEY],
-    ['TEST_USER_A_EMAIL', USER_A_EMAIL],
-    ['TEST_USER_A_PASSWORD', USER_A_PASSWORD],
-    ['TEST_USER_B_EMAIL', USER_B_EMAIL],
-    ['TEST_USER_B_PASSWORD', USER_B_PASSWORD],
+    ['VITE_SUPABASE_URL', url],
+    ['VITE_SUPABASE_ANON_KEY', anonKey],
+    ['SUPABASE_SERVICE_ROLE_KEY', serviceRoleKey],
   ]
     .filter(([, value]) => !value)
     .map(([name]) => name);
@@ -27,6 +56,12 @@ function assertRequiredEnv(): void {
       `Missing environment variables for real Supabase RLS test (AC-03): ${missing.join(', ')}`
     );
   }
+
+  return {
+    url: url!,
+    anonKey: anonKey!,
+    serviceRoleKey: serviceRoleKey!,
+  };
 }
 
 describe('Supabase RLS & Privilege Revocation (AC-03)', () => {
@@ -36,25 +71,61 @@ describe('Supabase RLS & Privilege Revocation (AC-03)', () => {
   let userBId: string;
   let seedQuestionId: string;
   const createdSessionIds: string[] = [];
+  const ephemeralUserIds: string[] = [];
 
   beforeAll(async () => {
-    assertRequiredEnv();
+    const { url, anonKey, serviceRoleKey } = getRequiredSupabaseEnv();
 
-    adminClient = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!, {
+    adminClient = createClient(url, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    userAClient = createClient(SUPABASE_URL!, SUPABASE_ANON_KEY!, {
+    userAClient = createClient(url, anonKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    const userBClient = createClient(SUPABASE_URL!, SUPABASE_ANON_KEY!, {
+    const userBClient = createClient(url, anonKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
+
+    let emailA = process.env.TEST_USER_A_EMAIL;
+    let passwordA = process.env.TEST_USER_A_PASSWORD;
+    let emailB = process.env.TEST_USER_B_EMAIL;
+    let passwordB = process.env.TEST_USER_B_PASSWORD;
+
+    const runId = crypto.randomBytes(6).toString('hex');
+
+    if (!emailA || !passwordA) {
+      emailA = `rls-test-a-${runId}@example.com`;
+      passwordA = `RlsTest!${crypto.randomBytes(8).toString('hex')}`;
+      const createdA = await adminClient.auth.admin.createUser({
+        email: emailA,
+        password: passwordA,
+        email_confirm: true,
+      });
+      if (createdA.error || !createdA.data.user) {
+        throw new Error(`Failed creating ephemeral User A: ${createdA.error?.message}`);
+      }
+      ephemeralUserIds.push(createdA.data.user.id);
+    }
+
+    if (!emailB || !passwordB) {
+      emailB = `rls-test-b-${runId}@example.com`;
+      passwordB = `RlsTest!${crypto.randomBytes(8).toString('hex')}`;
+      const createdB = await adminClient.auth.admin.createUser({
+        email: emailB,
+        password: passwordB,
+        email_confirm: true,
+      });
+      if (createdB.error || !createdB.data.user) {
+        throw new Error(`Failed creating ephemeral User B: ${createdB.error?.message}`);
+      }
+      ephemeralUserIds.push(createdB.data.user.id);
+    }
 
     const authA = await userAClient.auth.signInWithPassword({
-      email: USER_A_EMAIL!,
-      password: USER_A_PASSWORD!,
+      email: emailA,
+      password: passwordA,
     });
     if (authA.error || !authA.data.user) {
       throw new Error(`Failed signing in User A: ${authA.error?.message}`);
@@ -62,8 +133,8 @@ describe('Supabase RLS & Privilege Revocation (AC-03)', () => {
     userAId = authA.data.user.id;
 
     const authB = await userBClient.auth.signInWithPassword({
-      email: USER_B_EMAIL!,
-      password: USER_B_PASSWORD!,
+      email: emailB,
+      password: passwordB,
     });
     if (authB.error || !authB.data.user) {
       throw new Error(`Failed signing in User B: ${authB.error?.message}`);
@@ -84,8 +155,12 @@ describe('Supabase RLS & Privilege Revocation (AC-03)', () => {
   });
 
   afterAll(async () => {
-    if (adminClient && createdSessionIds.length > 0) {
+    if (!adminClient) return;
+    if (createdSessionIds.length > 0) {
       await adminClient.from('interview_sessions').delete().in('id', createdSessionIds);
+    }
+    for (const uid of ephemeralUserIds) {
+      await adminClient.auth.admin.deleteUser(uid);
     }
   });
 
