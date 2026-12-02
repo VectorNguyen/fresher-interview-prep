@@ -1,5 +1,12 @@
 # CLAUDE.md — Quy trình Reviewer/QA với Antigravity CLI
 
+## Chế độ hiện tại (từ 2026-12-02, issue [04] trở đi) — người dùng quyết định
+
+- agy đã hết token: **Claude Code tự viết code** các issue còn lại theo `docs/plans/spec-13-implementation-plan.md` và thân issue trên GitHub (TDD, đúng file/AC của issue).
+- Mỗi issue: nhánh `feat/<số-issue>-<mô-tả>` → lint + test + typecheck:api + build pass → PR vào `main` → Vercel Preview Ready (+ `npm run test:rls` pass nếu issue có migration) → **Claude tự merge** (`gh pr merge --merge`, không squash vì các nhánh xếp chồng) → issue tiếp theo.
+- Vẫn DỪNG hỏi khi: cần key/cấu hình bên ngoài, 3 vòng sửa vẫn lỗi, cần thư viện/kiến trúc ngoài plan, spec mâu thuẫn.
+- Phần "Vai trò"/"Gọi agy" bên dưới chỉ áp dụng lại khi người dùng bật lại agy.
+
 ## Vai trò
 
 - Claude Code là **REVIEWER/QA**. KHÔNG tự viết hay sửa code tính năng.
@@ -26,6 +33,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/agy.ps1 -New        
 2. Gửi prompt của phase hiện tại cho agy — ưu tiên **nguyên văn prompt gốc**, chỉ bổ sung ngữ cảnh cần thiết (ví dụ: không ghi đè CLAUDE.md, không tự commit nếu quy trình bên dưới lo commit).
 3. Khi agy xong: xem `git status` + `git diff`, chạy build + test + lint (khi đã có `package.json`), chạy thử app nếu được.
 4. Đối chiếu tiêu chí → ghi `reviews/phase-N.md` gồm: **Đạt / Chưa đạt / Lỗi (kèm file:dòng) / Rủi ro bảo mật**.
+   - **Tiêu chí Đạt bắt buộc cho mỗi issue (Phase 5+):**
+     1. **Vercel Preview** của PR phải đạt trạng thái **Ready** (không Build Failed / Error).
+     2. Với mọi issue có **migration** (`supabase/migrations/*`): bộ test tương ứng (vd `npm run test:rls`) chạy trên **Supabase thật** phải **PASS**.
 5. Còn lỗi → viết prompt sửa cụ thể (file, vấn đề, kết quả mong đợi) gửi lại agy. **Tối đa 3 vòng/phase.**
 6. Đạt → `git commit` với message rõ ràng (Conventional Commits), **không thêm dòng Co-Authored-By** hay trailer nào. Sang phase tiếp.
 7. **DỪNG hỏi người dùng** khi:

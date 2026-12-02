@@ -1669,3 +1669,99 @@ Khi xong, liệt kê ngắn các chỗ đã sửa (mục/dòng).
 7. **Task 7 (`finish.ts`, `regrade.ts`, `gradingService.ts`)** ([L812-L814](file:///C:/Users/Admin/Downloads/fresher-interview-prep/docs/plans/spec-13-implementation-plan.md#L812-L814)): Đồng bộ chữ ký `backfillUngradedQuestions(sessionId, deadlineMs)` và `regradeUnverifiedQuestions(sessionId, deadlineMs)` theo `deadlineMs = Date.now() + 110_000` của `maxDuration: 120`.
 
 ~~~~
+## 2026-12-02 13:22:06  status: SUCCESS
+
+- conversation: e163fd0f-d7f6-4f5a-a656-f39c1c647bf2
+- duration_s: 343.1
+- agy exit code: 0
+
+**Prompt**
+
+~~~~
+Đọc `docs/plans/spec-13-implementation-plan.md` đã duyệt. Tạo 10–12 GitHub issues bằng `gh` CLI trên repo `VectorNguyen/fresher-interview-prep` (lệnh `gh` nào cũng thêm `--repo VectorNguyen/fresher-interview-prep`).
+
+Mỗi issue gồm:
+- Tiêu đề dạng `[số thứ tự] <động từ> <kết quả>`, ví dụ `[05] Tạo API chấm điểm có kiểm tra trích dẫn`.
+- Mục tiêu, các AC liên quan (AC-xx), phạm vi làm và không làm.
+- Danh sách file dự kiến tạo/sửa.
+- Checklist Definition of Done: code xong; test pass; tự kiểm tra trên trình duyệt nếu có UI; cập nhật `docs/ai-log.md`.
+- Dòng "Phụ thuộc: #…".
+- Label: `skeleton` cho issue thuộc walking skeleton; các issue còn lại dùng `feature`, `test`, `docs` hoặc `infra`.
+Tạo 3 milestone "M1 Walking skeleton", "M2 Hoàn thiện MVP", "M3 Nghiệm thu" và gán issue vào.
+
+Trước khi tạo, in bảng danh sách issue (số, tiêu đề, label, milestone, phụ thuộc) để tôi duyệt. Chỉ tạo sau khi tôi trả lời "OK".
+
+---
+
+## Ngữ cảnh bổ sung (ưu tiên hơn phần trên khi mâu thuẫn)
+
+- Lượt này CHỈ lập bản nháp, TUYỆT ĐỐI chưa chạy bất kỳ lệnh `gh` nào có ghi (không `gh issue create`, `gh label create`, `gh api` POST, không tạo milestone). Được phép chạy `gh` chỉ đọc nếu cần (vd `gh label list`).
+- Ghi toàn bộ nội dung nháp (bảng tổng + thân đầy đủ từng issue bằng Markdown) vào `docs/plans/issues-draft.md` để reviewer kiểm tra. Lượt sau, khi khách hàng trả lời "OK", bạn sẽ tạo issue đúng theo file này.
+- Bảng tổng có cột: Số | Tiêu đề | Label | Milestone | Phụ thuộc | AC phủ | Task plan tương ứng.
+- Mỗi issue đúng 1 label trong `skeleton|feature|test|docs|infra`. Mọi `AC-01`…`AC-29` phải nằm trong ít nhất 1 issue; cuối file thêm bảng truy vết AC → issue.
+- Thứ tự theo walking skeleton của plan: các issue M1 (Task 1–6 của plan) phải kết thúc bằng bản deploy Vercel của luồng mỏng. Task 6 của plan quá lớn — tách thành ít nhất 2 issue (ví dụ Auth Supabase + bảo vệ route; nối luồng mỏng Setup → Phỏng vấn → Báo cáo + deploy).
+- Có 1 issue M3 "Đóng gói bàn giao" (Prompt 7: README, hướng dẫn chạy, ai-log, demo) bên cạnh issue E2E + eval.
+- Dòng "Phụ thuộc" ghi theo số thứ tự `[NN]` (số GitHub `#` sẽ biết sau khi tạo; khi tạo thật sẽ thay bằng `#số`).
+- DoD của mỗi issue thêm: `npm run lint`, `npm test`, `npm run build` pass; không commit secret; không gọi Gemini từ frontend.
+- KHÔNG chạy `git add`/`commit`/`push`. KHÔNG sửa `CLAUDE.md`, `spec/`, `scripts/`, `reviews/`, `.claude/`, `src/`, `docs/specs/`, `docs/plans/spec-13-implementation-plan.md`.
+- Khi xong, in bảng tổng và bảng truy vết AC → issue, rồi dừng.
+
+~~~~
+
+**Response**
+
+~~~~
+Đã lập bản nháp đầy đủ 12 GitHub issues (bảng tổng + nội dung chi tiết từng issue + bảng truy vết AC) tại [issues-draft.md](file:///C:/Users/Admin/Downloads/fresher-interview-prep/docs/plans/issues-draft.md). Chưa thực hiện bất kỳ lệnh ghi `gh` hay `git` nào; vui lòng rà soát và phản hồi **"OK"** để tôi tiến hành tạo labels, 3 milestones và 12 issues trên `VectorNguyen/fresher-interview-prep`.
+
+### Bảng tổng hợp 12 Issues
+
+| Số | Tiêu đề | Label | Milestone | Phụ thuộc | AC phủ | Task plan tương ứng |
+| --- | --- | --- | --- | --- | --- | --- |
+| `[01]` | `[01] Thiết lập công cụ kiểm tra chất lượng, cấu hình Vercel và endpoint /api/health` | `infra` | M1 Walking skeleton | Không có | Hạ tầng kiểm chứng chung (AC-01…AC-29) | Task 1 |
+| `[02]` | `[02] Tạo schema Postgres 7 bảng, trigger bảo vệ điểm, RLS và test AC-03` | `skeleton` | M1 Walking skeleton | `[01]` | AC-03, AC-06 | Task 2 |
+| `[03]` | `[03] Xây dựng thư viện domain thuần cho state machine, trích dẫn, tính điểm và quota` | `skeleton` | M1 Walking skeleton | `[01]` | AC-05, AC-09, AC-11, AC-12, AC-14, AC-15, AC-16, AC-20, AC-21, AC-22, AC-23, AC-26, AC-27, AC-29 | Task 3 |
+| `[04]` | `[04] Tạo hạ tầng backend xác thực JWT, prompt chống injection và dịch vụ chấm Gemini` | `skeleton` | M1 Walking skeleton | `[01]`, `[03]` | AC-03, AC-10, AC-17, AC-21, AC-22 | Task 4 |
+| `[05]` | `[05] Triển khai 4 API lõi cho luồng phỏng vấn walking skeleton` | `skeleton` | M1 Walking skeleton | `[02]`, `[03]`, `[04]` | AC-05, AC-06, AC-07, AC-08, AC-09, AC-10, AC-11, AC-12, AC-13, AC-17, AC-20, AC-21, AC-22 | Task 5 |
+| `[06]` | `[06] Tích hợp Supabase Auth, bảo vệ route và hoàn thiện màn Đăng nhập` | `skeleton` | M1 Walking skeleton | `[01]`, `[02]` | AC-01, AC-02, AC-03 | Task 6 (phần 1) |
+| `[07]` | `[07] Nối luồng mỏng Setup–Phỏng vấn–Báo cáo và deploy kiểm chứng Vercel` | `skeleton` | M1 Walking skeleton | `[05]`, `[06]` | AC-04, AC-10, AC-13, AC-20 | Task 6 (phần 2) |
+| `[08]` | `[08] Hoàn thiện API vòng đời phiên và ngân hàng 60 câu hỏi seed` | `feature` | M2 Hoàn thiện MVP | `[02]`, `[05]` | AC-08, AC-14, AC-15, AC-16, AC-17, AC-18, AC-19, AC-23, AC-24, AC-29 | Task 7, Task 8 |
+| `[09]` | `[09] Hoàn thiện màn Setup và màn Phỏng vấn theo spec và gap report` | `feature` | M2 Hoàn thiện MVP | `[07]`, `[08]` | AC-04, AC-05, AC-06, AC-07, AC-09, AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-17, AC-18, AC-29 | Task 9, Task 10 |
+| `[10]` | `[10] Hoàn thiện màn Báo cáo và màn Lịch sử kèm biểu đồ SVG thuần` | `feature` | M2 Hoàn thiện MVP | `[03]`, `[07]`, `[08]` | AC-19, AC-20, AC-21, AC-22, AC-23, AC-24, AC-25, AC-26, AC-27, AC-28 | Task 11, Task 12 |
+| `[11]` | `[11] Viết bộ kiểm thử E2E Playwright và bộ Eval 15 mẫu chống prompt injection` | `test` | M3 Nghiệm thu | `[08]`, `[09]`, `[10]` | AC-01, AC-02, AC-03, AC-09, AC-10, AC-11, AC-12, AC-13, AC-17, AC-20, AC-21, AC-22, AC-23, AC-25, AC-27, AC-28, AC-29 | Task 13 |
+| `[12]` | `[12] Đóng gói tài liệu bàn giao, hướng dẫn vận hành và kịch bản demo` | `docs` | M3 Nghiệm thu | `[11]` | Nghiệm thu & bàn giao toàn bộ AC-01…AC-29 | Đóng gói bàn giao (Prompt 7) |
+
+### Bảng truy vết AC-01…AC-29 → Issue
+
+| Mã AC | Tóm tắt yêu cầu nghiệm thu | Issue triển khai & kiểm chứng |
+| --- | --- | --- |
+| **AC-01** | Chưa đăng nhập vào route bảo vệ (`/setup`, `/sessions/:id`, `/reports/:id`, `/history`) → chuyển `/auth`, không lộ dữ liệu | `[06]`, `[11]` |
+| **AC-02** | Đăng ký/đăng nhập Email+Mật khẩu & Google OAuth (Supabase Auth) → vào `/setup` | `[06]`, `[11]` |
+| **AC-03** | RLS cô lập User A/B; `REVOKE SELECT` `question_key_points`/`turn_gradings`; ẩn điểm buổi `in_progress` | `[02]`, `[04]`, `[06]`, `[11]` |
+| **AC-04** | Setup đủ 3 vị trí, 2 mức độ, 3/5(mặc định)/7 câu, quota UTC+7, disclaimer nguyên văn, không ô chủ đề | `[07]`, `[09]` |
+| **AC-05** | Hết 3 buổi/ngày UTC+7 → khóa nút + thông báo reset `00:00` UTC+7, API trả `429` | `[03]`, `[05]`, `[09]` |
+| **AC-06** | Đang có 1 buổi `in_progress` → chỉ hiện *"Làm tiếp buổi đang dở"*, khóa tạo mới, API trả `409` | `[02]`, `[05]`, `[09]` |
+| **AC-07** | Có buổi `grading_failed` (không có `in_progress`, quota `< 3`) vẫn tạo buổi mới được | `[05]`, `[09]` |
+| **AC-08** | Ngân hàng `>= 60` câu (`>= 10`/cặp), chọn `N` câu không trùng ưu tiên câu chưa gặp | `[05]`, `[08]` |
+| **AC-09** | Trả lời trống/khoảng trắng/`< 10` ký tự → chặn UI tại chỗ, API `400`, 0 lần gọi Gemini | `[03]`, `[05]`, `[09]`, `[11]` |
+| **AC-10** | Lưu câu trả lời Postgres trước khi gọi Gemini; gọi Gemini 1 lần trả JSON chuẩn; UI ẩn điểm | `[04]`, `[05]`, `[07]`, `[09]`, `[11]` |
+| **AC-11** | Follow-up không bao giờ quá `2`/câu; AI được phép chốt sớm sau 0 hoặc 1 follow-up | `[03]`, `[05]`, `[09]`, `[11]` |
+| **AC-12** | Trả lời lạc đề/vô nghĩa → AI nhắc ngắn gọn đúng 1 lần (tính 1 follow-up), lần sau chốt câu | `[03]`, `[05]`, `[09]`, `[11]` |
+| **AC-13** | Tải lại trang (F5) ở câu `k` / follow-up → khôi phục nguyên vẹn từ Postgres | `[05]`, `[07]`, `[09]`, `[11]` |
+| **AC-14** | Bấm *"Bỏ qua câu"* → không gọi Gemini, đánh dấu `skipped` (`0/0/0`), sang câu tiếp | `[03]`, `[08]`, `[09]` |
+| **AC-15** | Chưa trả lời câu nào (`M = 0`) → chỉ hiện *"Hủy buổi"*, chuyển `cancelled`, không trừ quota, ẩn khỏi Lịch sử | `[03]`, `[08]`, `[09]` |
+| **AC-16** | Đã trả lời `>= 1` câu → chỉ hiện *"Kết thúc sớm"*, giữ câu đang dở có `>= 1` lượt chấm, câu sau `skipped`, thành `ended_early` | `[03]`, `[08]`, `[09]` |
+| **AC-17** | Chờ `> 8s` hiện thông báo chậm; timeout `25s`/lỗi sau 1 retry vẫn giữ câu trả lời + 2 nút khôi phục | `[04]`, `[05]`, `[08]`, `[09]`, `[11]` |
+| **AC-18** | Sau *"Bỏ qua follow-up & sang câu tiếp"*, cuối buổi chỉ gọi Gemini chấm bù câu chưa có điểm | `[08]`, `[09]` |
+| **AC-19** | Chấm bù thất bại → giữ bài làm, chuyển `Chờ chấm` (`grading_failed`), hiện *"Tạo lại báo cáo"* ở Báo cáo & Lịch sử | `[08]`, `[10]` |
+| **AC-20** | Công thức `50/25/25`, chia `N`, làm tròn 1 chữ số (`0.0–5.0`), hiện `M/N câu` và disclaimer nguyên văn | `[03]`, `[05]`, `[07]`, `[10]`, `[11]` |
+| **AC-21** | Chuẩn hóa NFC/whitespace/lowercase/dấu câu đầu-cuối, ánh xạ và hiển thị đúng nguyên văn câu gốc | `[03]`, `[04]`, `[05]`, `[10]`, `[11]` |
+| **AC-22** | Trích dẫn không khớp → retry Gemini tối đa 1 lần; vẫn sai → bỏ chuỗi sai, lưu `unverified`, hiện cảnh báo đối chiếu | `[03]`, `[04]`, `[05]`, `[10]`, `[11]` |
+| **AC-23** | `>= 2/3` tiêu chí `unverified` → cảnh báo mức câu; tỷ lệ hợp lệ toàn buổi `< 70%` → banner + nút *"Chấm lại báo cáo"* | `[03]`, `[08]`, `[10]`, `[11]` |
+| **AC-24** | Bấm *"Chấm lại báo cáo"* chỉ chấm lại câu có `unverified` (timeout `45s`), tối đa 1 lần/buổi | `[08]`, `[10]` |
+| **AC-25** | Lịch sử hiện đúng 4 trạng thái (loại trừ `cancelled`), đúng nút hành động theo từng trạng thái | `[10]`, `[11]` |
+| **AC-26** | Thẻ tổng quan, delta và biểu đồ Lịch sử loại trừ hoàn toàn `Đang làm dở` & `Chờ chấm` | `[03]`, `[10]` |
+| **AC-27** | `>= 2` buổi kết thúc: lọc Vị trí/Mức độ, delta cùng vị trí–mức độ, trung bình 3 tiêu chí + yếu nhất, SVG chart + tooltip (`3/5/7`, `M/N`) | `[03]`, `[10]`, `[11]` |
+| **AC-28** | `0` hoặc `1` buổi (hoặc bộ lọc rỗng): không vẽ chart/delta giả; hiện đúng empty state / nút xóa bộ lọc / ghi chú cần `>= 2` buổi | `[10]`, `[11]` |
+| **AC-29** | Ở câu `N` khi `M = 0`, bấm *"Bỏ qua câu"* → modal *"Bạn chưa trả lời câu nào — buổi sẽ bị hủy"* → xác nhận thành `cancelled`, không trừ quota | `[03]`, `[08]`, `[09]`, `[11]` |
+
+~~~~
