@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(agy *)",
+      "Bash(powershell -NoProfile -ExecutionPolicy Bypass -File scripts/agy.ps1 *)",
+      "PowerShell(agy *)",
+      "PowerShell(.\\scripts\\agy.ps1 *)",
+      "PowerShell(powershell -NoProfile -ExecutionPolicy Bypass -File scripts/agy.ps1 *)"
+    ]
+  }
+}
