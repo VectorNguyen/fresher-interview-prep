@@ -329,10 +329,10 @@ describe('POST /api/sessions/:id/finish — finishSession', () => {
     expect(repo.sessionQuestions.map((q) => q.final_score)).toEqual([4, 2, 4]);
   });
 
-  it('còn câu chưa xong → 409; người khác → 404; early_exit chưa hỗ trợ → 400', async () => {
+  it('còn câu chưa xong → 409; người khác → 404; early_exit khi M = 0 → 409', async () => {
     const s = await createSession(deps(), USER, { role: 'backend', level: 'intern', targetQuestionCount: 3 });
     await expectApiError(finishSession(deps(), USER, s.sessionId, { mode: 'complete' }), 409, 'INVALID_SESSION_STATE');
     await expectApiError(finishSession(deps(), OTHER, s.sessionId, { mode: 'complete' }), 404, 'SESSION_NOT_FOUND');
-    await expectApiError(finishSession(deps(), USER, s.sessionId, { mode: 'early_exit' }), 400, 'UNSUPPORTED_FINISH_MODE');
+    await expectApiError(finishSession(deps(), USER, s.sessionId, { mode: 'early_exit' }), 409, 'CANNOT_FINISH_EMPTY');
   });
 });

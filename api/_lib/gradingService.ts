@@ -1,4 +1,10 @@
-import type { SessionScoreWriter } from './sessionRepo';
+import type {
+  GradingRow,
+  SessionQuestionRow,
+  SessionRepo,
+  SessionScoreWriter,
+  TurnRow,
+} from './sessionRepo';
 import { verifyAllCriteriaCitations } from '../../shared/citation';
 import {
   calculateQuestionScore,
@@ -294,4 +300,185 @@ export async function finalizeAndPersistSessionScores(params: {
     validCitationRatio,
     manualRegradeCount,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Chấm bù câu `ungraded` & chấm lại câu có tiêu chí `unverified` (finish / regrade)
+// ---------------------------------------------------------------------------
+
+/** Ngân sách cho finish/regrade (maxDuration 120s, chừa ≥ 10s ghi DB/trả response). */
+export const FINISH_DEADLINE_BUDGET_MS = 110_000;
+/** Còn dưới ngưỡng này thì không mở thêm câu mới — giữ câu đã xong, trả grading_failed. */
+export const STOP_BEFORE_DEADLINE_MS = 10_000;
+export const BACKFILL_CONCURRENCY = 2;
+
+export interface BatchGradingContext {
+  repo: SessionRepo;
+  role: Role;
+  level: Level;
+  deadlineMs: number;
+  now?: () => number;
+  client?: GeminiClientLike;
+}
+
+async function runWithConcurrency<T>(
+  items: readonly T[],
+  limit: number,
+  worker: (item: T) => Promise<void>
+): Promise<void> {
+  let next = 0;
+  const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) {
+      const item = items[next];
+      next += 1;
+      await worker(item);
+    }
+  });
+  await Promise.all(runners);
+}
+
+function turnsOfQuestion(turns: readonly TurnRow[], sessionQuestionId: string): TurnRow[] {
+  return turns
+    .filter((t) => t.sessionQuestionId === sessionQuestionId)
+    .sort((a, b) => a.turnIndex - b.turnIndex);
+}
+
+/** Gọi Gemini chốt câu (không sinh follow-up). Trả null khi lỗi hoặc gần cạn deadline. */
+async function gradeQuestionForced(
+  ctx: BatchGradingContext,
+  sq: SessionQuestionRow,
+  turns: TurnRow[]
+): Promise<GradeTurnWithVerificationOutput | null> {
+  const now = ctx.now ?? (() => Date.now());
+  if (turns.length === 0 || ctx.deadlineMs - now() < STOP_BEFORE_DEADLINE_MS) return null;
+  try {
+    const keyPoints = await ctx.repo.getKeyPoints(sq.questionId);
+    return await gradeTurnWithVerification({
+      role: ctx.role,
+      level: ctx.level,
+      questionPrompt: sq.promptText,
+      keyPoints,
+      followupCount: sq.followupCount,
+      offTopicWarned: sq.offTopicWarned,
+      turns: turns.map((t) => ({
+        id: t.id,
+        turnIndex: t.turnIndex,
+        promptType: t.promptType,
+        promptText: t.promptText,
+        userAnswer: t.userAnswer,
+      })),
+      deadlineMs: ctx.deadlineMs,
+      perCallTimeoutMs: 45_000,
+      maxCalls: 2,
+      forceCloseQuestion: true,
+      now: ctx.now,
+      client: ctx.client,
+    });
+  } catch (err) {
+    console.error(`[grading] sq=${sq.id} chấm bù/chấm lại lỗi: ${err instanceof Error ? err.message : String(err)}`);
+    return null;
+  }
+}
+
+/** Lưu các lần chấm (số attempt nối tiếp lượt đã có) rồi chốt đúng 1 lượt cuối cho câu. */
+async function persistForcedGrading(
+  repo: SessionRepo,
+  sq: SessionQuestionRow,
+  targetTurn: TurnRow,
+  existing: readonly GradingRow[],
+  graded: GradeTurnWithVerificationOutput
+): Promise<void> {
+  const base = existing
+    .filter((g) => g.turnId === targetTurn.id)
+    .reduce((max, g) => Math.max(max, g.attemptNumber), 0);
+  await repo.insertTurnGradings(
+    graded.attempts.map((a) => ({
+      turnId: targetTurn.id,
+      sessionQuestionId: sq.id,
+      attemptNumber: base + a.attemptNumber,
+      isFinalForQuestion: false,
+      modelVersion: a.modelVersion,
+      promptVersion: a.promptVersion,
+      rawScores: a.result.scores,
+      rawFeedback: a.result.feedback,
+      rawEvidenceQuotes: a.result.evidence_quotes,
+      aiNextAction: a.result.next_action,
+      isOffTopic: a.result.is_off_topic,
+      latencyMs: a.latencyMs,
+    }))
+  );
+  const finalAttempt = graded.attempts.find((a) => a.isFinalForQuestion) ?? graded.attempts[graded.attempts.length - 1];
+  await repo.setFinalGrading(sq.id, targetTurn.id, base + finalAttempt.attemptNumber);
+  await repo.deleteEvidenceForQuestion(sq.id);
+  await repo.insertEvidenceQuotes(
+    graded.verifiedEvidence.map((e) => ({
+      sessionQuestionId: sq.id,
+      sourceTurnId: e.sourceTurnId,
+      criterion: e.criterion,
+      feedbackText: e.feedbackText,
+      originalQuote: e.originalQuote,
+      citationStatus: e.citationStatus,
+    }))
+  );
+}
+
+/**
+ * Chấm bù CHỈ các câu `ungraded` (AC-18). Mỗi câu thành công được lưu ngay (gradings + evidence +
+ * status `answered`) để nếu câu sau lỗi/cạn deadline thì lần phục hồi sau không chấm lại câu đã xong.
+ * Trả về số câu vẫn còn `ungraded`.
+ */
+export async function backfillUngradedQuestions(
+  ctx: BatchGradingContext,
+  questions: readonly SessionQuestionRow[],
+  turns: readonly TurnRow[],
+  gradings: readonly GradingRow[]
+): Promise<{ remainingUngraded: number; geminiQuestions: number }> {
+  const targets = questions.filter((q) => q.status === 'ungraded');
+  let remaining = targets.length;
+  let attempted = 0;
+  await runWithConcurrency(targets, BACKFILL_CONCURRENCY, async (sq) => {
+    const sqTurns = turnsOfQuestion(turns, sq.id);
+    const targetTurn = sqTurns[sqTurns.length - 1];
+    if (!targetTurn) return;
+    attempted += 1;
+    const graded = await gradeQuestionForced(ctx, sq, sqTurns);
+    if (!graded) return;
+    await persistForcedGrading(ctx.repo, sq, targetTurn, gradings, graded);
+    await ctx.repo.updateTurn(targetTurn.id, { grading_status: 'graded', ai_follow_up_question: null });
+    await ctx.repo.updateSessionQuestion(sq.id, {
+      status: 'answered',
+      low_citation_confidence: graded.lowCitationConfidence,
+    });
+    remaining -= 1;
+  });
+  return { remainingUngraded: remaining, geminiQuestions: attempted };
+}
+
+/**
+ * Chấm lại thủ công CHỈ các câu đã trả lời có ≥ 1 tiêu chí `unverified` (AC-24), timeout 45s/lần gọi.
+ * Trả về số câu chấm lại thành công.
+ */
+export async function regradeUnverifiedQuestions(
+  ctx: BatchGradingContext,
+  questions: readonly SessionQuestionRow[],
+  turns: readonly TurnRow[],
+  gradings: readonly GradingRow[],
+  evidence: ReadonlyArray<{ sessionQuestionId: string; citationStatus: VerifiedEvidenceItem['citationStatus'] }>
+): Promise<{ regraded: number; targets: number }> {
+  const unverifiedSq = new Set(
+    evidence.filter((e) => e.citationStatus === 'unverified').map((e) => e.sessionQuestionId)
+  );
+  const targets = questions.filter((q) => q.status === 'answered' && unverifiedSq.has(q.id));
+  let regraded = 0;
+  await runWithConcurrency(targets, BACKFILL_CONCURRENCY, async (sq) => {
+    const gradedTurns = turnsOfQuestion(turns, sq.id).filter((t) => t.gradingStatus === 'graded');
+    const targetTurn = gradedTurns[gradedTurns.length - 1];
+    if (!targetTurn) return;
+    const graded = await gradeQuestionForced(ctx, sq, gradedTurns);
+    if (!graded) return;
+    await persistForcedGrading(ctx.repo, sq, targetTurn, gradings, graded);
+    await ctx.repo.updateSessionQuestion(sq.id, { low_citation_confidence: graded.lowCitationConfidence });
+    regraded += 1;
+  });
+  return { regraded, targets: targets.length };
 }

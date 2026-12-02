@@ -147,7 +147,26 @@ export interface SessionRepo extends SessionScoreWriter {
   listFinalGradings(
     sessionId: string
   ): Promise<Array<{ sessionQuestionId: string; rawScores: RubricScores }>>;
-  listEvidenceStatuses(sessionId: string): Promise<Array<{ citationStatus: CitationStatus }>>;
+  listEvidenceStatuses(
+    sessionId: string
+  ): Promise<Array<{ sessionQuestionId: string; citationStatus: CitationStatus }>>;
+  /** Mọi lượt chấm (gồm lượt không chốt) của phiên — dùng cho kết thúc sớm / chấm lại. */
+  listGradings(sessionId: string): Promise<GradingRow[]>;
+  /** Bỏ cờ chốt các lượt chấm khác của câu rồi chốt đúng 1 lượt (giữ unique idx_turn_gradings_sq_final). */
+  setFinalGrading(sessionQuestionId: string, turnId: string, attemptNumber: number): Promise<void>;
+  deleteEvidenceForQuestion(sessionQuestionId: string): Promise<void>;
+}
+
+export interface GradingRow {
+  turnId: string;
+  sessionQuestionId: string;
+  attemptNumber: number;
+  isFinalForQuestion: boolean;
+  rawScores: RubricScores;
+  rawFeedback: Record<Criterion, string>;
+  rawEvidenceQuotes: unknown;
+  aiNextAction: 'follow_up' | 'next_question';
+  isOffTopic: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -443,10 +462,54 @@ export function createSupabaseSessionRepo(db: SupabaseClient = getSupabaseAdmin(
     async listEvidenceStatuses(sessionId) {
       const { data, error } = await db
         .from('evidence_quotes')
-        .select('citation_status, session_questions!inner(session_id)')
+        .select('session_question_id, citation_status, session_questions!inner(session_id)')
         .eq('session_questions.session_id', sessionId);
       if (error) throw dbError('listEvidenceStatuses', error.message);
-      return (data ?? []).map((r) => ({ citationStatus: r.citation_status as CitationStatus }));
+      return (data ?? []).map((r) => ({
+        sessionQuestionId: r.session_question_id as string,
+        citationStatus: r.citation_status as CitationStatus,
+      }));
+    },
+
+    async listGradings(sessionId) {
+      const { data, error } = await db
+        .from('turn_gradings')
+        .select(
+          'turn_id, session_question_id, attempt_number, is_final_for_question, raw_scores, raw_feedback, raw_evidence_quotes, ai_next_action, is_off_topic, session_questions!inner(session_id)'
+        )
+        .eq('session_questions.session_id', sessionId);
+      if (error) throw dbError('listGradings', error.message);
+      return (data ?? []).map((r) => ({
+        turnId: r.turn_id as string,
+        sessionQuestionId: r.session_question_id as string,
+        attemptNumber: r.attempt_number as number,
+        isFinalForQuestion: r.is_final_for_question as boolean,
+        rawScores: r.raw_scores as RubricScores,
+        rawFeedback: r.raw_feedback as Record<Criterion, string>,
+        rawEvidenceQuotes: r.raw_evidence_quotes as unknown,
+        aiNextAction: r.ai_next_action as 'follow_up' | 'next_question',
+        isOffTopic: r.is_off_topic as boolean,
+      }));
+    },
+
+    async setFinalGrading(sessionQuestionId, turnId, attemptNumber) {
+      const { error: clearError } = await db
+        .from('turn_gradings')
+        .update({ is_final_for_question: false })
+        .eq('session_question_id', sessionQuestionId)
+        .eq('is_final_for_question', true);
+      if (clearError) throw dbError('setFinalGrading.clear', clearError.message);
+      const { error } = await db
+        .from('turn_gradings')
+        .update({ is_final_for_question: true })
+        .eq('turn_id', turnId)
+        .eq('attempt_number', attemptNumber);
+      if (error) throw dbError('setFinalGrading', error.message);
+    },
+
+    async deleteEvidenceForQuestion(sessionQuestionId) {
+      const { error } = await db.from('evidence_quotes').delete().eq('session_question_id', sessionQuestionId);
+      if (error) throw dbError('deleteEvidenceForQuestion', error.message);
     },
 
     async updateSession(sessionId, patch) {

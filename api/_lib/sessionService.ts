@@ -1,24 +1,34 @@
 import { z } from 'zod';
 import { countQuotaUsedSessions, DAILY_SESSION_LIMIT, getVietnamDayBoundsUtc } from '../../shared/quota';
-import { CreateSessionSchema, FinishSessionSchema } from '../../shared/schemas';
+import { CreateSessionSchema } from '../../shared/schemas';
 import { MAX_FOLLOWUPS, MIN_ANSWER_LENGTH } from '../../shared/stateMachine';
-import type { SessionReportSummary } from '../../shared/types';
-import { AiServiceError, type GeminiClientLike } from './gemini';
-import { finalizeAndPersistSessionScores, gradeTurnWithVerification } from './gradingService';
+import { AiServiceError } from './gemini';
+import { gradeTurnWithVerification } from './gradingService';
 import { ApiError } from './http';
+import {
+  assertInProgress,
+  loadOwnedSession,
+  nowOf,
+  toQuestionView,
+  type QuestionView,
+  type ServiceDeps,
+} from './sessionCommon';
 import type { SessionQuestionRow, SessionRepo, SessionRow, TurnRow } from './sessionRepo';
+
+export type { QuestionView, ServiceDeps } from './sessionCommon';
+export {
+  cancelSession,
+  finishSession,
+  regradeSession,
+  skipFollowup,
+  skipQuestion,
+  FINISH_DEADLINE_BUDGET_MS,
+} from './lifecycleService';
 
 /** Ngân sách thời gian cho 1 request `answer` (maxDuration 60s, chừa ≥ 8s ghi DB/trả lỗi). */
 export const ANSWER_DEADLINE_BUDGET_MS = 52_000;
 /** Giới hạn độ dài để chặn prompt quá lớn gửi lên Gemini. */
 export const MAX_ANSWER_LENGTH = 10_000;
-
-export interface ServiceDeps {
-  repo: SessionRepo;
-  gemini?: GeminiClientLike;
-  now?: () => number;
-  random?: () => number;
-}
 
 export const AnswerBodySchema = z.object({
   sessionQuestionId: z.string().uuid(),
@@ -28,18 +38,6 @@ export const AnswerBodySchema = z.object({
 
 export type CreateSessionInput = z.infer<typeof CreateSessionSchema>;
 export type AnswerBody = z.infer<typeof AnswerBodySchema>;
-export type FinishBody = z.infer<typeof FinishSessionSchema>;
-
-export interface QuestionView {
-  sessionQuestionId: string;
-  orderIndex: number;
-  promptText: string;
-  followupCount: number;
-}
-
-function nowOf(deps: ServiceDeps): number {
-  return (deps.now ?? Date.now)();
-}
 
 function shuffle<T>(items: T[], random: () => number): T[] {
   const arr = [...items];
@@ -60,30 +58,6 @@ export function pickQuestionIds(
   const unseen = shuffle(available.filter((q) => !seenIds.has(q.id)).map((q) => q.id), random);
   const seen = shuffle(available.filter((q) => seenIds.has(q.id)).map((q) => q.id), random);
   return [...unseen, ...seen].slice(0, count);
-}
-
-async function loadOwnedSession(repo: SessionRepo, userId: string, sessionId: string): Promise<SessionRow> {
-  const session = await repo.getSession(sessionId);
-  // Không tiết lộ sự tồn tại phiên của người khác.
-  if (!session || session.userId !== userId) {
-    throw new ApiError('SESSION_NOT_FOUND', 'Không tìm thấy buổi phỏng vấn.', 404);
-  }
-  return session;
-}
-
-function assertInProgress(session: SessionRow): void {
-  if (session.status !== 'in_progress') {
-    throw new ApiError('INVALID_SESSION_STATE', 'Buổi phỏng vấn này không còn ở trạng thái đang làm.', 409);
-  }
-}
-
-function toQuestionView(sq: SessionQuestionRow): QuestionView {
-  return {
-    sessionQuestionId: sq.id,
-    orderIndex: sq.orderIndex,
-    promptText: sq.promptText,
-    followupCount: sq.followupCount,
-  };
 }
 
 // ---------------------------------------------------------------------------
@@ -442,66 +416,4 @@ export async function submitAnswer(
     followupCount: transition.nextFollowupCount,
     answeredCount,
   };
-}
-
-// ---------------------------------------------------------------------------
-// POST /api/sessions/:id/finish — bản walking skeleton: mode "complete"
-// ---------------------------------------------------------------------------
-
-export async function finishSession(
-  deps: ServiceDeps,
-  userId: string,
-  sessionId: string,
-  body: FinishBody
-): Promise<SessionReportSummary> {
-  const { repo } = deps;
-  const session = await loadOwnedSession(repo, userId, sessionId);
-  assertInProgress(session);
-
-  if (body.mode !== 'complete') {
-    // "Kết thúc sớm" + chấm bù câu ungraded thuộc issue vòng đời phiên.
-    throw new ApiError('UNSUPPORTED_FINISH_MODE', 'Chế độ kết thúc này chưa được hỗ trợ.', 400);
-  }
-
-  const sessionQuestions = await repo.listSessionQuestions(sessionId);
-  const open = sessionQuestions.filter((q) => q.status !== 'answered' && q.status !== 'skipped');
-  if (open.length > 0) {
-    throw new ApiError(
-      'INVALID_SESSION_STATE',
-      'Buổi phỏng vấn còn câu hỏi chưa hoàn tất.',
-      409
-    );
-  }
-  const answered = sessionQuestions.filter((q) => q.status === 'answered');
-  if (answered.length === 0) {
-    throw new ApiError('CANNOT_FINISH_EMPTY', 'Bạn chưa trả lời câu nào nên không thể tạo báo cáo.', 409);
-  }
-
-  const [finalGradings, evidenceStatuses] = await Promise.all([
-    repo.listFinalGradings(sessionId),
-    repo.listEvidenceStatuses(sessionId),
-  ]);
-  const scoresBySq = new Map(finalGradings.map((g) => [g.sessionQuestionId, g.rawScores]));
-
-  // Không gọi lại Gemini: điểm câu = lượt chấm chốt cuối (AC-20).
-  return finalizeAndPersistSessionScores({
-    admin: repo,
-    sessionId,
-    targetQuestionCount: session.targetQuestionCount,
-    finishMode: 'complete',
-    manualRegradeCount: session.manualRegradeCount,
-    evidenceStatuses,
-    questions: sessionQuestions.map((q) => {
-      const scores = scoresBySq.get(q.id);
-      const isAnswered = q.status === 'answered' && scores !== undefined;
-      return {
-        sessionQuestionId: q.id,
-        status: isAnswered ? 'answered' : 'skipped',
-        accuracy: scores?.accuracy ?? 0,
-        structure: scores?.structure ?? 0,
-        examples: scores?.examples ?? 0,
-        lowCitationConfidence: q.lowCitationConfidence,
-      };
-    }),
-  });
 }

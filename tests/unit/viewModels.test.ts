@@ -111,6 +111,7 @@ describe('deriveInterviewPosition (AC-13 khôi phục khi F5)', () => {
       view({}, [
         { id: 'q1', orderIndex: 1, promptText: 'A', status: 'answered', followupCount: 0, turns: [] },
         { id: 'q2', orderIndex: 2, promptText: 'B', status: 'skipped', followupCount: 0, turns: [] },
+        { id: 'q3', orderIndex: 3, promptText: 'C', status: 'ungraded', followupCount: 0, turns: [] },
       ])
     );
     expect(pos.kind).toBe('ready_to_finish');
