@@ -6,6 +6,7 @@ Ngày: 2026-12-02 · Vòng sửa: 1/3 · Kết luận: **ĐẠT**
 - Hỏi-đáp: 10 lượt cùng phiên agy, Claude Code chuyển nguyên văn từng câu cho khách hàng (log đầy đủ trong `reviews/agy-log.md`).
 - Vòng sửa 1: `reviews/prompts/phase-1-fix-1.md`.
 - Đầu ra: `docs/specs/spec-13-interview-mvp.md` (≈ 425 dòng), 1 dòng mới trong `docs/ai-log.md`.
+- Commit `db061e4`, đã push `main` lên origin ngày 2026-12-02 sau khi khách hàng đồng ý.
 
 ## Quyết định của khách hàng (đối chiếu tiêu chí 1.5)
 

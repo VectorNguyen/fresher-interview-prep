@@ -1,0 +1,62 @@
+{
+  "stitchProjectId": "3543941789277537486",
+  "stitchProjectTitle": "SPEC-13 Interview Prep",
+  "promptSource": "reviews/prompts/phase-2a-stitch.md",
+  "exportedAt": "2026-12-02T05:49:41.910Z",
+  "fonts": [
+    "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap",
+    "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
+  ],
+  "screens": [
+    {
+      "slug": "01-auth",
+      "component": "AuthScreen",
+      "title": "Đăng nhập & Đăng ký - DevMock",
+      "id": "ca18aa1b9fa84c478d7851cd4518963b",
+      "route": "/auth",
+      "htmlPath": "screens/01-auth/code.html",
+      "screenshotPath": "screens/01-auth/screenshot.png",
+      "reactPath": "react/AuthScreen.tsx"
+    },
+    {
+      "slug": "02-setup",
+      "component": "SetupScreen",
+      "title": "Thiết lập buổi phỏng vấn - DevMock",
+      "id": "dc66cff3f1c041f0a6edf036fa591f96",
+      "route": "/setup",
+      "htmlPath": "screens/02-setup/code.html",
+      "screenshotPath": "screens/02-setup/screenshot.png",
+      "reactPath": "react/SetupScreen.tsx"
+    },
+    {
+      "slug": "03-interview",
+      "component": "InterviewScreen",
+      "title": "Không gian phỏng vấn - DevMock",
+      "id": "dee80781ebae4498a5960664033b6e38",
+      "route": "/sessions/:id",
+      "htmlPath": "screens/03-interview/code.html",
+      "screenshotPath": "screens/03-interview/screenshot.png",
+      "reactPath": "react/InterviewScreen.tsx"
+    },
+    {
+      "slug": "04-report",
+      "component": "ReportScreen",
+      "title": "Báo cáo kết quả phỏng vấn - DevMock",
+      "id": "c5e53d10920b4367990769c4067ba6d4",
+      "route": "/reports/:id",
+      "htmlPath": "screens/04-report/code.html",
+      "screenshotPath": "screens/04-report/screenshot.png",
+      "reactPath": "react/ReportScreen.tsx"
+    },
+    {
+      "slug": "05-history",
+      "component": "HistoryScreen",
+      "title": "Lịch sử phỏng vấn - DevMock",
+      "id": "06385046a4b041ac86157464b200f71b",
+      "route": "/history",
+      "htmlPath": "screens/05-history/code.html",
+      "screenshotPath": "screens/05-history/screenshot.png",
+      "reactPath": "react/HistoryScreen.tsx"
+    }
+  ]
+}
