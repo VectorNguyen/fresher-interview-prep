@@ -173,6 +173,7 @@ export interface ReportSessionRow extends SessionListRow {
   avg_structure: number | string | null;
   avg_examples: number | string | null;
   valid_citation_ratio: number | string | null;
+  manual_regrade_count: number;
 }
 
 export interface ReportQuestionRow {
@@ -226,6 +227,8 @@ export interface ReportView {
   avgAccuracy: number | null;
   avgStructure: number | null;
   avgExamples: number | null;
+  validCitationRatio: number | null;
+  manualRegradeCount: number;
   startedAt: string;
   completedAt: string | null;
   questions: ReportQuestion[];
@@ -254,6 +257,8 @@ export function buildReportView(
     avgAccuracy: toNumberOrNull(session.avg_accuracy),
     avgStructure: toNumberOrNull(session.avg_structure),
     avgExamples: toNumberOrNull(session.avg_examples),
+    validCitationRatio: toNumberOrNull(session.valid_citation_ratio),
+    manualRegradeCount: session.manual_regrade_count ?? 0,
     startedAt: session.started_at,
     completedAt: session.completed_at,
     questions: [...questions]

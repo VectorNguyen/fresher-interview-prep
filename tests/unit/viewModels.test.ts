@@ -169,6 +169,7 @@ describe('buildReportView', () => {
         avg_structure: '2.0',
         avg_examples: '1.7',
         valid_citation_ratio: '0.833',
+        manual_regrade_count: 0,
         started_at: '2026-12-02T03:00:00Z',
         completed_at: '2026-12-02T03:20:00Z',
       },

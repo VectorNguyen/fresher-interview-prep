@@ -1,3 +1,4 @@
+import type { HistoryRow } from './historyLogic';
 import { getSupabase } from './supabaseClient';
 import {
   buildReportView,
@@ -24,6 +25,17 @@ export async function listMySessions(): Promise<SessionListRow[]> {
   return (data ?? []) as SessionListRow[];
 }
 
+/** Lịch sử kèm trung bình 3 tiêu chí (chỉ có giá trị với buổi đã kết thúc). */
+export async function listHistorySessions(): Promise<HistoryRow[]> {
+  const { data, error } = await getSupabase()
+    .from('interview_sessions')
+    .select(`${SESSION_LIST_COLUMNS}, avg_accuracy, avg_structure, avg_examples`)
+    .neq('status', 'cancelled')
+    .order('started_at', { ascending: false });
+  if (error) throw new Error(GENERIC_LOAD_ERROR);
+  return (data ?? []) as HistoryRow[];
+}
+
 export type ReportLoadResult =
   | { kind: 'not_found' }
   | { kind: 'in_progress'; sessionId: string }
@@ -34,7 +46,7 @@ export async function loadReport(sessionId: string): Promise<ReportLoadResult> {
   const supabase = getSupabase();
   const { data: session, error } = await supabase
     .from('interview_sessions')
-    .select(`${SESSION_LIST_COLUMNS}, avg_accuracy, avg_structure, avg_examples, valid_citation_ratio`)
+    .select(`${SESSION_LIST_COLUMNS}, avg_accuracy, avg_structure, avg_examples, valid_citation_ratio, manual_regrade_count`)
     .eq('id', sessionId)
     .maybeSingle();
   if (error) throw new Error(GENERIC_LOAD_ERROR);
