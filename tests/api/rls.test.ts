@@ -64,13 +64,16 @@ function getRequiredSupabaseEnv(): {
   };
 }
 
-describe('Supabase RLS & Privilege Revocation (AC-03)', () => {
+describe('Supabase RLS & Privilege Revocation (AC-03 + V2 Security)', () => {
   let adminClient: SupabaseClient;
+  let anonClient: SupabaseClient;
   let userAClient: SupabaseClient;
+  let userBClient: SupabaseClient;
   let userAId: string;
   let userBId: string;
   let seedQuestionId: string;
   const createdSessionIds: string[] = [];
+  const createdQuestionIds: string[] = [];
   const ephemeralUserIds: string[] = [];
 
   beforeAll(async () => {
@@ -80,11 +83,15 @@ describe('Supabase RLS & Privilege Revocation (AC-03)', () => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
+    anonClient = createClient(url, anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+
     userAClient = createClient(url, anonKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    const userBClient = createClient(url, anonKey, {
+    userBClient = createClient(url, anonKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
@@ -158,6 +165,9 @@ describe('Supabase RLS & Privilege Revocation (AC-03)', () => {
     if (!adminClient) return;
     if (createdSessionIds.length > 0) {
       await adminClient.from('interview_sessions').delete().in('id', createdSessionIds);
+    }
+    if (createdQuestionIds.length > 0) {
+      await adminClient.from('questions').delete().in('id', createdQuestionIds);
     }
     for (const uid of ephemeralUserIds) {
       await adminClient.auth.admin.deleteUser(uid);
@@ -398,5 +408,256 @@ describe('Supabase RLS & Privilege Revocation (AC-03)', () => {
       .eq('user_id', userAId);
     expect(updateRes.error).not.toBeNull();
     expect(updateRes.error?.code).toBe('42501');
+  });
+
+  // -------------------------------------------------------------------------
+  // V2 RLS & Answer Security Tests (Issue #48 — AC-V2-05, 06, 07, 10, 12)
+  // -------------------------------------------------------------------------
+
+  it('test_v2_hints_and_sample_answers_blocked_for_authenticated_and_anon', async () => {
+    const authRes = await userAClient
+      .from('question_key_points')
+      .select('hint_vi, hint_en, key_points_vi, key_points_en, sample_answer_vi, sample_answer_en');
+    expect(authRes.data).toBeNull();
+    expect(authRes.error?.code).toBe('42501');
+
+    const anonRes = await anonClient
+      .from('question_key_points')
+      .select('hint_vi, key_points_vi');
+    expect(anonRes.data).toBeNull();
+    expect(anonRes.error?.code).toBe('42501');
+  });
+
+  it('test_v2_skills_tables_read_only_for_authenticated_and_blocked_for_anon', async () => {
+    const skillsRead = await userAClient.from('skills').select('id, slug, name').limit(5);
+    expect(skillsRead.error).toBeNull();
+    expect(Array.isArray(skillsRead.data)).toBe(true);
+
+    const qsRead = await userAClient.from('question_skills').select('question_id, skill_id').limit(5);
+    expect(qsRead.error).toBeNull();
+    expect(Array.isArray(qsRead.data)).toBe(true);
+
+    const skillsWrite = await userAClient.from('skills').insert({
+      slug: `rls-illegal-${crypto.randomBytes(4).toString('hex')}`,
+      name: 'Illegal Skill',
+    });
+    expect(skillsWrite.error?.code).toBe('42501');
+
+    const anonSkills = await anonClient.from('skills').select('*');
+    expect(anonSkills.data).toBeNull();
+    expect(anonSkills.error?.code).toBe('42501');
+  });
+
+  it('test_v2_ai_generated_questions_isolated_by_created_by', async () => {
+    const slug = `ai-rls-test-${crypto.randomBytes(6).toString('hex')}`;
+    const { data: aiQ, error: qErr } = await adminClient
+      .from('questions')
+      .insert({
+        slug,
+        role: 'mobile',
+        level: 'fresher',
+        topic: 'Flutter',
+        prompt_text: 'Giải thích cơ chế widget rebuild trong Flutter?',
+        prompt_vi: 'Giải thích cơ chế widget rebuild trong Flutter?',
+        prompt_en: 'Explain widget rebuild mechanism in Flutter?',
+        source: 'ai_generated',
+        custom_skill_name: 'Flutter',
+        created_by: userAId,
+        is_active: false,
+      })
+      .select('id')
+      .single();
+    if (qErr || !aiQ) throw new Error(`Seed AI question failed: ${qErr?.message}`);
+    createdQuestionIds.push(aiQ.id as string);
+
+    const { error: kpErr } = await adminClient.from('question_key_points').insert({
+      question_id: aiQ.id,
+      key_points: ['Element tree diffs widgets', 'Use const to skip rebuild'],
+      key_points_vi: ['Element tree đối chiếu widget', 'Dùng const để tránh rebuild'],
+      key_points_en: ['Element tree diffs widgets', 'Use const to skip rebuild'],
+      hint_vi: 'Nhắc tới Element tree và từ khóa const.',
+      hint_en: 'Mention Element tree and const constructors.',
+      sample_answer_vi: 'Flutter đối chiếu cấu hình Widget qua Element tree...',
+      sample_answer_en: 'Flutter compares Widget configurations via Element tree...',
+    });
+    if (kpErr) throw new Error(`Seed AI question_key_points failed: ${kpErr.message}`);
+
+    // Owner (User A) can read own ai_generated question prompt
+    const ownerRead = await userAClient
+      .from('questions')
+      .select('id, source, custom_skill_name')
+      .eq('id', aiQ.id);
+    expect(ownerRead.error).toBeNull();
+    expect(ownerRead.data).toHaveLength(1);
+    expect(ownerRead.data?.[0]?.source).toBe('ai_generated');
+
+    // Other user (User B) receives 0 rows (isolated by created_by)
+    const otherRead = await userBClient
+      .from('questions')
+      .select('id')
+      .eq('id', aiQ.id);
+    expect(otherRead.error).toBeNull();
+    expect(otherRead.data).toEqual([]);
+
+    // Neither User A nor User B can read key_points/hints directly
+    const kpOwner = await userAClient
+      .from('question_key_points')
+      .select('*')
+      .eq('question_id', aiQ.id);
+    expect(kpOwner.error?.code).toBe('42501');
+  });
+
+  it('test_v2_trigger_blocks_exam_scores_while_active_but_allows_practice_answered', async () => {
+    // 1. EXAM mode in_progress: persisting scores must be rejected by DB trigger
+    const { data: examSess, error: exErr } = await adminClient
+      .from('interview_sessions')
+      .insert({
+        user_id: userAId,
+        role: 'devops',
+        level: 'fresher',
+        mode: 'exam',
+        language: 'en',
+        selected_skills: ['Docker & CI/CD', 'Git'],
+        target_question_count: 3,
+        status: 'in_progress',
+      })
+      .select('id')
+      .single();
+    if (exErr || !examSess) throw new Error(`Seed V2 exam session failed: ${exErr?.message}`);
+    createdSessionIds.push(examSess.id as string);
+
+    const { data: examSq, error: examSqErr } = await adminClient
+      .from('session_questions')
+      .insert({
+        session_id: examSess.id,
+        question_id: seedQuestionId,
+        order_index: 1,
+        status: 'answered',
+        skill_label: 'Docker & CI/CD',
+      })
+      .select('id')
+      .single();
+    if (examSqErr || !examSq) throw new Error(`Seed exam sq failed: ${examSqErr?.message}`);
+
+    const examScoreAttempt = await adminClient
+      .from('session_questions')
+      .update({
+        final_accuracy: 4,
+        final_structure: 4,
+        final_examples: 4,
+        final_score: 4.0,
+      })
+      .eq('id', examSq.id);
+    expect(examScoreAttempt.error).not.toBeNull();
+    expect(examScoreAttempt.error?.message).toContain('Cannot persist final question scores');
+
+    // Close exam session cleanly so unique active-session index allows creating practice session
+    await adminClient
+      .from('interview_sessions')
+      .update({ status: 'cancelled' })
+      .eq('id', examSess.id);
+
+    // 2. PRACTICE mode in_progress: scores blocked while status='in_progress', allowed once status='answered'
+    const { data: pracSess, error: prErr } = await adminClient
+      .from('interview_sessions')
+      .insert({
+        user_id: userAId,
+        role: 'mobile',
+        level: 'intern',
+        mode: 'practice',
+        language: 'vi',
+        selected_skills: ['JavaScript/TypeScript', 'Git'],
+        target_question_count: 3,
+        status: 'in_progress',
+      })
+      .select('id')
+      .single();
+    if (prErr || !pracSess) throw new Error(`Seed V2 practice session failed: ${prErr?.message}`);
+    createdSessionIds.push(pracSess.id as string);
+
+    const { data: pracSq, error: pracSqErr } = await adminClient
+      .from('session_questions')
+      .insert({
+        session_id: pracSess.id,
+        question_id: seedQuestionId,
+        order_index: 1,
+        status: 'in_progress',
+        skill_label: 'Git',
+        hint_used: true,
+      })
+      .select('id')
+      .single();
+    if (pracSqErr || !pracSq) throw new Error(`Seed practice sq failed: ${pracSqErr?.message}`);
+
+    const pracBeforeSubmit = await adminClient
+      .from('session_questions')
+      .update({ final_score: 3.5 })
+      .eq('id', pracSq.id);
+    expect(pracBeforeSubmit.error).not.toBeNull();
+
+    const pracAfterSubmit = await adminClient
+      .from('session_questions')
+      .update({
+        status: 'answered',
+        final_accuracy: 4,
+        final_structure: 4,
+        final_examples: 3,
+        final_score: 3.8,
+      })
+      .eq('id', pracSq.id);
+    expect(pracAfterSubmit.error).toBeNull();
+
+    // Even in practice mode while in_progress, direct client SELECT on session_questions stays blocked by RLS
+    const directReadPrac = await userAClient
+      .from('session_questions')
+      .select('*')
+      .eq('session_id', pracSess.id);
+    expect(directReadPrac.error).toBeNull();
+    expect(directReadPrac.data).toEqual([]);
+  });
+
+  it('test_v2_5_roles_and_session_metadata_isolation', async () => {
+    const { data: mobileSess, error: mErr } = await adminClient
+      .from('interview_sessions')
+      .insert({
+        user_id: userBId,
+        role: 'mobile',
+        level: 'fresher',
+        mode: 'practice',
+        language: 'en',
+        selected_skills: ['Flutter', 'Git'],
+        target_question_count: 5,
+        status: 'completed',
+        answered_count: 1,
+        total_score: 3.8,
+        avg_accuracy: 4.0,
+        avg_structure: 3.5,
+        avg_examples: 3.5,
+        valid_citation_ratio: 1.0,
+        finish_mode: 'complete',
+        completed_at: new Date().toISOString(),
+      })
+      .select('id, role, mode, language, selected_skills')
+      .single();
+    if (mErr || !mobileSess) throw new Error(`Seed mobile session failed: ${mErr?.message}`);
+    createdSessionIds.push(mobileSess.id as string);
+
+    const ownerRead = await userBClient
+      .from('interview_sessions')
+      .select('id, role, mode, language, selected_skills, total_score')
+      .eq('id', mobileSess.id);
+    expect(ownerRead.error).toBeNull();
+    expect(ownerRead.data).toHaveLength(1);
+    expect(ownerRead.data?.[0]?.role).toBe('mobile');
+    expect(ownerRead.data?.[0]?.mode).toBe('practice');
+    expect(ownerRead.data?.[0]?.language).toBe('en');
+    expect(ownerRead.data?.[0]?.selected_skills).toEqual(['Flutter', 'Git']);
+
+    const otherUserRead = await userAClient
+      .from('interview_sessions')
+      .select('id')
+      .eq('id', mobileSess.id);
+    expect(otherUserRead.error).toBeNull();
+    expect(otherUserRead.data).toEqual([]);
   });
 });
