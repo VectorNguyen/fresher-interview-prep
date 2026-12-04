@@ -48,4 +48,26 @@ describe('api/_lib/promptBuilder (Review Focus #2: Prompt Injection Defense)', (
     expect(sanitized).toContain('<div className="box">Hello</div>');
     expect(sanitized).toContain('SELECT * FROM users WHERE age > 18;');
   });
+
+  it('supports English mode instructing English feedback while accepting VI/EN/mixed candidate answers (AC-V2-15)', () => {
+    const built = buildGradingPrompt({
+      role: 'frontend',
+      level: 'fresher',
+      language: 'en',
+      questionPrompt: 'Explain React reconciliation and keys.',
+      keyPoints: ['Keys stabilize list identity', 'Index keys break state on reorder'],
+      followupCount: 0,
+      offTopicWarned: false,
+      turns: [
+        {
+          turnIndex: 1,
+          promptType: 'main',
+          promptText: 'Explain React reconciliation and keys.',
+          userAnswer: 'React dùng key để xác định element identity khi reorder list.',
+        },
+      ],
+    });
+    expect(built.systemInstruction).toMatch(/English/i);
+    expect(built.systemInstruction).toMatch(/Vietnamese|bilingual|mix/i);
+  });
 });

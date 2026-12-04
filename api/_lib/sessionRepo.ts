@@ -51,6 +51,29 @@ export interface SessionQuestionRow {
   source: QuestionSource;
   skillLabel: string | null;
   hintUsed: boolean;
+  finalAccuracy: number | null;
+  finalStructure: number | null;
+  finalExamples: number | null;
+  finalScore: number | null;
+}
+
+export interface QuestionKnowledgeRow {
+  questionId: string;
+  keyPointsVi: string[];
+  keyPointsEn: string[];
+  hintVi: string | null;
+  hintEn: string | null;
+  sampleAnswerVi: string | null;
+  sampleAnswerEn: string | null;
+}
+
+export interface EvidenceQuoteRow {
+  sessionQuestionId: string;
+  sourceTurnId: string | null;
+  criterion: Criterion;
+  feedbackText: string;
+  originalQuote: string | null;
+  citationStatus: CitationStatus;
 }
 
 export interface TurnRow {
@@ -107,6 +130,7 @@ export interface SessionQuestionPatch {
   status?: QuestionStatus;
   followup_count?: number;
   off_topic_warned?: boolean;
+  hint_used?: boolean;
   final_accuracy?: number | null;
   final_structure?: number | null;
   final_examples?: number | null;
@@ -162,6 +186,9 @@ export interface SessionRepo extends SessionScoreWriter {
   listSessionQuestions(sessionId: string): Promise<SessionQuestionRow[]>;
   listTurns(sessionId: string): Promise<TurnRow[]>;
   getKeyPoints(questionId: string): Promise<string[]>;
+  getQuestionKnowledge(questionId: string): Promise<QuestionKnowledgeRow>;
+  listQuestionKnowledge(questionIds: ReadonlyArray<string>): Promise<Map<string, QuestionKnowledgeRow>>;
+  listEvidenceQuotes(sessionId: string): Promise<EvidenceQuoteRow[]>;
   insertTurn(input: {
     sessionId: string;
     sessionQuestionId: string;
@@ -243,6 +270,10 @@ interface DbSessionQuestion {
   low_citation_confidence: boolean;
   skill_label: string | null;
   hint_used: boolean | null;
+  final_accuracy: number | null;
+  final_structure: number | null;
+  final_examples: number | null;
+  final_score: number | string | null;
   questions: DbQuestionJoin | DbQuestionJoin[] | null;
 }
 
@@ -481,13 +512,15 @@ export function createSupabaseSessionRepo(db: SupabaseClient = getSupabaseAdmin(
       const { data, error } = await db
         .from('session_questions')
         .select(
-          'id, session_id, question_id, order_index, status, followup_count, off_topic_warned, low_citation_confidence, skill_label, hint_used, questions(prompt_text, prompt_vi, prompt_en, source)'
+          'id, session_id, question_id, order_index, status, followup_count, off_topic_warned, low_citation_confidence, skill_label, hint_used, final_accuracy, final_structure, final_examples, final_score, questions(prompt_text, prompt_vi, prompt_en, source)'
         )
         .eq('session_id', sessionId)
         .order('order_index', { ascending: true });
       if (error) throw dbError('listSessionQuestions', error.message);
       return ((data ?? []) as unknown as DbSessionQuestion[]).map((r) => {
         const q = Array.isArray(r.questions) ? r.questions[0] : r.questions;
+        const parsedScore =
+          r.final_score === null || r.final_score === undefined ? null : Number(r.final_score);
         return {
           id: r.id,
           sessionId: r.session_id,
@@ -503,6 +536,10 @@ export function createSupabaseSessionRepo(db: SupabaseClient = getSupabaseAdmin(
           source: q?.source ?? 'curated',
           skillLabel: r.skill_label ?? null,
           hintUsed: Boolean(r.hint_used),
+          finalAccuracy: r.final_accuracy ?? null,
+          finalStructure: r.final_structure ?? null,
+          finalExamples: r.final_examples ?? null,
+          finalScore: parsedScore !== null && Number.isFinite(parsedScore) ? parsedScore : null,
         };
       });
     },
@@ -527,6 +564,68 @@ export function createSupabaseSessionRepo(db: SupabaseClient = getSupabaseAdmin(
         .maybeSingle();
       if (error) throw dbError('getKeyPoints', error.message);
       return (data?.key_points as string[] | undefined) ?? [];
+    },
+
+    async getQuestionKnowledge(questionId) {
+      const { data, error } = await db
+        .from('question_key_points')
+        .select('question_id, key_points, key_points_vi, key_points_en, hint_vi, hint_en, sample_answer_vi, sample_answer_en')
+        .eq('question_id', questionId)
+        .maybeSingle();
+      if (error) throw dbError('getQuestionKnowledge', error.message);
+      const legacy = (data?.key_points as string[] | undefined) ?? [];
+      return {
+        questionId,
+        keyPointsVi: (data?.key_points_vi as string[] | null | undefined) ?? legacy,
+        keyPointsEn: (data?.key_points_en as string[] | null | undefined) ?? [],
+        hintVi: (data?.hint_vi as string | null | undefined) ?? null,
+        hintEn: (data?.hint_en as string | null | undefined) ?? null,
+        sampleAnswerVi: (data?.sample_answer_vi as string | null | undefined) ?? null,
+        sampleAnswerEn: (data?.sample_answer_en as string | null | undefined) ?? null,
+      };
+    },
+
+    async listQuestionKnowledge(questionIds) {
+      const unique = Array.from(new Set(questionIds));
+      const map = new Map<string, QuestionKnowledgeRow>();
+      if (unique.length === 0) return map;
+      const { data, error } = await db
+        .from('question_key_points')
+        .select('question_id, key_points, key_points_vi, key_points_en, hint_vi, hint_en, sample_answer_vi, sample_answer_en')
+        .in('question_id', unique);
+      if (error) throw dbError('listQuestionKnowledge', error.message);
+      for (const row of data ?? []) {
+        const legacy = (row.key_points as string[] | undefined) ?? [];
+        const qid = row.question_id as string;
+        map.set(qid, {
+          questionId: qid,
+          keyPointsVi: (row.key_points_vi as string[] | null | undefined) ?? legacy,
+          keyPointsEn: (row.key_points_en as string[] | null | undefined) ?? [],
+          hintVi: (row.hint_vi as string | null | undefined) ?? null,
+          hintEn: (row.hint_en as string | null | undefined) ?? null,
+          sampleAnswerVi: (row.sample_answer_vi as string | null | undefined) ?? null,
+          sampleAnswerEn: (row.sample_answer_en as string | null | undefined) ?? null,
+        });
+      }
+      return map;
+    },
+
+    async listEvidenceQuotes(sessionId) {
+      const { data, error } = await db
+        .from('evidence_quotes')
+        .select(
+          'session_question_id, source_turn_id, criterion, feedback_text, original_quote, citation_status, session_questions!inner(session_id)'
+        )
+        .eq('session_questions.session_id', sessionId);
+      if (error) throw dbError('listEvidenceQuotes', error.message);
+      return (data ?? []).map((r) => ({
+        sessionQuestionId: r.session_question_id as string,
+        sourceTurnId: (r.source_turn_id as string | null) ?? null,
+        criterion: r.criterion as Criterion,
+        feedbackText: r.feedback_text as string,
+        originalQuote: (r.original_quote as string | null) ?? null,
+        citationStatus: r.citation_status as CitationStatus,
+      }));
     },
 
     async insertTurn(input) {

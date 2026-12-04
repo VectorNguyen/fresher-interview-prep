@@ -57,6 +57,7 @@ function batchContext(deps: ServiceDeps, session: SessionRow, deadlineMs: number
     repo: deps.repo,
     role: session.role,
     level: session.level,
+    language: session.language,
     deadlineMs,
     now: deps.now,
     client: deps.gemini,
@@ -84,7 +85,8 @@ async function moveToNextQuestion(
   repo: SessionRepo,
   questions: readonly SessionQuestionRow[],
   current: SessionQuestionRow,
-  answeredCount: number
+  answeredCount: number,
+  language: SessionRow['language']
 ): Promise<MoveOnOutcome> {
   const next = questions.find((q) => q.orderIndex === current.orderIndex + 1);
   if (!next) return { outcome: 'ready_to_finish', answeredCount };
@@ -92,7 +94,7 @@ async function moveToNextQuestion(
   return {
     outcome: 'next_question',
     answeredCount,
-    nextQuestion: toQuestionView({ ...next, status: 'in_progress' }),
+    nextQuestion: toQuestionView({ ...next, status: 'in_progress' }, language),
   };
 }
 
@@ -133,7 +135,7 @@ export async function skipQuestion(
     return { outcome: 'cancelled', answeredCount: 0 };
   }
 
-  return moveToNextQuestion(repo, questions, sq, session.answeredCount);
+  return moveToNextQuestion(repo, questions, sq, session.answeredCount, session.language);
 }
 
 // ---------------------------------------------------------------------------
@@ -162,7 +164,7 @@ export async function skipFollowup(
   }
 
   await repo.updateSessionQuestion(sq.id, { status: 'ungraded' });
-  return moveToNextQuestion(repo, questions, sq, session.answeredCount);
+  return moveToNextQuestion(repo, questions, sq, session.answeredCount, session.language);
 }
 
 // ---------------------------------------------------------------------------
