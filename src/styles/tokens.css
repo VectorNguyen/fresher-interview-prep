@@ -1,0 +1,167 @@
+/* ==========================================================================
+   DevMock V2 — Three-Layer Design Token Architecture
+   Style: Swiss Editorial Slate (ui-ux-pro-max: Minimalism & Swiss Style)
+   Layers: Primitive -> Semantic -> Component
+   Contrast: WCAG AA (>= 4.5:1 normal text, >= 3:1 UI & large text)
+   ========================================================================== */
+
+:root {
+  /* ------------------------------------------------------------------------
+     LAYER 1: PRIMITIVE TOKENS (raw scale values, no semantic meaning)
+     HSL triplets enable Tailwind alpha modifiers (e.g. bg-accent/10)
+     ------------------------------------------------------------------------ */
+  /* Neutral Slate */
+  --primitive-white: 0 0% 100%;            /* #FFFFFF */
+  --primitive-slate-50: 210 40% 98%;       /* #F8FAFC */
+  --primitive-slate-100: 210 40% 96%;      /* #F1F5F9 */
+  --primitive-slate-200: 214 32% 91%;      /* #E2E8F0 */
+  --primitive-slate-300: 213 27% 84%;      /* #CBD5E1 */
+  --primitive-slate-400: 215 20% 65%;      /* #94A3B8 */
+  --primitive-slate-500: 215 16% 47%;      /* #64748B */
+  --primitive-slate-600: 215 19% 35%;      /* #475569 */
+  --primitive-slate-700: 215 25% 27%;      /* #334155 */
+  --primitive-slate-800: 217 33% 17%;      /* #1E293B */
+  --primitive-slate-900: 222 47% 11%;      /* #0F172A */
+
+  /* Technical Cobalt (zero purple/pink) */
+  --primitive-cobalt-50: 214 100% 97%;     /* #EFF6FF */
+  --primitive-cobalt-100: 214 95% 93%;     /* #DBEAFE */
+  --primitive-cobalt-200: 213 97% 87%;     /* #BFDBFE */
+  --primitive-cobalt-600: 221 83% 53%;     /* #2563EB */
+  --primitive-cobalt-700: 224 76% 48%;     /* #1D4ED8 */
+  --primitive-cobalt-800: 226 71% 40%;     /* #1E40AF */
+
+  /* Emerald (Practice mode & positive indicators) */
+  --primitive-emerald-50: 152 81% 96%;     /* #ECFDF5 */
+  --primitive-emerald-200: 152 76% 80%;    /* #A7F3D0 */
+  --primitive-emerald-700: 161 94% 24%;    /* #047857 */
+  --primitive-emerald-800: 163 88% 20%;    /* #065F46 */
+
+  /* Sky (AI-generated technical label) */
+  --primitive-sky-50: 204 100% 97%;        /* #F0F9FF */
+  --primitive-sky-200: 201 94% 86%;        /* #BAE6FD */
+  --primitive-sky-700: 201 96% 32%;        /* #0369A1 */
+
+  /* Amber (Hint & warnings) */
+  --primitive-amber-50: 48 100% 96%;       /* #FFFBEB */
+  --primitive-amber-200: 48 97% 77%;       /* #FDE68A */
+  --primitive-amber-700: 32 95% 37%;       /* #B45309 */
+  --primitive-amber-800: 28 73% 26%;       /* #78350F */
+
+  /* Crimson (Error & destructive) */
+  --primitive-crimson-50: 0 86% 97%;       /* #FEF2F2 */
+  --primitive-crimson-200: 0 96% 89%;      /* #FECACA */
+  --primitive-crimson-700: 0 74% 42%;      /* #B91C1C */
+  --primitive-crimson-800: 0 70% 35%;      /* #991B1B */
+
+  /* Spacing Scale (4px base) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+
+  /* Typography */
+  --font-sans: 'IBM Plex Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Radius */
+  --radius-sm: 0.375rem;   /* 6px */
+  --radius-md: 0.5rem;     /* 8px */
+  --radius-lg: 0.75rem;    /* 12px */
+  --radius-full: 9999px;
+
+  /* Elevation (hairline-first Swiss restraint) */
+  --shadow-xs: 0 1px 2px 0 rgb(15 23 42 / 0.04);
+  --shadow-sm: 0 1px 3px 0 rgb(15 23 42 / 0.07), 0 1px 2px -1px rgb(15 23 42 / 0.04);
+  --shadow-md: 0 4px 12px -2px rgb(15 23 42 / 0.08);
+
+  /* Motion */
+  --duration-fast: 150ms;
+  --duration-normal: 220ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  /* ------------------------------------------------------------------------
+     LAYER 2: SEMANTIC TOKENS (purpose-based aliases)
+     ------------------------------------------------------------------------ */
+  --color-canvas: var(--primitive-slate-50);
+  --color-surface: var(--primitive-white);
+  --color-surface-subtle: var(--primitive-slate-100);
+  --color-surface-strong: var(--primitive-slate-200);
+
+  --color-ink: var(--primitive-slate-900);
+  --color-ink-secondary: var(--primitive-slate-600);
+  --color-ink-subtle: var(--primitive-slate-500);
+
+  --color-border: var(--primitive-slate-200);
+  --color-border-strong: var(--primitive-slate-300);
+
+  /* Primary = Deep Slate Ink; Accent = Technical Cobalt */
+  --color-primary: var(--primitive-slate-900);
+  --color-primary-hover: var(--primitive-slate-800);
+  --color-on-primary: var(--primitive-white);
+
+  --color-accent: var(--primitive-cobalt-700);
+  --color-accent-hover: var(--primitive-cobalt-800);
+  --color-accent-subtle: var(--primitive-cobalt-50);
+  --color-accent-border: var(--primitive-cobalt-200);
+  --color-on-accent: var(--primitive-white);
+
+  /* Domain semantic states */
+  --color-practice: var(--primitive-emerald-700);
+  --color-practice-subtle: var(--primitive-emerald-50);
+  --color-practice-border: var(--primitive-emerald-200);
+
+  --color-exam: var(--primitive-slate-900);
+  --color-exam-subtle: var(--primitive-slate-100);
+  --color-exam-border: var(--primitive-slate-300);
+
+  --color-ai: var(--primitive-sky-700);
+  --color-ai-subtle: var(--primitive-sky-50);
+  --color-ai-border: var(--primitive-sky-200);
+
+  --color-warning: var(--primitive-amber-700);
+  --color-warning-subtle: var(--primitive-amber-50);
+  --color-warning-border: var(--primitive-amber-200);
+
+  --color-danger: var(--primitive-crimson-700);
+  --color-danger-hover: var(--primitive-crimson-800);
+  --color-danger-subtle: var(--primitive-crimson-50);
+  --color-danger-border: var(--primitive-crimson-200);
+
+  --color-ring: var(--primitive-cobalt-600);
+
+  /* ------------------------------------------------------------------------
+     LAYER 3: COMPONENT TOKENS (per-component bindings)
+     ------------------------------------------------------------------------ */
+  --btn-radius: var(--radius-md);
+  --btn-min-height: 2.75rem; /* 44px WCAG touch target */
+  --btn-primary-bg: hsl(var(--color-primary));
+  --btn-primary-bg-hover: hsl(var(--color-primary-hover));
+  --btn-primary-fg: hsl(var(--color-on-primary));
+  --btn-accent-bg: hsl(var(--color-accent));
+  --btn-accent-bg-hover: hsl(var(--color-accent-hover));
+  --btn-accent-fg: hsl(var(--color-on-accent));
+
+  --card-bg: hsl(var(--color-surface));
+  --card-border: hsl(var(--color-border));
+  --card-radius: var(--radius-lg);
+  --card-shadow: var(--shadow-xs);
+
+  --input-bg: hsl(var(--color-surface));
+  --input-border: hsl(var(--color-border-strong));
+  --input-radius: var(--radius-md);
+
+  --avatar-stage-bg: hsl(var(--primitive-slate-900));
+  --avatar-stage-border: hsl(var(--primitive-slate-700));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-normal: 0ms;
+  }
+}
