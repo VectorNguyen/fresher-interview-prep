@@ -1,3 +1,4 @@
+import type { InterviewLanguage, QuestionSource } from '../../shared/types.js';
 import { ApiError } from './http.js';
 import type { GeminiClientLike } from './gemini.js';
 import type { SessionQuestionRow, SessionRepo, SessionRow, TurnRow } from './sessionRepo.js';
@@ -14,6 +15,16 @@ export interface QuestionView {
   orderIndex: number;
   promptText: string;
   followupCount: number;
+  skillLabel: string | null;
+  source: QuestionSource;
+  hintUsed: boolean;
+}
+
+export function resolveQuestionPrompt(sq: SessionQuestionRow, language: InterviewLanguage = 'vi'): string {
+  if (language === 'en') {
+    return sq.promptEn || sq.promptVi || sq.promptText;
+  }
+  return sq.promptVi || sq.promptText;
 }
 
 export function nowOf(deps: ServiceDeps): number {
@@ -35,12 +46,15 @@ export function assertInProgress(session: SessionRow): void {
   }
 }
 
-export function toQuestionView(sq: SessionQuestionRow): QuestionView {
+export function toQuestionView(sq: SessionQuestionRow, language: InterviewLanguage = 'vi'): QuestionView {
   return {
     sessionQuestionId: sq.id,
     orderIndex: sq.orderIndex,
-    promptText: sq.promptText,
+    promptText: resolveQuestionPrompt(sq, language),
     followupCount: sq.followupCount,
+    skillLabel: sq.skillLabel,
+    source: sq.source,
+    hintUsed: sq.hintUsed,
   };
 }
 
