@@ -1,0 +1,1476 @@
+[
+  {
+    "slug": "v2-git-intern-01",
+    "skillSlug": "git",
+    "role": "devops",
+    "level": "intern",
+    "topic": "Git Architecture",
+    "promptVi": "Hãy giải thích sự khác biệt giữa Working Directory, Staging Area (Index) và Local Repository trong Git, kèm luồng đi của một file mới.",
+    "promptEn": "Explain the difference between the Working Directory, Staging Area (Index), and Local Repository in Git, along with the lifecycle of a new file.",
+    "hintVi": "Nghĩ đến 3 khu vực file đi qua từ lúc bạn sửa code trên máy, chạy `git add`, đến khi chạy `git commit`.",
+    "hintEn": "Think about the three areas a file passes through from local edits, running `git add`, to running `git commit`.",
+    "keyPointsVi": [
+      "Working Directory là thư mục làm việc chứa các file bạn đang trực tiếp chỉnh sửa trên máy",
+      "Staging Area (Index) là vùng đệm lưu ảnh chụp (snapshot) các thay đổi đã chọn qua `git add` để chuẩn bị cho commit kế tiếp",
+      "Local Repository (thư mục `.git`) lưu trữ vĩnh viễn lịch sử các commit sau khi chạy `git commit`",
+      "Staging Area giúp tách một lần sửa lớn thành nhiều commit nhỏ, rõ ràng và có chủ đích"
+    ],
+    "keyPointsEn": [
+      "The Working Directory holds the checked-out files you actively edit on your machine",
+      "The Staging Area (Index) stores snapshots staged via `git add` to be included in the next commit",
+      "The Local Repository (`.git` directory) permanently stores committed snapshots and object history after `git commit`",
+      "Having a Staging Area lets you craft focused, atomic commits instead of committing every modified file at once"
+    ],
+    "sampleAnswerVi": "Working Directory là nơi bạn sửa file trực tiếp. Khi chạy `git add`, thay đổi được đưa vào Staging Area (Index) làm bản nháp cho commit tiếp theo. Cuối cùng, `git commit` ghi vĩnh viễn snapshot đó vào Local Repository (`.git`).",
+    "sampleAnswerEn": "The Working Directory holds your live file edits. Running `git add` records selected snapshots into the Staging Area (Index) for the next commit, and `git commit` permanently stores that snapshot in the Local Repository (`.git`)."
+  },
+  {
+    "slug": "v2-git-intern-02",
+    "skillSlug": "git",
+    "role": "devops",
+    "level": "intern",
+    "topic": "Remote Synchronization",
+    "promptVi": "So sánh `git fetch` và `git pull`. Khi nào bạn nên dùng `git fetch` thay vì chạy thẳng `git pull`?",
+    "promptEn": "Compare `git fetch` and `git pull`. When should you prefer `git fetch` over running `git pull` directly?",
+    "hintVi": "Tập trung vào việc mỗi lệnh có tự động gộp code mới vào nhánh hiện tại và thư mục làm việc của bạn hay không.",
+    "hintEn": "Focus on whether each command automatically integrates remote changes into your current branch and working tree.",
+    "keyPointsVi": [
+      "`git fetch` chỉ tải commit và tham chiếu mới từ remote về các remote-tracking branch (như `origin/main`) mà không động vào working directory",
+      "`git pull` về bản chất tương đương `git fetch` nối tiếp bằng `git merge` (hoặc `git rebase` nếu cấu hình `--rebase`)",
+      "Dùng `git fetch` trước khi muốn xem trước thay đổi (`git log`/`git diff origin/main`) để tránh xung đột bất ngờ vào code đang làm dở"
+    ],
+    "keyPointsEn": [
+      "`git fetch` only downloads new commits and refs into remote-tracking branches (like `origin/main`) without touching the working tree",
+      "`git pull` essentially runs `git fetch` followed by `git merge` (or `git rebase` when configured with `--rebase`)",
+      "Use `git fetch` first when you want to inspect incoming changes via `git log` or `git diff` before integrating them"
+    ],
+    "sampleAnswerVi": "`git fetch` chỉ tải dữ liệu mới từ remote về nhánh theo dõi như `origin/main` mà không sửa code hiện tại. `git pull` bằng `git fetch` cộng `git merge` (hoặc `rebase`). Nên dùng `git fetch` khi cần kiểm tra thay đổi trước để tránh conflict đột ngột.",
+    "sampleAnswerEn": "`git fetch` downloads remote commits into tracking branches like `origin/main` without modifying your working tree, whereas `git pull` runs `fetch` followed by `merge` (or `rebase`). Use `fetch` first to review incoming changes safely."
+  },
+  {
+    "slug": "v2-git-intern-03",
+    "skillSlug": "git",
+    "role": "devops",
+    "level": "intern",
+    "topic": "Branching & HEAD",
+    "promptVi": "Trong Git, một branch thực chất là gì, `HEAD` đóng vai trò gì, và trạng thái Detached HEAD xảy ra khi nào?",
+    "promptEn": "In Git, what actually is a branch, what role does `HEAD` play, and when does a Detached HEAD state occur?",
+    "hintVi": "Hãy nhớ Git không sao chép toàn bộ thư mục khi tạo nhánh; cả branch lẫn `HEAD` đều liên quan đến khái niệm con trỏ.",
+    "hintEn": "Remember Git does not duplicate project directories when branching; think about lightweight pointers.",
+    "keyPointsVi": [
+      "Branch trong Git chỉ là một con trỏ nhẹ (file ref nhỏ) trỏ tới mã hash của một commit và tự động tiến lên khi có commit mới",
+      "`HEAD` là con trỏ đặc biệt xác định nhánh hiện tại bạn đang checkout (trỏ gián tiếp tới branch ref)",
+      "Detached HEAD xảy ra khi bạn checkout trực tiếp một commit hash, tag hoặc remote branch thay vì một local branch",
+      "Nếu commit ở trạng thái Detached HEAD mà không tạo nhánh mới (`git switch -c`), commit đó dễ bị mồ côi khi chuyển nhánh"
+    ],
+    "keyPointsEn": [
+      "A Git branch is simply a lightweight movable pointer to a commit hash that advances automatically on new commits",
+      "`HEAD` is a special symbolic pointer referencing the currently checked-out branch",
+      "Detached HEAD occurs when you check out a specific commit hash, tag, or remote-tracking branch directly instead of a local branch",
+      "Commits made in Detached HEAD should be saved with a new branch (`git switch -c`) before switching away, or they become unreachable"
+    ],
+    "sampleAnswerVi": "Branch trong Git là một con trỏ nhẹ trỏ tới một commit, còn `HEAD` trỏ tới nhánh đang làm việc. Detached HEAD xảy ra khi checkout trực tiếp một commit hash hay tag; nếu cần giữ commit mới ở trạng thái này, phải tạo nhánh mới từ đó.",
+    "sampleAnswerEn": "A Git branch is a lightweight pointer to a commit, and `HEAD` points to the active branch. Detached HEAD happens when checking out a commit hash or tag directly; create a branch with `git switch -c` to keep any commits made there."
+  },
+  {
+    "slug": "v2-git-intern-04",
+    "skillSlug": "git",
+    "role": "devops",
+    "level": "intern",
+    "topic": "Merge Conflicts",
+    "promptVi": "Merge conflict xảy ra trong trường hợp nào và quy trình chuẩn để xử lý conflict một cách an toàn gồm những bước nào?",
+    "promptEn": "When does a merge conflict occur, and what are the standard steps to resolve it safely?",
+    "hintVi": "Nghĩ đến lúc 2 nhánh cùng sửa một đoạn code, ký hiệu đánh dấu của Git, và các lệnh cần chạy sau khi chỉnh sửa xong.",
+    "hintEn": "Consider two branches editing the same lines, Git's conflict markers, and the commands needed after editing.",
+    "keyPointsVi": [
+      "Conflict xảy ra khi 2 nhánh sửa cùng vùng dòng trong một file hoặc một nhánh xóa file mà nhánh kia đang chỉnh sửa",
+      "Git dừng tiến trình merge và chèn dấu `<<<<<<<`, `=======`, `>>>>>>>` để phân biệt thay đổi giữa 2 nhánh",
+      "Quy trình chuẩn: xem file lỗi bằng `git status`, chọn/gộp logic đúng và xóa sạch conflict markers, chạy test kiểm tra",
+      "Chạy `git add <file>` để đánh dấu đã xử lý rồi `git commit` hoàn tất merge (hoặc `git merge --abort` để hủy)"
+    ],
+    "keyPointsEn": [
+      "Conflicts happen when two branches alter the same lines or one deletes a file modified by the other",
+      "Git pauses the merge and inserts `<<<<<<<`, `=======`, and `>>>>>>>` markers separating both versions",
+      "Standard flow: inspect files with `git status`, keep the intended code, remove all conflict markers, and run tests",
+      "Stage resolved files with `git add` and run `git commit` to finish (or `git merge --abort` to cancel safely)"
+    ],
+    "sampleAnswerVi": "Conflict xảy ra khi hai nhánh sửa cùng dòng code hoặc một nhánh xóa file nhánh kia sửa. Ta kiểm tra bằng `git status`, sửa file và xóa dấu `<<<<<<<`/`=======`/`>>>>>>>`, chạy test, rồi `git add` và `git commit` để hoàn tất.",
+    "sampleAnswerEn": "Conflicts occur when two branches edit overlapping lines or one deletes a modified file. Inspect with `git status`, resolve the code and strip conflict markers, run tests, then stage with `git add` and finalize with `git commit`."
+  },
+  {
+    "slug": "v2-git-intern-05",
+    "skillSlug": "git",
+    "role": "devops",
+    "level": "intern",
+    "topic": "Git Stash",
+    "promptVi": "Khi đang code dở trên một nhánh nhưng cần chuyển gấp sang nhánh khác sửa lỗi, bạn dùng `git stash` thế nào? Khác biệt giữa `stash pop` và `stash apply` là gì?",
+    "promptEn": "When you have unfinished work on a branch and must urgently switch to fix a bug, how do you use `git stash`? How do `stash pop` and `stash apply` differ?",
+    "hintVi": "Chú ý trạng thái file untracked khi stash và việc bản ghi trong stash stack có bị xóa sau khi áp dụng lại hay không.",
+    "hintEn": "Think about untracked files during stashing and whether the stash entry stays on the stack after reapplying.",
+    "keyPointsVi": [
+      "`git stash` (hoặc `git stash push`) tạm cất các thay đổi chưa commit của file đã tracked vào một ngăn xếp để working tree sạch",
+      "Thêm cờ `-u` (`--include-untracked`) nếu muốn cất luôn cả các file mới chưa từng `git add`",
+      "`git stash pop` áp dụng lại bản stash gần nhất và xóa nó khỏi danh sách stash (nếu không có conflict)",
+      "`git stash apply` cũng áp dụng lại thay đổi nhưng giữ nguyên mục đó trong stash stack để có thể dùng lại"
+    ],
+    "keyPointsEn": [
+      "`git stash` (or `git stash push`) temporarily shelves uncommitted tracked edits onto a stack so you can switch branches cleanly",
+      "Pass `-u` (`--include-untracked`) if you also need to save newly created untracked files",
+      "`git stash pop` reapplies the top stash entry and drops it from the stack upon clean application",
+      "`git stash apply` reapplies the changes while keeping the entry on the stash stack for potential reuse"
+    ],
+    "sampleAnswerVi": "Chạy `git stash push -u` để tạm cất cả file đang sửa lẫn file mới tạo rồi chuyển nhánh fix bug. Khi quay lại, `git stash pop` vừa khôi phục vừa xóa khỏi stack, còn `git stash apply` khôi phục nhưng vẫn giữ bản lưu trong stack.",
+    "sampleAnswerEn": "Run `git stash push -u` to shelve tracked and untracked changes before switching branches. Later, `git stash pop` reapplies and removes the stash entry, while `git stash apply` reapplies it and keeps it on the stack."
+  },
+  {
+    "slug": "v2-git-intern-06",
+    "skillSlug": "git",
+    "role": "devops",
+    "level": "intern",
+    "topic": "Ignore Rules",
+    "promptVi": "File `.gitignore` dùng để làm gì? Tại sao đôi khi đã thêm một file vào `.gitignore` nhưng Git vẫn tiếp tục theo dõi thay đổi của file đó?",
+    "promptEn": "What is `.gitignore` used for? Why does Git sometimes keep tracking changes to a file even after you add it to `.gitignore`?",
+    "hintVi": "Phân biệt giữa file chưa từng được commit (untracked) với file đã nằm sẵn trong Staging Area / lịch sử commit.",
+    "hintEn": "Distinguish between untracked files and files that are already tracked in Git's index.",
+    "keyPointsVi": [
+      "`.gitignore` khai báo các mẫu tên file/thư mục untracked mà Git cần bỏ qua (như `node_modules/`, `dist/`, `.env`)",
+      "`.gitignore` không có tác dụng với những file đã được Git theo dõi (tracked) trong index từ các commit trước",
+      "Để ngừng theo dõi mà không xóa file trên máy, chạy `git rm --cached <file>` rồi commit cùng bản cập nhật `.gitignore`"
+    ],
+    "keyPointsEn": [
+      "`.gitignore` specifies patterns for untracked files or folders Git should ignore (such as `node_modules/`, `dist/`, `.env`)",
+      "`.gitignore` has no effect on files that are already tracked in Git's index from earlier commits",
+      "To stop tracking a file without deleting it locally, run `git rm --cached <file>` and commit the change"
+    ],
+    "sampleAnswerVi": "`.gitignore` giúp Git bỏ qua các file rác hoặc nhạy cảm như `node_modules` hay `.env`, nhưng chỉ áp dụng cho file chưa tracked. Nếu file đã từng commit, cần chạy `git rm --cached <file>` rồi commit để ngừng theo dõi mà vẫn giữ file trên máy.",
+    "sampleAnswerEn": "`.gitignore` tells Git to ignore untracked files like `node_modules` or `.env`, but it does not untrack already committed files. To stop tracking an existing file without deleting it locally, run `git rm --cached <file>` and commit."
+  },
+  {
+    "slug": "v2-git-intern-07",
+    "skillSlug": "git",
+    "role": "devops",
+    "level": "intern",
+    "topic": "Amending Commits",
+    "promptVi": "`git commit --amend` hoạt động như thế nào và trong tình huống nào bạn tuyệt đối không nên dùng lệnh này?",
+    "promptEn": "How does `git commit --amend` work, and in which situation should you avoid using it?",
+    "hintVi": "Nghĩ đến việc sửa commit gần nhất có làm thay đổi mã commit hash hay không và ảnh hưởng tới đồng đội thế nào.",
+    "hintEn": "Consider whether amending changes the commit's hash and how that affects collaborators.",
+    "keyPointsVi": [
+      "`git commit --amend` thay thế commit gần nhất bằng một commit mới gộp thêm các file đang staged và/hoặc sửa lại commit message",
+      "Về mặt kỹ thuật, nó tạo một commit object hoàn toàn mới với mã SHA hash khác chứ không sửa trực tiếp commit cũ",
+      "Chỉ nên dùng cho commit ở local chưa push; tránh amend commit đã push lên nhánh dùng chung để không làm lệch lịch sử của đồng đội"
+    ],
+    "keyPointsEn": [
+      "`git commit --amend` replaces the most recent commit with a new commit incorporating staged changes and/or a revised message",
+      "Internally it creates a brand-new commit object with a different hash rather than mutating the old commit in place",
+      "Use it only on local unpushed commits; avoid amending commits already pushed to shared branches because it rewrites history"
+    ],
+    "sampleAnswerVi": "`git commit --amend` gộp các thay đổi đang staged hoặc sửa message của commit gần nhất bằng cách tạo ra một commit mới có hash mới. Không nên dùng cho commit đã push lên nhánh chung vì việc viết lại lịch sử sẽ gây xung đột cho đồng đội.",
+    "sampleAnswerEn": "`git commit --amend` combines staged changes or updates the message of the latest commit by creating a replacement commit with a new hash. Avoid amending commits already pushed to shared branches because rewriting history disrupts teammates."
+  },
+  {
+    "slug": "v2-git-intern-08",
+    "skillSlug": "git",
+    "role": "devops",
+    "level": "intern",
+    "topic": "Merge Types",
+    "promptVi": "Phân biệt Fast-forward merge và 3-way merge trong Git. Cờ `--no-ff` có tác dụng gì?",
+    "promptEn": "Differentiate between a fast-forward merge and a 3-way merge in Git. What is the purpose of the `--no-ff` flag?",
+    "hintVi": "Xét xem nhánh đích có phát sinh commit mới nào kể từ lúc bạn tách nhánh feature ra hay không.",
+    "hintEn": "Consider whether the target branch has gained any new commits since the feature branch diverged.",
+    "keyPointsVi": [
+      "Fast-forward xảy ra khi nhánh đích chưa có commit mới kể từ lúc tách nhánh; Git chỉ di chuyển con trỏ nhánh đích thẳng tới đầu nhánh feature",
+      "3-way merge xảy ra khi hai nhánh đã rẽ nhánh (diverged); Git kết hợp 2 đầu nhánh cùng commit tổ tiên chung tạo ra một merge commit có 2 parent",
+      "`git merge --no-ff` ép Git luôn tạo merge commit kể cả khi có thể fast-forward, giúp giữ rõ dấu vết nhóm commit thuộc một tính năng"
+    ],
+    "keyPointsEn": [
+      "A fast-forward merge happens when the target branch has no new commits since branching, so Git simply moves the pointer forward",
+      "A 3-way merge happens when branches have diverged, combining both tips and their common ancestor into a new merge commit with two parents",
+      "`git merge --no-ff` forces a merge commit even when fast-forward is possible, preserving visual grouping of a feature branch"
+    ],
+    "sampleAnswerVi": "Fast-forward chỉ đẩy con trỏ nhánh đích lên trước khi chưa có commit phân nhánh, không tạo merge commit. 3-way merge dùng khi 2 nhánh đã rẽ nhau và sinh một merge commit có 2 parent. Cờ `--no-ff` ép tạo merge commit để giữ rõ dấu vết feature.",
+    "sampleAnswerEn": "Fast-forward advances the target pointer without a merge commit when history has not diverged. A 3-way merge combines diverged branches using their common ancestor into a merge commit. `--no-ff` forces a merge commit to preserve feature grouping."
+  },
+  {
+    "slug": "v2-git-intern-09",
+    "skillSlug": "git",
+    "role": "devops",
+    "level": "intern",
+    "topic": "Pull Request Workflow",
+    "promptVi": "Mô tả quy trình làm việc chuẩn với Feature Branch và Pull Request (PR) trong nhóm phát triển phần mềm.",
+    "promptEn": "Describe the standard Feature Branch and Pull Request (PR) workflow in a software development team.",
+    "hintVi": "Đi theo trình tự từ cập nhật `main`, tạo nhánh riêng, push code, review/CI đến khi merge và dọn nhánh.",
+    "hintEn": "Walk through updating `main`, creating a dedicated branch, pushing, running CI/reviews, merging, and cleanup.",
+    "keyPointsVi": [
+      "Cập nhật nhánh `main` mới nhất rồi tách một nhánh riêng có tên rõ mục đích (ví dụ `feat/12-auth-login`)",
+      "Thực hiện các commit nhỏ, rõ nghĩa trên nhánh feature và push lên remote repository",
+      "Tạo Pull Request vào `main` để kích hoạt CI checks (lint, test, build) và nhận code review từ thành viên khác",
+      "Chỉ merge khi pass CI và được duyệt, sau đó xóa nhánh feature đã merge để giữ repository gọn gàng"
+    ],
+    "keyPointsEn": [
+      "Sync with the latest `main` branch and create a descriptively named branch (e.g., `feat/12-auth-login`)",
+      "Make small, meaningful commits on the feature branch and push it to the remote repository",
+      "Open a Pull Request into `main` so automated CI checks (lint, test, build) and peer code reviews run",
+      "Merge only after approvals and green checks, then delete the merged feature branch to keep the repo tidy"
+    ],
+    "sampleAnswerVi": "Ta kéo `main` mới nhất, tạo nhánh riêng như `feat/login`, viết code theo các commit nhỏ rồi push lên remote. Sau đó tạo PR vào `main` để chạy CI tự động và nhận review; khi pass hết và được duyệt thì merge rồi xóa nhánh cũ.",
+    "sampleAnswerEn": "Pull the latest `main`, create a dedicated branch like `feat/login`, make focused commits, and push to remote. Open a PR to trigger CI checks and peer review; once approved and passing, merge into `main` and delete the feature branch."
+  },
+  {
+    "slug": "v2-git-intern-10",
+    "skillSlug": "git",
+    "role": "devops",
+    "level": "intern",
+    "topic": "Inspecting Changes",
+    "promptVi": "Sự khác nhau giữa `git diff`, `git diff --staged` và `git diff HEAD` là gì? Bạn dùng từng lệnh trong lúc nào?",
+    "promptEn": "What is the difference between `git diff`, `git diff --staged`, and `git diff HEAD`, and when do you use each?",
+    "hintVi": "So sánh từng cặp trong 3 khu vực của Git: Working Directory, Staging Area và commit `HEAD` gần nhất.",
+    "hintEn": "Map each command to the pair it compares among Working Directory, Staging Area, and `HEAD`.",
+    "keyPointsVi": [
+      "`git diff` (không cờ) so sánh Working Directory với Staging Area — hiển thị các thay đổi chưa được `git add`",
+      "`git diff --staged` (hoặc `--cached`) so sánh Staging Area với `HEAD` — kiểm tra chính xác những gì sắp đi vào commit kế tiếp",
+      "`git diff HEAD` so sánh toàn bộ Working Directory với commit `HEAD` — xem tổng tất cả thay đổi cả đã staged lẫn chưa staged"
+    ],
+    "keyPointsEn": [
+      "`git diff` (no flags) compares the Working Directory against the Staging Area, showing unstaged edits",
+      "`git diff --staged` (or `--cached`) compares the Staging Area against `HEAD`, showing exactly what the next commit will include",
+      "`git diff HEAD` compares the Working Directory directly against `HEAD`, showing both staged and unstaged changes combined"
+    ],
+    "sampleAnswerVi": "`git diff` xem thay đổi chưa `git add` (Working vs Staging). `git diff --staged` xem thay đổi đã sẵn sàng commit (Staging vs `HEAD`). `git diff HEAD` hiển thị toàn bộ khác biệt từ lần commit cuối gồm cả phần đã và chưa staged.",
+    "sampleAnswerEn": "`git diff` shows unstaged edits (Working vs Staging). `git diff --staged` shows what is queued for the next commit (Staging vs `HEAD`). `git diff HEAD` displays all uncommitted changes—both staged and unstaged—since the last commit."
+  },
+  {
+    "slug": "v2-git-fresher-01",
+    "skillSlug": "git",
+    "role": "devops",
+    "level": "fresher",
+    "topic": "Merge vs Rebase",
+    "promptVi": "So sánh `git merge` và `git rebase` về lịch sử commit và cách xử lý conflict. Quy tắc vàng (Golden Rule) của `git rebase` là gì?",
+    "promptEn": "Compare `git merge` and `git rebase` in terms of commit history and conflict handling. What is the Golden Rule of rebasing?",
+    "hintVi": "Đặt lên bàn cân lịch sử nhánh trung thực với lịch sử tuyến tính, và rủi ro khi đổi commit hash trên nhánh có người khác dùng.",
+    "hintEn": "Contrast preserving branch history vs linear history, and think about rewriting hashes on shared branches.",
+    "keyPointsVi": [
+      "`git merge` giữ nguyên lịch sử phân nhánh thực tế và tạo merge commit; giải quyết conflict một lần duy nhất cho toàn bộ nhánh",
+      "`git rebase` phát lại từng commit của nhánh hiện tại lên nền commit mới, tạo lịch sử tuyến tính sạch nhưng sinh mã hash hoàn toàn mới",
+      "Khi rebase có thể phải xử lý conflict ở từng commit được phát lại",
+      "Golden Rule: tuyệt đối không rebase các commit đã được push lên nhánh công khai/dùng chung để tránh làm lệch lịch sử của cả team"
+    ],
+    "keyPointsEn": [
+      "`git merge` preserves exact branching history with a merge commit and resolves conflicts once",
+      "`git rebase` replays commits onto a new base to create a clean linear history, generating brand-new commit hashes",
+      "Rebasing may require resolving conflicts commit by commit during replay",
+      "Golden Rule: never rebase commits already pushed to a public or shared branch, as rewriting history diverges teammates' copies"
+    ],
+    "sampleAnswerVi": "`git merge` giữ nguyên lịch sử phân nhánh bằng merge commit, còn `git rebase` nối các commit thành đường thẳng bằng cách tạo lại commit với hash mới. Quy tắc vàng là không bao giờ rebase nhánh chung đã push vì sẽ phá vỡ lịch sử của đồng đội.",
+    "sampleAnswerEn": "`git merge` preserves true branch topology via a merge commit, whereas `git rebase` replays commits linearly with new hashes. The Golden Rule is never to rebase commits already pushed to a shared branch, avoiding divergent history for teammates."
+  },
+  {
+    "slug": "v2-git-fresher-02",
+    "skillSlug": "git",
+    "role": "devops",
+    "level": "fresher",
+    "topic": "Git Reset Modes",
+    "promptVi": "Phân biệt chi tiết ba chế độ `git reset --soft`, `--mixed` và `--hard` dựa trên tác động tới `HEAD`, Staging Area và Working Directory.",
+    "promptEn": "Compare `git reset --soft`, `--mixed`, and `--hard` based on how each affects `HEAD`, the Staging Area, and the Working Directory.",
+    "hintVi": "Cả 3 chế độ đều di chuyển con trỏ `HEAD`/nhánh, điểm khác biệt nằm ở việc chúng có đặt lại Index và file trên ổ đĩa hay không.",
+    "hintEn": "All three move the branch pointer (`HEAD`), so focus on which ones also reset the Index and Working Directory.",
+    "keyPointsVi": [
+      "`--soft`: chỉ lùi con trỏ `HEAD`/nhánh về commit đích, giữ nguyên cả Staging Area lẫn Working Directory (thay đổi vẫn ở trạng thái staged)",
+      "`--mixed` (mặc định): lùi `HEAD` và đặt lại Staging Area theo commit đích, nhưng giữ nguyên sửa đổi trong Working Directory dưới dạng unstaged",
+      "`--hard`: lùi `HEAD`, đặt lại Staging Area và ghi đè luôn Working Directory, làm mất toàn bộ thay đổi chưa commit của file tracked"
+    ],
+    "keyPointsEn": [
+      "`--soft` moves only the `HEAD`/branch pointer, leaving both the Staging Area and Working Directory intact (changes stay staged)",
+      "`--mixed` (default) moves `HEAD` and resets the Staging Area to match the target commit while preserving edits as unstaged in the Working Directory",
+      "`--hard` resets `HEAD`, the Staging Area, and overwrites the Working Directory, discarding uncommitted edits to tracked files"
+    ],
+    "sampleAnswerVi": "Cả ba đều dời con trỏ nhánh về commit cũ: `--soft` giữ nguyên Staging và Working (code vẫn staged); `--mixed` (mặc định) xóa Staging nhưng giữ code ở Working; `--hard` đặt lại cả ba nên xóa sạch thay đổi chưa commit.",
+    "sampleAnswerEn": "All three move the branch pointer back: `--soft` keeps Staging and Working changes staged; `--mixed` (default) unstages changes while keeping Working edits; `--hard` resets all three, discarding uncommitted tracked edits."
+  },
+  {
+    "slug": "v2-git-fresher-03",
+    "skillSlug": "git",
+    "role": "devops",
+    "level": "fresher",
+    "topic": "Undoing Changes",
+    "promptVi": "Khi phát hiện một commit gây lỗi đã được merge vào `main`, vì sao ta nên dùng `git revert` thay vì `git reset`?",
+    "promptEn": "When a buggy commit has already been merged into `main`, why should you use `git revert` instead of `git reset`?",
+    "hintVi": "So sánh giữa việc xóa lịch sử (history rewriting) với việc thêm commit đảo ngược (forward-only rollback) trên nhánh chung.",
+    "hintEn": "Contrast rewriting commit history against adding an inverse commit on a shared branch.",
+    "keyPointsVi": [
+      "`git revert` tạo một commit mới chứa thay đổi đảo ngược của commit lỗi mà không sửa hay xóa bất kỳ commit lịch sử nào",
+      "`git reset` lùi con trỏ nhánh về quá khứ, buộc phải force-push lên `main` và làm lệch lịch sử của toàn bộ thành viên khác",
+      "`git revert` giữ nguyên dấu vết kiểm toán (audit trail), an toàn với branch protection và hoạt động trơn tru trên nhánh dùng chung"
+    ],
+    "keyPointsEn": [
+      "`git revert` creates a new commit applying the exact inverse diff of the faulty commit without altering existing history",
+      "`git reset` moves history backward, requiring a force-push that breaks branch protection and desynchronizes every teammate",
+      "`git revert` preserves a transparent audit trail and is safe for shared branches like `main`"
+    ],
+    "sampleAnswerVi": "`git revert` tạo một commit mới đảo ngược thay đổi của commit lỗi nên không viết lại lịch sử, an toàn cho nhánh `main` dùng chung và giữ đủ dấu vết audit. Ngược lại, `git reset` xóa lịch sử và buộc force-push gây hỏng đồng bộ cả nhóm.",
+    "sampleAnswerEn": "`git revert` adds a new commit that safely undoes the faulty commit without rewriting history, keeping shared `main` intact with a full audit trail. In contrast, `git reset` rewrites history and requires a disruptive force-push."
+  },
+  {
+    "slug": "v2-git-fresher-04",
+    "skillSlug": "git",
+    "role": "devops",
+    "level": "fresher",
+    "topic": "Selective Commits",
+    "promptVi": "`git cherry-pick` dùng để làm gì? Nêu một tình huống thực tế phù hợp và nhược điểm nếu lạm dụng lệnh này.",
+    "promptEn": "What is `git cherry-pick` used for? Give a practical use case and explain the downside of overusing it.",
+    "hintVi": "Nghĩ đến việc chỉ cần lấy duy nhất một commit fix bug từ nhánh khác và chuyện gì xảy ra với mã hash khi gộp 2 nhánh sau này.",
+    "hintEn": "Think about applying a single bug-fix commit across branches and what happens to duplicate commits on later merges.",
+    "keyPointsVi": [
+      "`git cherry-pick <hash>` lấy thay đổi của một commit cụ thể từ nhánh khác và áp dụng thành một commit mới (hash mới) trên nhánh hiện tại",
+      "Tình huống điển hình: đưa gấp một commit hotfix từ nhánh `main` sang nhánh `release` (hoặc ngược lại) mà không kéo theo các tính năng chưa hoàn thiện",
+      "Lạm dụng cherry-pick tạo ra nhiều commit trùng nội dung nhưng khác hash giữa các nhánh, dễ gây duplicate history và merge conflict không cần thiết về sau"
+    ],
+    "keyPointsEn": [
+      "`git cherry-pick <hash>` copies the diff of a specific commit from another branch and applies it as a new commit with a new hash on the current branch",
+      "Ideal use case: backporting an urgent hotfix commit to a `release` branch without pulling unrelated unfinished features",
+      "Overusing cherry-pick creates duplicate commits with different hashes across branches, increasing noise and future merge conflicts"
+    ],
+    "sampleAnswerVi": "`git cherry-pick` chép một commit cụ thể sang nhánh hiện tại dưới dạng commit mới, rất hữu ích khi cần đưa gấp 1 hotfix vào nhánh `release` mà không merge cả nhánh. Tuy nhiên lạm dụng sẽ sinh commit trùng lặp khác hash và dễ gây conflict về sau.",
+    "sampleAnswerEn": "`git cherry-pick` applies a specific commit onto the current branch as a new commit—ideal for backporting an urgent hotfix to a release branch. Overusing it creates duplicate commits with different hashes and raises future merge conflict risk."
+  },
+  {
+    "slug": "v2-git-fresher-05",
+    "skillSlug": "git",
+    "role": "devops",
+    "level": "fresher",
+    "topic": "Recovery & Reflog",
+    "promptVi": "Giả sử bạn lỡ chạy `git reset --hard HEAD~2` hoặc xóa nhầm nhánh local chứa commit quan trọng. Làm sao dùng `git reflog` để khôi phục?",
+    "promptEn": "Suppose you accidentally ran `git reset --hard HEAD~2` or deleted a local branch with important commits. How can you recover them using `git reflog`?",
+    "hintVi": "Git vẫn lưu nhật ký cục bộ các vị trí mà `HEAD` từng trỏ tới trong một khoảng thời gian trước khi dọn rác (GC).",
+    "hintEn": "Git keeps a local log of where `HEAD` previously pointed before garbage collection expires unreachable objects.",
+    "keyPointsVi": [
+      "`git reflog` ghi lại lịch sử cục bộ mọi lần `HEAD` và các branch ref thay đổi (commit, reset, rebase, checkout)",
+      "Các commit tưởng như bị mất vẫn tồn tại tạm thời trong object database cho đến khi Git garbage collection (GC) dọn dẹp",
+      "Chạy `git reflog` để tìm mã commit hash (hoặc `HEAD@{n}`) trước lúc reset/xóa nhầm",
+      "Khôi phục bằng `git checkout -b <tên-nhánh> <hash>` hoặc `git reset --hard <hash>` để đưa nhánh về đúng trạng thái cũ"
+    ],
+    "keyPointsEn": [
+      "`git reflog` records a local log of every update to `HEAD` and branch tips (commits, resets, rebases, checkouts)",
+      "Unreachable commits remain in the local object database until Git garbage collection expires them",
+      "Inspect `git reflog` to locate the commit hash (or `HEAD@{n}`) right before the accidental reset or branch deletion",
+      "Recover by running `git checkout -b <branch> <hash>` or `git reset --hard <hash>`"
+    ],
+    "sampleAnswerVi": "Chạy `git reflog` để xem lịch sử di chuyển của `HEAD` và tìm mã hash commit trước lúc lỡ `reset --hard` hoặc xóa nhánh. Vì Git chưa xóa ngay object đó trước kỳ GC, ta chỉ cần chạy `git checkout -b recover <hash>` hoặc `git reset --hard <hash>` để khôi phục.",
+    "sampleAnswerEn": "Run `git reflog` to inspect local `HEAD` history and find the commit hash from before the mistaken reset or deletion. Since Git retains dangling commits until GC expires them, recover with `git checkout -b recover <hash>` or `git reset --hard <hash>`."
+  },
+  {
+    "slug": "v2-git-fresher-06",
+    "skillSlug": "git",
+    "role": "devops",
+    "level": "fresher",
+    "topic": "Debugging History",
+    "promptVi": "Khi một bug bất ngờ xuất hiện sau hàng trăm commit mà không rõ commit nào gây ra, `git bisect` giúp tìm thủ phạm nhanh như thế nào?",
+    "promptEn": "When a regression appears after hundreds of commits and the culprit is unknown, how does `git bisect` help locate it quickly?",
+    "hintVi": "Liên tưởng đến thuật toán tìm kiếm nhị phân áp dụng lên chuỗi lịch sử commit từ bản chạy đúng đến bản lỗi.",
+    "hintEn": "Think of binary search applied across commit history between a known good commit and a bad commit.",
+    "keyPointsVi": [
+      "`git bisect` dùng tìm kiếm nhị phân (`O(log N)` bước) thay vì kiểm tra tuyến tính từng commit, rút hàng trăm commit xuống vài bước thử",
+      "Quy trình: chạy `git bisect start`, đánh dấu bản lỗi `git bisect bad` và một commit cũ chạy đúng `git bisect good <hash>`",
+      "Git tự checkout commit ở giữa; ta kiểm tra rồi gắn nhãn `good`/`bad` (hoặc tự động hóa bằng `git bisect run <test-script>`)",
+      "Sau khi tìm ra commit đầu tiên gây lỗi, chạy `git bisect reset` để quay lại nhánh ban đầu"
+    ],
+    "keyPointsEn": [
+      "`git bisect` uses binary search (`O(log N)` steps) across commits, narrowing hundreds of commits down in just a handful of checks",
+      "Workflow: run `git bisect start`, mark the broken revision with `git bisect bad`, and a known working commit with `git bisect good <hash>`",
+      "Git checks out the midpoint repeatedly while you mark `good` or `bad` (or automate with `git bisect run <script>`)",
+      "Once the first bad commit is identified, run `git bisect reset` to return to the original branch"
+    ],
+    "sampleAnswerVi": "`git bisect` áp dụng tìm kiếm nhị phân (`O(log N)`) trên lịch sử commit. Ta chạy `git bisect start`, gắn `bad` cho bản lỗi và `good` cho commit cũ chạy đúng, rồi test các mốc ở giữa (hoặc tự động bằng `git bisect run`) và kết thúc với `git bisect reset`.",
+    "sampleAnswerEn": "`git bisect` binary-searches commit history in `O(log N)` steps. Start with `git bisect start`, mark `bad` and a known `good` commit, test each midpoint (or automate via `git bisect run`), and finish with `git bisect reset`."
+  },
+  {
+    "slug": "v2-git-fresher-07",
+    "skillSlug": "git",
+    "role": "devops",
+    "level": "fresher",
+    "topic": "PR Merge Strategies",
+    "promptVi": "So sánh 3 chiến lược merge Pull Request phổ biến: Merge Commit, Squash and Merge, và Rebase and Merge. Khi nào nên chọn từng loại?",
+    "promptEn": "Compare the three common Pull Request merge strategies: Merge Commit, Squash and Merge, and Rebase and Merge. When is each preferred?",
+    "hintVi": "Đánh giá theo độ sạch lịch sử trên `main`, khả năng giữ chi tiết commit con trong PR và việc rollback sau này.",
+    "hintEn": "Evaluate each by `main` history cleanliness, preserving granular PR commits, and ease of reverting a feature.",
+    "keyPointsVi": [
+      "Merge Commit giữ nguyên toàn bộ commit chi tiết và mốc merge của nhánh feature; phù hợp khi cần lưu dấu vết đầy đủ nhưng đồ thị dễ rối",
+      "Squash and Merge gộp tất cả commit của PR thành 1 commit duy nhất trên `main`; lịch sử cực gọn, dễ `git revert` cả PR, nhưng mất chi tiết từng bước nhỏ",
+      "Rebase and Merge nối thẳng từng commit của PR lên `main` không có merge commit; giữ được commit nhỏ gọn nhưng đòi hỏi mỗi commit trong PR đều sạch và build xanh"
+    ],
+    "keyPointsEn": [
+      "Merge Commit retains all granular PR commits and a merge node; good for full auditability, though history becomes busier",
+      "Squash and Merge collapses all PR commits into a single commit on `main`; gives a clean linear log and easy single-commit reverts, losing sub-commit detail",
+      "Rebase and Merge replays each PR commit linearly onto `main` without a merge commit; best when individual commits are well-crafted and atomic"
+    ],
+    "sampleAnswerVi": "Merge Commit giữ đủ lịch sử nhánh nhưng graph rối. Squash and Merge gom cả PR thành 1 commit trên `main`, giúp lịch sử gọn và dễ revert một phát, hợp với team có nhiều WIP commit. Rebase and Merge giữ từng commit tuyến tính khi commit đã được chia rất chuẩn.",
+    "sampleAnswerEn": "Merge Commit preserves full branch detail with a busier graph. Squash and Merge folds a PR into one clean commit on `main` for easy reverts, ideal when PRs have messy WIP commits. Rebase and Merge keeps linear atomic commits when commit hygiene is strict."
+  },
+  {
+    "slug": "v2-git-fresher-08",
+    "skillSlug": "git",
+    "role": "devops",
+    "level": "fresher",
+    "topic": "Interactive Rebase",
+    "promptVi": "Interactive Rebase (`git rebase -i`) giúp ích gì trước khi gửi Pull Request và các thao tác phổ biến như `squash`, `fixup`, `reword` khác nhau ra sao?",
+    "promptEn": "How is Interactive Rebase (`git rebase -i`) useful before opening a Pull Request, and how do `squash`, `fixup`, and `reword` differ?",
+    "hintVi": "Tưởng tượng nhánh feature của bạn có 6 commit kiểu `wip`, `fix typo`, `fix lint` trước khi gửi cho reviewer.",
+    "hintEn": "Imagine cleaning up noisy `wip` and `fix typo` commits on your local feature branch before requesting a review.",
+    "keyPointsVi": [
+      "`git rebase -i <base>` cho phép sắp xếp lại, chỉnh sửa, gộp hoặc xóa các commit cũ để biến lịch sử lộn xộn thành các commit nguyên tử dễ review",
+      "`reword` giữ nguyên nội dung code của commit nhưng mở trình soạn thảo để sửa commit message",
+      "`squash` gộp commit vào commit đứng trước và cho phép chỉnh sửa kết hợp cả hai commit message",
+      "`fixup` cũng gộp vào commit đứng trước nhưng tự động bỏ qua message của commit bị gộp; chỉ nên chạy trên commit chưa push lên nhánh chung"
+    ],
+    "keyPointsEn": [
+      "`git rebase -i <base>` lets you reorder, edit, combine, or drop commits to turn noisy WIP history into clean atomic commits before review",
+      "`reword` keeps the commit's changes intact while letting you edit its commit message",
+      "`squash` merges a commit into the preceding commit and lets you combine and edit both messages",
+      "`fixup` merges a commit into the preceding one while discarding the squashed commit's message; use only on unshared commits"
+    ],
+    "sampleAnswerVi": "`git rebase -i` giúp dọn dẹp commit rác thành các commit rõ ràng trước khi mở PR: `reword` để sửa message, `squash` để gộp commit và chỉnh lại message chung, còn `fixup` gộp code nhưng bỏ message cũ. Chỉ nên dùng trên nhánh cá nhân chưa share.",
+    "sampleAnswerEn": "`git rebase -i` cleans noisy commits into atomic ones before a PR: `reword` edits a message, `squash` combines a commit with the previous one and edits the message, while `fixup` combines changes and drops the extra message. Use only on unshared history."
+  },
+  {
+    "slug": "v2-git-fresher-09",
+    "skillSlug": "git",
+    "role": "devops",
+    "level": "fresher",
+    "topic": "Safe Force Push",
+    "promptVi": "Sau khi rebase một nhánh feature đã từng push lên remote, tại sao bạn nên dùng `git push --force-with-lease` thay vì `git push --force`?",
+    "promptEn": "After rebasing a feature branch that was already pushed to remote, why should you use `git push --force-with-lease` instead of `git push --force`?",
+    "hintVi": "Xét kịch bản có người khác (hoặc một bot CI) vừa push thêm commit mới lên đúng nhánh đó mà máy bạn chưa biết.",
+    "hintEn": "Consider what happens if a teammate or CI bot pushed a new commit to that remote branch without your knowledge.",
+    "keyPointsVi": [
+      "Sau rebase, mã commit hash thay đổi nên `git push` thường sẽ bị remote từ chối (non-fast-forward)",
+      "`git push --force` ghi đè vô điều kiện nhánh remote, có nguy cơ âm thầm xóa mất commit mà đồng đội vừa push lên",
+      "`git push --force-with-lease` kiểm tra xem remote ref có còn khớp với remote-tracking ref ở local không; nếu remote có commit mới chưa fetch, lệnh sẽ từ chối an toàn"
+    ],
+    "keyPointsEn": [
+      "Rebasing changes commit hashes, causing a normal `git push` to be rejected as non-fast-forward",
+      "`git push --force` blindly overwrites the remote branch and can silently destroy new commits pushed by others",
+      "`git push --force-with-lease` verifies the remote branch still matches your local remote-tracking ref, rejecting the push if unseen commits exist"
+    ],
+    "sampleAnswerVi": "`git push --force` ghi đè mù quáng lên remote nên dễ làm mất commit đồng đội vừa đẩy lên. Ngược lại, `--force-with-lease` kiểm tra xem nhánh remote có đúng trạng thái lần cuối máy bạn fetch không; nếu có commit lạ nó sẽ chặn lại an toàn.",
+    "sampleAnswerEn": "`git push --force` blindly overwrites the remote branch and risks wiping out teammates' commits. `--force-with-lease` checks that the remote ref still matches your last fetched state, safely rejecting the push if unexpected commits arrived."
+  },
+  {
+    "slug": "v2-git-fresher-10",
+    "skillSlug": "git",
+    "role": "devops",
+    "level": "fresher",
+    "topic": "Secret Leak Incident",
+    "promptVi": "Nếu bạn vô tình commit và push API key hoặc file `.env` lên GitHub, chỉ xóa file đó ở commit kế tiếp có đủ an toàn không? Quy trình xử lý đúng là gì?",
+    "promptEn": "If you accidentally commit and push an API key or `.env` file to GitHub, is deleting it in a follow-up commit enough? What is the proper remediation process?",
+    "hintVi": "Tách rõ hai việc: lịch sử Git cũ vẫn còn lưu gì, và giả định key đã bị lộ ngay từ giây đầu push lên.",
+    "hintEn": "Think about what old Git commits still retain and what you must assume the moment a secret hits a remote.",
+    "keyPointsVi": [
+      "Xóa file ở commit mới KHÔNG đủ an toàn vì nội dung bí mật vẫn nằm nguyên trong lịch sử các commit trước đó và ai cũng xem lại được",
+      "Bước ưu tiên số 1: lập tức thu hồi (revoke) và tạo mới (rotate) toàn bộ API key/secret bị lộ vì phải coi như đã bị đánh cắp ngay khi push",
+      "Dùng `git filter-repo` (hoặc BFG Repo-Cleaner) để xóa vĩnh viễn file/secret khỏi toàn bộ lịch sử rồi force-push và báo nhóm sync lại",
+      "Thêm `.env` vào `.gitignore` và kích hoạt secret scanning / pre-commit hook để ngăn tái diễn"
+    ],
+    "keyPointsEn": [
+      "Deleting the file in a new commit is NOT safe because the secret remains permanently readable in earlier commits",
+      "Step 1 priority: immediately revoke and rotate every exposed key/credential, assuming compromise the moment it was pushed",
+      "Scrub the secret from Git history using `git filter-repo` (or BFG Repo-Cleaner), force-push, and coordinate with teammates to re-sync",
+      "Add `.env` to `.gitignore` and enable secret scanning or pre-commit hooks to prevent future leaks"
+    ],
+    "sampleAnswerVi": "Xóa ở commit sau không đủ vì secret vẫn còn trong lịch sử Git. Việc đầu tiên bắt buộc là revoke và rotate ngay key bị lộ. Sau đó mới xóa sạch khỏi lịch sử bằng `git filter-repo`, thêm `.env` vào `.gitignore` và bật secret scanning.",
+    "sampleAnswerEn": "Deleting it in a new commit is insufficient since the secret stays in Git history. First, immediately revoke and rotate the exposed key. Then scrub history with `git filter-repo`, add `.env` to `.gitignore`, and enable secret scanning."
+  },
+  {
+    "slug": "v2-docker-intern-01",
+    "skillSlug": "docker-cicd",
+    "role": "devops",
+    "level": "intern",
+    "topic": "Containers vs VMs",
+    "promptVi": "So sánh Docker Container với Virtual Machine (VM) về kiến trúc, mức tiêu tốn tài nguyên và tốc độ khởi động.",
+    "promptEn": "Compare Docker Containers and Virtual Machines (VMs) in terms of architecture, resource overhead, and startup speed.",
+    "hintVi": "Điểm mấu chốt nằm ở việc mỗi mô hình có chạy một hệ điều hành khách (Guest OS) riêng hay dùng chung nhân (kernel) với máy chủ.",
+    "hintEn": "Focus on whether each runs a full Guest OS via a hypervisor or shares the host OS kernel.",
+    "keyPointsVi": [
+      "VM ảo hóa tầng phần cứng qua hypervisor và mỗi VM phải chạy trọn bộ Guest OS riêng, tốn nhiều RAM/CPU và mất vài chục giây đến vài phút để boot",
+      "Container dùng chung kernel của Host OS, cách ly tiến trình bằng Linux namespaces và giới hạn tài nguyên bằng cgroups",
+      "Container chỉ đóng gói ứng dụng và thư viện user-space nên kích thước nhỏ (MB thay vì GB) và khởi động chỉ trong vài giây",
+      "VM cung cấp mức cách ly cấp kernel mạnh hơn và chạy được hệ điều hành khác hoàn toàn với host"
+    ],
+    "keyPointsEn": [
+      "VMs virtualize hardware via a hypervisor and each runs a full Guest OS, causing higher RAM/CPU overhead and slower boot times",
+      "Containers share the host OS kernel, isolating processes via Linux namespaces and enforcing resource limits via cgroups",
+      "Containers package only the app and user-space dependencies, resulting in smaller footprints and near-instant startup",
+      "VMs provide stronger kernel-level isolation and can run a completely different OS kernel from the host"
+    ],
+    "sampleAnswerVi": "VM ảo hóa phần cứng qua hypervisor và chạy Guest OS riêng nên nặng và khởi động chậm. Container dùng chung kernel của Host OS (cách ly qua namespaces và cgroups), chỉ gói app cùng dependencies nên rất nhẹ và bật lên trong vài giây.",
+    "sampleAnswerEn": "VMs virtualize hardware with a hypervisor and run separate Guest OSes, making them heavy and slow to boot. Containers share the host kernel (using namespaces and cgroups), packaging only the app and dependencies for fast, lightweight startup."
+  },
+  {
+    "slug": "v2-docker-intern-02",
+    "skillSlug": "docker-cicd",
+    "role": "devops",
+    "level": "intern",
+    "topic": "Images & Containers",
+    "promptVi": "Phân biệt Docker Image và Docker Container. Điều gì xảy ra với dữ liệu ghi bên trong container khi container đó bị xóa?",
+    "promptEn": "Distinguish between a Docker Image and a Docker Container. What happens to data written inside a container when that container is removed?",
+    "hintVi": "Liên tưởng đến mối quan hệ Class và Object trong lập trình, kèm khái niệm lớp read-only và lớp writable.",
+    "hintEn": "Think of the Class vs Instance analogy along with read-only image layers vs the writable container layer.",
+    "keyPointsVi": [
+      "Docker Image là khuôn mẫu chỉ đọc (read-only, immutable) gồm các lớp filesystem xây dựng từ Dockerfile",
+      "Docker Container là một thực thể đang chạy của Image, gắn thêm một lớp writable mỏng ở trên cùng để lưu thay đổi lúc runtime",
+      "Có thể tạo nhiều container độc lập chạy đồng thời từ cùng một Image",
+      "Khi container bị xóa (`docker rm`), lớp writable mất theo — muốn giữ dữ liệu lâu dài phải dùng Docker Volume hoặc Bind Mount"
+    ],
+    "keyPointsEn": [
+      "A Docker Image is an immutable, read-only template composed of layered filesystems built from a Dockerfile",
+      "A Docker Container is a runnable instance of an image with a thin writable layer added on top at runtime",
+      "Multiple isolated containers can run concurrently from the same underlying image",
+      "Removing a container deletes its writable layer, so persistent data must be stored in a Docker Volume or Bind Mount"
+    ],
+    "sampleAnswerVi": "Docker Image là bản mẫu bất biến (read-only) gồm nhiều layer, còn Container là tiến trình chạy từ Image kèm một lớp writable phía trên. Khi xóa container, dữ liệu ghi ở lớp writable sẽ mất trừ khi được lưu qua Volume hoặc Bind Mount.",
+    "sampleAnswerEn": "A Docker Image is a read-only layered template, while a Container is a running instance with a thin writable layer on top. Deleting a container destroys its writable layer unless data is persisted via a Volume or Bind Mount."
+  },
+  {
+    "slug": "v2-docker-intern-03",
+    "skillSlug": "docker-cicd",
+    "role": "devops",
+    "level": "intern",
+    "topic": "Dockerfile COPY vs ADD",
+    "promptVi": "Trong Dockerfile, hai chỉ thị `COPY` và `ADD` khác nhau ở điểm nào? Tại sao tài liệu chính thức của Docker khuyên nên ưu tiên dùng `COPY`?",
+    "promptEn": "In a Dockerfile, how do `COPY` and `ADD` differ, and why do Docker's official best practices recommend preferring `COPY`?",
+    "hintVi": "Chú ý hai tính năng ẩn đi kèm của `ADD` ngoài việc sao chép file thông thường.",
+    "hintEn": "Think about the two extra implicit behaviors `ADD` has beyond simple local file copying.",
+    "keyPointsVi": [
+      "`COPY` chỉ làm đúng một việc rõ ràng: sao chép file/thư mục từ build context trên máy vào image",
+      "`ADD` có thêm hai hành vi ngầm: tự động giải nén file nén tar cục bộ (`.tar.gz`, `.tar.xz`) và có thể tải file từ URL từ xa",
+      "Docker khuyến nghị ưu tiên `COPY` vì tính minh bạch, dễ đoán và tránh rủi ro tự giải nén ngoài ý muốn",
+      "Khi cần tải file từ Internet, nên dùng `RUN curl` hoặc `wget` kèm xóa file tạm trong cùng một layer thay vì `ADD <url>`"
+    ],
+    "keyPointsEn": [
+      "`COPY` transparently copies local files or directories from the build context into the image",
+      "`ADD` adds two implicit features: auto-extracting local tar archives and fetching remote URLs",
+      "Docker recommends `COPY` for clarity and predictability, avoiding unexpected archive extraction",
+      "For remote downloads, prefer `RUN curl` or `wget` with cleanup in the same layer rather than `ADD <url>`"
+    ],
+    "sampleAnswerVi": "Cả hai đều chép file vào image, nhưng `ADD` có thêm hành vi ngầm là tự giải nén file tar local và tải URL từ xa. Docker khuyên luôn ưu tiên `COPY` để rõ ràng, dễ kiểm soát, và chỉ dùng `ADD` khi thực sự muốn tự giải nén tar nội bộ.",
+    "sampleAnswerEn": "Both copy files into an image, but `ADD` implicitly extracts local tar archives and can fetch remote URLs. Docker recommends `COPY` for transparency and predictability, reserving `ADD` strictly for intentional local tar auto-extraction."
+  },
+  {
+    "slug": "v2-docker-intern-04",
+    "skillSlug": "docker-cicd",
+    "role": "devops",
+    "level": "intern",
+    "topic": "CMD vs ENTRYPOINT",
+    "promptVi": "Phân biệt `CMD` và `ENTRYPOINT` trong Dockerfile. Khi khai báo cả hai trong cùng một Dockerfile thì chúng phối hợp với nhau như thế nào?",
+    "promptEn": "Explain the difference between `CMD` and `ENTRYPOINT` in a Dockerfile. How do they work together when both are defined?",
+    "hintVi": "Thử nghĩ chuyện gì xảy ra khi bạn truyền thêm tham số vào cuối lệnh `docker run <image> <args>`.",
+    "hintEn": "Consider what happens when you append extra arguments to `docker run <image> <args>`.",
+    "keyPointsVi": [
+      "`ENTRYPOINT` định nghĩa lệnh thực thi chính cố định của container (chỉ bị ghi đè khi truyền rõ cờ `--entrypoint`)",
+      "`CMD` cung cấp lệnh mặc định hoặc danh sách tham số mặc định, dễ dàng bị ghi đè bởi tham số truyền sau tên image trong `docker run`",
+      "Khi dùng chung (dạng exec form JSON array), `CMD` đóng vai trò các đối số mặc định nối vào sau `ENTRYPOINT`",
+      "Nên viết ở dạng exec form `[\"app\", \"--port\", \"8080\"]` để không sinh thêm tiến trình shell trung gian"
+    ],
+    "keyPointsEn": [
+      "`ENTRYPOINT` defines the container's fixed main executable (overridden only via `--entrypoint`)",
+      "`CMD` sets a default command or default arguments that are easily overridden by arguments passed to `docker run`",
+      "When combined in exec form, `CMD` provides default arguments appended to `ENTRYPOINT`",
+      "Prefer exec form (`[\"app\", \"--port\", \"8080\"]`) to avoid spawning an unnecessary shell wrapper process"
+    ],
+    "sampleAnswerVi": "`ENTRYPOINT` cố định chương trình chính chạy trong container, còn `CMD` cung cấp lệnh hoặc tham số mặc định có thể ghi đè khi `docker run`. Khi dùng chung ở dạng exec form, `CMD` trở thành đối số mặc định truyền vào `ENTRYPOINT`.",
+    "sampleAnswerEn": "`ENTRYPOINT` sets the container's fixed main executable, whereas `CMD` supplies a default command or arguments easily overridden at `docker run`. When both use exec form, `CMD` supplies default parameters passed to `ENTRYPOINT`."
+  },
+  {
+    "slug": "v2-docker-intern-05",
+    "skillSlug": "docker-cicd",
+    "role": "devops",
+    "level": "intern",
+    "topic": "Build Context & .dockerignore",
+    "promptVi": "File `.dockerignore` có vai trò gì khi build Docker image? Bỏ quên `.dockerignore` có thể gây ra những vấn đề nào?",
+    "promptEn": "What role does `.dockerignore` play during a Docker image build, and what problems can occur if it is missing?",
+    "hintVi": "Nghĩ đến bước đầu tiên Docker CLI gửi toàn bộ thư mục dự án (build context) sang Docker daemon, gồm cả `node_modules` và `.env`.",
+    "hintEn": "Think about the build context sent to the Docker daemon and files like `node_modules`, `.git`, or `.env`.",
+    "keyPointsVi": [
+      "`.dockerignore` loại bỏ các file/thư mục không cần thiết khỏi build context trước khi gửi cho Docker daemon",
+      "Giúp tăng tốc độ build đáng kể (tránh nén và gửi hàng trăm MB `node_modules`, `.git`, file log)",
+      "Giảm kích thước image cuối cùng và hạn chế làm vô hiệu hóa build cache khi các file không liên quan thay đổi",
+      "Ngăn nguy cơ `COPY . .` vô tình đóng gói file nhạy cảm như `.env` hay khóa bí mật vào layer của image"
+    ],
+    "keyPointsEn": [
+      "`.dockerignore` excludes unnecessary files and folders from the build context sent to the Docker daemon",
+      "Speeds up builds by avoiding transferring heavy folders like `node_modules`, `.git`, or local build artifacts",
+      "Keeps final images smaller and prevents irrelevant file changes from invalidating Docker build cache",
+      "Prevents `COPY . .` from accidentally leaking sensitive local files like `.env` into image layers"
+    ],
+    "sampleAnswerVi": "`.dockerignore` loại bỏ các thư mục nặng hoặc nhạy cảm (`node_modules`, `.git`, `.env`) khỏi build context gửi lên Docker daemon. Nếu thiếu nó, quá trình build sẽ chậm, dễ mất cache, phình kích thước image và có nguy cơ lộ secret qua `COPY . .`.",
+    "sampleAnswerEn": "`.dockerignore` excludes heavy or sensitive files (`node_modules`, `.git`, `.env`) from the Docker build context. Without it, builds become slow, cache invalidates unnecessarily, images bloat, and `COPY . .` risks baking secrets into layers."
+  },
+  {
+    "slug": "v2-docker-intern-06",
+    "skillSlug": "docker-cicd",
+    "role": "devops",
+    "level": "intern",
+    "topic": "Docker Persistence",
+    "promptVi": "So sánh Docker Volume và Bind Mount. Khi nào nên dùng Bind Mount và khi nào nên dùng Volume?",
+    "promptEn": "Compare Docker Volumes and Bind Mounts. When should you choose a Bind Mount versus a Volume?",
+    "hintVi": "So sánh ai là bên quản lý đường dẫn lưu trữ (Docker hay người dùng trên Host OS) và môi trường dev vs production.",
+    "hintEn": "Compare who manages the storage path (Docker vs host filesystem) and local dev vs production use cases.",
+    "keyPointsVi": [
+      "Volume do Docker trực tiếp tạo và quản lý trong vùng lưu trữ riêng của Docker, độc lập với cấu trúc thư mục máy host",
+      "Bind Mount ánh xạ một đường dẫn thư mục/file cụ thể trên máy host thẳng vào trong container",
+      "Bind Mount phù hợp môi trường dev cục bộ (ví dụ mount mã nguồn để hot-reload ngay khi sửa trên IDE)",
+      "Volume được khuyến nghị cho dữ liệu bền vững ở production (như database Postgres/MySQL) vì dễ backup, di chuyển và an toàn quyền truy cập hơn"
+    ],
+    "keyPointsEn": [
+      "Volumes are created and managed by Docker inside its dedicated storage area, decoupled from host directory layouts",
+      "Bind Mounts map an explicit file or directory path on the host directly into the container",
+      "Bind Mounts shine in local development, such as mounting source code for live hot-reloading",
+      "Volumes are recommended for production persistence (e.g., databases) due to portability, easier backups, and cleaner permissions"
+    ],
+    "sampleAnswerVi": "Docker Volume do Docker quản lý, tách biệt với đường dẫn máy host nên bền vững, dễ sao lưu và phù hợp lưu dữ liệu database ở production. Bind Mount gắn thẳng thư mục máy host vào container, rất tiện cho hot-reload mã nguồn khi dev local.",
+    "sampleAnswerEn": "Docker Volumes are managed by Docker and decoupled from host paths, making them ideal for production database persistence and backups. Bind Mounts map an exact host path into the container, making them great for local dev hot-reloading."
+  },
+  {
+    "slug": "v2-docker-intern-07",
+    "skillSlug": "docker-cicd",
+    "role": "devops",
+    "level": "intern",
+    "topic": "Docker Compose",
+    "promptVi": "Docker Compose giải quyết vấn đề gì trong phát triển ứng dụng nhiều dịch vụ? Hai service khai báo trong cùng `compose.yaml` giao tiếp với nhau bằng cách nào?",
+    "promptEn": "What problem does Docker Compose solve for multi-service apps, and how do two services in the same `compose.yaml` communicate with each other?",
+    "hintVi": "Nghĩ đến việc khởi chạy cùng lúc backend, database, Redis bằng một lệnh duy nhất và cách gọi hostname giữa các service.",
+    "hintEn": "Think about starting an API, database, and cache with one command and how service hostnames resolve.",
+    "keyPointsVi": [
+      "Docker Compose cho phép định nghĩa và vận hành đồng bộ nhiều container (app, DB, cache) bằng file khai báo `compose.yaml` và lệnh `docker compose up`",
+      "Giúp quản lý tập trung biến môi trường, volume, port mapping và thứ tự phụ thuộc thay vì gõ nhiều lệnh `docker run` rời rạc",
+      "Compose tự động tạo một mạng bridge dùng chung cho toàn dự án kèm DNS nội bộ",
+      "Các service gọi nhau trực tiếp bằng tên service (ví dụ `postgres:5432`) thay vì phải tìm địa chỉ IP động của container"
+    ],
+    "keyPointsEn": [
+      "Docker Compose declaratively defines and runs multi-container stacks (app, DB, cache) in `compose.yaml` via `docker compose up`",
+      "It centralizes environment variables, volumes, port mappings, and dependencies instead of error-prone standalone `docker run` commands",
+      "Compose automatically creates a shared user-defined bridge network with embedded DNS",
+      "Services reach each other using their service names as hostnames (e.g., `postgres:5432`) rather than ephemeral container IPs"
+    ],
+    "sampleAnswerVi": "Docker Compose gom cấu hình nhiều container (API, DB, Redis), volume và biến môi trường vào `compose.yaml` để bật/tắt bằng một lệnh. Compose tự tạo mạng nội bộ có DNS riêng nên các service gọi nhau trực tiếp bằng tên service (như `db:5432`).",
+    "sampleAnswerEn": "Docker Compose defines multi-container stacks, volumes, and env vars in `compose.yaml` so the whole stack runs with one command. It creates a shared bridge network with built-in DNS, letting services communicate directly by service name (e.g., `db:5432`)."
+  },
+  {
+    "slug": "v2-docker-intern-08",
+    "skillSlug": "docker-cicd",
+    "role": "devops",
+    "level": "intern",
+    "topic": "Container Ports",
+    "promptVi": "Chỉ thị `EXPOSE 3000` trong Dockerfile khác gì với cờ `-p 8080:3000` khi chạy `docker run`? Nếu chỉ ghi `EXPOSE 3000` thì trình duyệt trên máy host có truy cập được không?",
+    "promptEn": "How does `EXPOSE 3000` in a Dockerfile differ from `-p 8080:3000` in `docker run`? If you only write `EXPOSE 3000`, can your host browser reach the app?",
+    "hintVi": "Phân biệt giữa metadata mô tả cổng ứng dụng lắng nghe với việc thực sự ánh xạ (publish) cổng ra máy host.",
+    "hintEn": "Distinguish between port documentation metadata and actually publishing a port to the host network.",
+    "keyPointsVi": [
+      "`EXPOSE 3000` chỉ là metadata/tài liệu báo rằng ứng dụng trong container lắng nghe ở cổng 3000, KHÔNG tự mở cổng ra máy host",
+      "Nếu chỉ có `EXPOSE 3000`, trình duyệt trên máy host không thể truy cập trực tiếp qua `localhost:3000`",
+      "Cờ `-p 8080:3000` (`--publish`) mới thực sự ánh xạ cổng 8080 của máy host tới cổng 3000 bên trong container",
+      "Các container khác trong cùng mạng Docker bridge vẫn có thể gọi tới cổng 3000 nội bộ mà không cần `-p`"
+    ],
+    "keyPointsEn": [
+      "`EXPOSE 3000` acts only as metadata documenting which port the container listens on; it does NOT publish the port to the host",
+      "With only `EXPOSE 3000`, a browser on the host cannot directly reach the container via `localhost:3000`",
+      "The `-p 8080:3000` (`--publish`) flag actually binds host port 8080 and forwards traffic to container port 3000",
+      "Sibling containers on the same Docker network can still communicate on port 3000 internally without `-p`"
+    ],
+    "sampleAnswerVi": "`EXPOSE 3000` chỉ là metadata khai báo cổng ứng dụng lắng nghe, không tự mở ra máy host nên trình duyệt sẽ không truy cập được. Phải dùng `-p 8080:3000` để ánh xạ cổng 8080 của host vào cổng 3000 của container.",
+    "sampleAnswerEn": "`EXPOSE 3000` is purely documentation metadata and does not expose the port to the host, so the host browser cannot connect. You must pass `-p 8080:3000` to publish and forward host port 8080 to container port 3000."
+  },
+  {
+    "slug": "v2-docker-intern-09",
+    "skillSlug": "docker-cicd",
+    "role": "devops",
+    "level": "intern",
+    "topic": "CI/CD Fundamentals",
+    "promptVi": "Phân biệt Continuous Integration (CI), Continuous Delivery và Continuous Deployment (CD) trong quy trình phát triển phần mềm.",
+    "promptEn": "Differentiate between Continuous Integration (CI), Continuous Delivery, and Continuous Deployment (CD) in software delivery.",
+    "hintVi": "Xác định ranh giới tự động hóa ở từng giai đoạn, đặc biệt là bước đưa bản phát hành lên production có cần người bấm duyệt hay không.",
+    "hintEn": "Identify where automation stops in each stage—especially whether releasing to production requires manual approval.",
+    "keyPointsVi": [
+      "Continuous Integration (CI): tự động chạy lint, build và test mỗi khi developer push code hoặc tạo PR để phát hiện lỗi tích hợp sớm",
+      "Continuous Delivery: mở rộng từ CI, tự động đóng gói và sẵn sàng phát hành lên production bất cứ lúc nào nhưng vẫn có bước phê duyệt thủ công",
+      "Continuous Deployment: tự động hóa hoàn toàn tới bước triển khai thẳng lên production ngay khi mọi bài test/check đều vượt qua, không cần duyệt tay"
+    ],
+    "keyPointsEn": [
+      "Continuous Integration (CI) automatically lints, builds, and tests code on every push or PR to catch integration defects early",
+      "Continuous Delivery extends CI by keeping tested artifacts always release-ready, while retaining a manual approval gate before production deploy",
+      "Continuous Deployment removes the manual gate so every change passing all automated checks deploys straight to production"
+    ],
+    "sampleAnswerVi": "CI tự động build và chạy test mỗi khi có push/PR để bắt lỗi sớm. Continuous Delivery đảm bảo artifact luôn sẵn sàng lên production nhưng cần bước bấm duyệt thủ công, còn Continuous Deployment tự động đẩy thẳng lên production sau khi pass mọi bài kiểm tra.",
+    "sampleAnswerEn": "CI automatically builds and tests code on every push or PR. Continuous Delivery keeps artifacts always ready to release with a manual production approval gate, whereas Continuous Deployment automatically deploys every passing change straight to production."
+  },
+  {
+    "slug": "v2-docker-intern-10",
+    "skillSlug": "docker-cicd",
+    "role": "devops",
+    "level": "intern",
+    "topic": "CI Pipeline Stages",
+    "promptVi": "Một CI pipeline cơ bản cho dự án web thường gồm những bước nào và vì sao nên chạy các bước nhanh như lint/typecheck trước bước build/test nặng?",
+    "promptEn": "What stages make up a basic CI pipeline for a web project, and why should fast checks like linting and type-checking run before heavier build or test steps?",
+    "hintVi": "Nghĩ đến nguyên tắc Fail-Fast: phát hiện lỗi nhỏ càng sớm thì tiết kiệm được thời gian chờ và tài nguyên runner ra sao.",
+    "hintEn": "Think about the fail-fast principle: developer feedback latency and CI runner compute cost.",
+    "keyPointsVi": [
+      "Pipeline cơ bản thường gồm: checkout mã nguồn, cài đặt dependencies, lint/typecheck, unit/integration tests và build artifact/Docker image",
+      "Áp dụng nguyên tắc Fail-Fast: đặt bước nhanh (lint, typecheck) lên đầu để dừng pipeline ngay trong vài giây nếu code sai cú pháp/kiểu",
+      "Tiết kiệm thời gian phản hồi cho lập trình viên và tránh lãng phí phút chạy CI runner cho các bước build/E2E tốn kém"
+    ],
+    "keyPointsEn": [
+      "A typical CI pipeline includes checkout, dependency install, lint/typecheck, unit/integration tests, and artifact or Docker image build",
+      "Following fail-fast ordering puts quick checks (lint, typecheck) first so syntax or type errors fail within seconds",
+      "This gives developers faster feedback and avoids wasting CI runner minutes on expensive builds or integration suites"
+    ],
+    "sampleAnswerVi": "CI pipeline cơ bản gồm: cài dependencies, lint/typecheck, chạy unit/integration test và build sản phẩm. Chạy lint/typecheck trước theo nguyên tắc fail-fast giúp báo lỗi ngay trong vài giây, tiết kiệm thời gian chờ và chi phí runner của bước build nặng.",
+    "sampleAnswerEn": "A basic CI pipeline runs dependency install, lint/typecheck, tests, and build. Running fast lint and type checks first applies fail-fast: developers get feedback in seconds without burning CI minutes on heavy builds or tests."
+  },
+  {
+    "slug": "v2-docker-fresher-01",
+    "skillSlug": "docker-cicd",
+    "role": "devops",
+    "level": "fresher",
+    "topic": "Layer Caching",
+    "promptVi": "Cơ chế Layer Caching của Docker hoạt động như thế nào? Vì sao trong Dockerfile của dự án Node.js ta nên `COPY package*.json` và chạy `npm ci` trước `COPY . .`?",
+    "promptEn": "How does Docker Layer Caching work? Why should a Node.js Dockerfile `COPY package*.json` and run `npm ci` before `COPY . .`?",
+    "hintVi": "Chú ý chuyện gì xảy ra với tất cả các layer nằm phía dưới khi một layer ở trên bị thay đổi.",
+    "hintEn": "Think about what happens to every downstream layer once an upstream layer's inputs change.",
+    "keyPointsVi": [
+      "Mỗi lệnh thay đổi filesystem (`COPY`, `RUN`, `ADD`) tạo ra một layer được cache; nếu một layer đổi, mọi layer phía sau đều bị mất cache và phải build lại",
+      "Mã nguồn thay đổi rất thường xuyên, còn `package.json` và `package-lock.json` ít thay đổi hơn nhiều",
+      "Chép file manifest và chạy `npm ci` trước `COPY . .` giúp Docker tái sử dụng layer `node_modules` đã cache mỗi khi chỉ sửa code ứng dụng",
+      "Dùng `npm ci` thay cho `npm install` còn đảm bảo cài đúng phiên bản từ lockfile và nhanh hơn trong CI"
+    ],
+    "keyPointsEn": [
+      "Each filesystem-modifying instruction creates a cached layer; if one layer changes, every subsequent layer is invalidated and rebuilt",
+      "Application source code changes frequently, whereas `package.json` and lockfiles change much less often",
+      "Copying manifests and running `npm ci` before `COPY . .` lets Docker reuse the cached `node_modules` layer across code-only edits",
+      "Using `npm ci` ensures reproducible installs strictly matching the lockfile"
+    ],
+    "sampleAnswerVi": "Trong Docker, một layer thay đổi sẽ làm mất cache toàn bộ layer bên dưới nó. Vì code đổi liên tục còn `package-lock.json` ít đổi, chép `package*.json` và chạy `npm ci` trước `COPY . .` giúp tái sử dụng cache `node_modules`, tăng tốc build rõ rệt.",
+    "sampleAnswerEn": "In Docker, changing a layer invalidates all layers below it. Since source code changes far more often than lockfiles, copying `package*.json` and running `npm ci` before `COPY . .` reuses the cached dependency layer and dramatically speeds up builds."
+  },
+  {
+    "slug": "v2-docker-fresher-02",
+    "skillSlug": "docker-cicd",
+    "role": "devops",
+    "level": "fresher",
+    "topic": "Multi-stage Builds",
+    "promptVi": "Multi-stage Build trong Dockerfile là gì và nó mang lại những lợi ích cụ thể nào về dung lượng image lẫn bảo mật?",
+    "promptEn": "What is a Multi-stage Build in a Dockerfile, and what concrete benefits does it bring for image size and security?",
+    "hintVi": "Tách biệt môi trường cần compiler/devDependencies để biên dịch với môi trường tối giản chỉ cần để chạy sản phẩm cuối.",
+    "hintEn": "Separate the build environment (compilers, devDependencies) from the minimal runtime environment.",
+    "keyPointsVi": [
+      "Multi-stage build dùng nhiều lệnh `FROM` trong một Dockerfile: stage builder cài đủ compiler/devDependencies để biên dịch, stage cuối chỉ dùng base image tối giản",
+      "Dùng `COPY --from=builder` để chép đúng artifact đã build (binary, thư mục `dist/`) sang runtime stage",
+      "Giảm mạnh kích thước image cuối cùng (từ hàng trăm MB/GB xuống vài chục MB), giúp pull/deploy nhanh hơn",
+      "Thu hẹp bề mặt tấn công (attack surface) vì không mang theo compiler, shell thừa, devDependencies hay mã nguồn gốc lên production"
+    ],
+    "keyPointsEn": [
+      "Multi-stage builds use multiple `FROM` stages: a builder stage installs compilers and devDependencies, while the final stage uses a minimal runtime image",
+      "`COPY --from=builder` transfers only compiled artifacts (binaries, `dist/`) into the final stage",
+      "Dramatically shrinks image size, speeding up registry pushes, pulls, and container startup",
+      "Reduces the attack surface by excluding build tools, devDependencies, and unnecessary source files from production"
+    ],
+    "sampleAnswerVi": "Multi-stage build tách Dockerfile thành stage `builder` chứa compiler/devDependencies và stage runtime tối giản (như Alpine/Distroless) chỉ nhận sản phẩm qua `COPY --from=builder`. Nhờ đó image nhỏ hơn rất nhiều, deploy nhanh và giảm bề mặt tấn công.",
+    "sampleAnswerEn": "Multi-stage builds separate a heavy builder stage from a minimal runtime stage that copies only compiled artifacts via `COPY --from=builder`. This drastically cuts image size, accelerates deployments, and minimizes the production attack surface."
+  },
+  {
+    "slug": "v2-docker-fresher-03",
+    "skillSlug": "docker-cicd",
+    "role": "devops",
+    "level": "fresher",
+    "topic": "Container Security",
+    "promptVi": "Tại sao không nên để tiến trình trong Docker container chạy bằng quyền `root` mặc định, và còn những thực hành bảo mật cơ bản nào khác cho Docker image?",
+    "promptEn": "Why should container processes not run as the default `root` user, and what other essential security practices apply to Docker images?",
+    "hintVi": "Nghĩ đến nguyên tắc đặc quyền tối thiểu (least privilege) nếu xảy ra lỗi container escape hoặc mount nhầm file host, kèm quản lý tag/CVE.",
+    "hintEn": "Think about least privilege during container escapes or host mounts, plus image tagging and vulnerability scanning.",
+    "keyPointsVi": [
+      "Chạy container bằng `root` (UID 0) làm tăng mức độ thiệt hại nếu kẻ tấn công khai thác được lỗ hổng thoát container (container escape) hoặc volume mount",
+      "Tạo người dùng ít đặc quyền và chuyển sang bằng chỉ thị `USER` trong Dockerfile theo nguyên tắc least privilege",
+      "Ghim rõ phiên bản/digest của base image (tránh `:latest`) và dùng base image tối giản (Alpine/Distroless) để giảm số lượng gói dễ dính lỗ hổng",
+      "Quét lỗ hổng CVE cho image tự động trong CI (ví dụ Trivy, Docker Scout) trước khi đẩy lên production"
+    ],
+    "keyPointsEn": [
+      "Running as `root` (UID 0) expands the blast radius if an attacker exploits a container escape or mounted host path",
+      "Create and switch to a non-root `USER` in the Dockerfile to enforce least privilege",
+      "Pin specific image versions or digests (avoid `:latest`) and prefer minimal bases (Alpine/Distroless) to cut vulnerable packages",
+      "Automate CVE scanning in CI (e.g., Trivy, Docker Scout) before promoting images to production"
+    ],
+    "sampleAnswerVi": "Chạy container dưới quyền `root` làm tăng rủi ro chiếm quyền host nếu có lỗ hổng container escape hoặc mount nhầm. Cần tạo non-root `USER` trong Dockerfile, dùng base image tối giản, ghim version/digest thay vì `:latest`, và quét CVE tự động trong CI.",
+    "sampleAnswerEn": "Running as `root` enlarges blast radius if a container escape or misconfigured mount occurs. Switch to a non-root `USER` in the Dockerfile, use minimal pinned base images instead of `:latest`, and run automated CVE scans in CI."
+  },
+  {
+    "slug": "v2-docker-fresher-04",
+    "skillSlug": "docker-cicd",
+    "role": "devops",
+    "level": "fresher",
+    "topic": "Docker Networking",
+    "promptVi": "Phân biệt 3 network driver cơ bản trong Docker: `bridge` (user-defined vs default), `host` và `none`. Trong thực tế nên dùng loại nào?",
+    "promptEn": "Compare Docker's three basic network drivers: `bridge` (user-defined vs default), `host`, and `none`. Which should you typically use in practice?",
+    "hintVi": "Chú ý sự khác biệt về DNS phân giải tên container ở user-defined bridge và mức cô lập mạng của `host` vs `none`.",
+    "hintEn": "Compare embedded DNS resolution on user-defined bridges and the network isolation levels of `host` vs `none`.",
+    "keyPointsVi": [
+      "User-defined `bridge` (khuyến nghị mặc định) cô lập mạng giữa các nhóm ứng dụng và hỗ trợ DNS tự động phân giải theo tên container/service",
+      "Default `bridge` cũ không có DNS tự động theo tên container nên dễ gây rắc rối và ít cô lập hơn",
+      "`host` dùng trực tiếp network stack của máy chủ (không NAT/port mapping), giảm độ trễ mạng nhưng mất cô lập cổng và dễ trùng port",
+      "`none` tắt hoàn toàn giao diện mạng (chỉ giữ loopback), dùng cho tác vụ xử lý offline cần cách ly tuyệt đối"
+    ],
+    "keyPointsEn": [
+      "User-defined `bridge` (recommended default) isolates container groups and provides built-in DNS resolution by container or service name",
+      "The legacy default `bridge` lacks automatic container-name DNS and offers weaker isolation",
+      "`host` shares the host's network stack directly without NAT, reducing overhead at the cost of port isolation and port conflicts",
+      "`none` disables all external networking (loopback only), suited for offline batch jobs needing strict isolation"
+    ],
+    "sampleAnswerVi": "Thực tế nên dùng user-defined `bridge` vì có cô lập mạng tốt và tự phân giải DNS theo tên service (điều default `bridge` không có). `host` dùng chung mạng máy chủ nên mất cô lập port, còn `none` cắt toàn bộ mạng cho tác vụ offline.",
+    "sampleAnswerEn": "User-defined `bridge` is the practical default because it isolates stacks and offers built-in DNS by service name (missing in legacy default bridge). `host` shares the host network stack without port isolation, while `none` disables networking completely."
+  },
+  {
+    "slug": "v2-docker-fresher-05",
+    "skillSlug": "docker-cicd",
+    "role": "devops",
+    "level": "fresher",
+    "topic": "Health Checks",
+    "promptVi": "Tại sao trạng thái container là `Up` (running) vẫn chưa đảm bảo dịch vụ bên trong sẵn sàng? `HEALTHCHECK` kết hợp `depends_on` trong Docker Compose giải quyết việc này ra sao?",
+    "promptEn": "Why does a container status of `Up` (running) not guarantee the service inside is ready? How do `HEALTHCHECK` and `depends_on` in Docker Compose solve this?",
+    "hintVi": "Tưởng tượng app backend bật lên ngay khi container Postgres vừa khởi động nhưng Postgres vẫn mất thêm 3 giây để mở cổng nhận query.",
+    "hintEn": "Picture an API starting immediately when a Postgres container launches, before Postgres finishes initializing.",
+    "keyPointsVi": [
+      "Container ở trạng thái `Up` chỉ chứng tỏ tiến trình chính vừa được khởi chạy, chưa chắc ứng dụng/DB đã khởi tạo xong hoặc còn phản hồi bình thường",
+      "`HEALTHCHECK` (trong Dockerfile hoặc `compose.yaml`) định kỳ chạy lệnh kiểm tra thực tế như `curl -f http://localhost/health` hoặc `pg_isready`",
+      "Trạng thái container chuyển từ `starting` sang `healthy` hoặc `unhealthy` dựa trên số lần probe đạt/lỗi liên tiếp",
+      "Trong Compose, `depends_on: { db: { condition: service_healthy } }` đảm bảo backend chỉ chạy sau khi DB thực sự sẵn sàng nhận kết nối"
+    ],
+    "keyPointsEn": [
+      "A running (`Up`) container only means its main process started—not that the DB or app finished initializing or is serving requests",
+      "`HEALTHCHECK` periodically executes a real readiness probe such as `curl -f http://localhost/health` or `pg_isready`",
+      "Docker transitions container health between `starting`, `healthy`, and `unhealthy` based on consecutive probe outcomes",
+      "Using `depends_on` with `condition: service_healthy` in Compose makes dependent services wait until the DB is genuinely ready"
+    ],
+    "sampleAnswerVi": "Container `Up` chỉ nghĩa là tiến trình vừa chạy, chưa chắc DB đã mở kết nối hay app không bị treo. Khai báo `HEALTHCHECK` (như `pg_isready` hay `/health`) kèm `depends_on: condition: service_healthy` giúp backend chỉ khởi động khi DB thật sự sẵn sàng.",
+    "sampleAnswerEn": "A container being `Up` only means its process started, not that a DB accepts connections or the app is responsive. Defining `HEALTHCHECK` (e.g., `pg_isready`, `/health`) with Compose's `condition: service_healthy` ensures dependents wait for true readiness."
+  },
+  {
+    "slug": "v2-docker-fresher-06",
+    "skillSlug": "docker-cicd",
+    "role": "devops",
+    "level": "fresher",
+    "topic": "CI/CD Secrets Management",
+    "promptVi": "Cách quản lý bí mật (API key, DB password, deploy token) an toàn trong GitHub Actions và trong quá trình build Docker image là gì?",
+    "promptEn": "How should you manage secrets (API keys, DB passwords, deploy tokens) securely in GitHub Actions and during Docker image builds?",
+    "hintVi": "Tránh nhúng secret vào `ENV`/`ARG` của Dockerfile hay log CI; nghĩ đến encrypted Secrets, OIDC và BuildKit secret mounts.",
+    "hintEn": "Avoid baking secrets into Dockerfile `ENV`/`ARG` or printing them in logs; consider CI Secrets, OIDC, and BuildKit mounts.",
+    "keyPointsVi": [
+      "Lưu bí mật trong Encrypted Secrets (repository/environment secrets) của CI/CD và ưu tiên xác thực OIDC token ngắn hạn thay cho khóa tĩnh lâu dài",
+      "Không in secret ra stdout/log, hạn chế quyền truy cập secret trên PR từ fork ngoài và tách riêng secret giữa staging với production",
+      "Không dùng `ARG` hay `ENV` để truyền secret khi `docker build` vì giá trị vẫn lộ trong lịch sử layer (`docker history`) và metadata image",
+      "Nếu cần secret lúc build (ví dụ cài private npm package), dùng BuildKit `RUN --mount=type=secret,...` để secret không bao giờ bị lưu vào image layer"
+    ],
+    "keyPointsEn": [
+      "Store credentials in CI/CD Encrypted Secrets (scoped by environment) and prefer short-lived OIDC tokens over long-lived static keys",
+      "Never echo secrets to logs, restrict secret exposure on untrusted fork PRs, and isolate staging vs production credentials",
+      "Never pass build secrets via Dockerfile `ARG` or `ENV`, as they leak into `docker history` and image metadata",
+      "For build-time credentials (like private registries), use BuildKit `RUN --mount=type=secret,...` so nothing is persisted in image layers"
+    ],
+    "sampleAnswerVi": "Trong CI/CD, lưu bí mật ở Encrypted Secrets tách theo môi trường và ưu tiên OIDC ngắn hạn. Khi build Docker, không truyền secret qua `ARG`/`ENV` (lộ trong layer history); hãy dùng BuildKit `--mount=type=secret` và inject secret lúc runtime.",
+    "sampleAnswerEn": "Store credentials in environment-scoped CI Encrypted Secrets and prefer short-lived OIDC tokens. Never pass Docker build secrets via `ARG`/`ENV` (they leak in layer history); use BuildKit `--mount=type=secret` and inject runtime secrets via env/mounts."
+  },
+  {
+    "slug": "v2-docker-fresher-07",
+    "skillSlug": "docker-cicd",
+    "role": "devops",
+    "level": "fresher",
+    "topic": "Environment Parity",
+    "promptVi": "Nguyên tắc 'Build once, deploy anywhere' và Environment Parity trong Docker/CI-CD có ý nghĩa gì? Làm sao xử lý cấu hình khác nhau giữa Staging và Production?",
+    "promptEn": "What do 'Build once, deploy anywhere' and Environment Parity mean in Docker and CI/CD? How should environment-specific configuration differ between Staging and Production?",
+    "hintVi": "Tách biệt bản build bất biến (immutable artifact) với cấu hình thay đổi theo môi trường được nạp vào lúc khởi chạy (runtime).",
+    "hintEn": "Separate the immutable built artifact from environment-specific settings injected at runtime.",
+    "keyPointsVi": [
+      "Environment Parity giữ môi trường dev, staging và production giống nhau tối đa về OS, runtime và dependencies để loại bỏ lỗi 'chạy được trên máy em'",
+      "'Build once, deploy anywhere' nghĩa là chỉ build một Docker image bất biến (gắn tag commit SHA) rồi đẩy đúng image đã qua test ở staging lên production",
+      "Tuyệt đối không build lại image riêng cho từng môi trường vì dễ lệch dependency hoặc biến dịch khác nhau",
+      "Các cấu hình khác nhau theo môi trường (DB URL, API endpoint, log level) được truyền vào lúc runtime qua biến môi trường hoặc file config/secret mount"
+    ],
+    "keyPointsEn": [
+      "Environment Parity keeps dev, staging, and production aligned on OS, runtime, and dependencies to eliminate 'works on my machine' bugs",
+      "'Build once, deploy anywhere' means building a single immutable image (tagged by commit SHA) and promoting that exact tested artifact from staging to production",
+      "Avoid rebuilding separate images per environment, which risks dependency drift between staging and production",
+      "Inject environment-specific config (DB URLs, endpoints, log levels) at runtime via environment variables or mounted config/secret files"
+    ],
+    "sampleAnswerVi": "'Build once, deploy anywhere' nghĩa là build một Docker image bất biến theo commit SHA, test trên staging rồi promote đúng image đó lên production để giữ đồng nhất môi trường. Cấu hình riêng từng môi trường được nạp lúc runtime qua biến môi trường.",
+    "sampleAnswerEn": "'Build once, deploy anywhere' means building one immutable image per commit SHA, testing it in staging, and promoting that exact artifact to production for environment parity. Environment-specific settings are injected at runtime via env vars or secret mounts."
+  },
+  {
+    "slug": "v2-docker-fresher-08",
+    "skillSlug": "docker-cicd",
+    "role": "devops",
+    "level": "fresher",
+    "topic": "Deployment & Rollback",
+    "promptVi": "So sánh chiến lược triển khai Rolling Update và Blue-Green Deployment. Tại sao thay đổi schema database (migration) thường là điểm rủi ro nhất khi cần rollback?",
+    "promptEn": "Compare Rolling Update and Blue-Green Deployment strategies. Why are database schema migrations often the trickiest part of rolling back?",
+    "hintVi": "Xét chi phí hạ tầng, tốc độ chuyển lưu lượng/rollback, và chuyện gì xảy ra khi phiên bản code cũ phải đọc bảng DB đã bị xóa cột.",
+    "hintEn": "Consider infrastructure cost, rollback speed, and what happens if older code queries a table where a column was dropped.",
+    "keyPointsVi": [
+      "Rolling Update thay thế dần từng nhóm instance cũ bằng bản mới sau khi health check đạt; tiết kiệm tài nguyên nhưng có thời điểm 2 phiên bản cùng chạy song song",
+      "Blue-Green vận hành hai môi trường giống hệt nhau rồi chuyển toàn bộ traffic từ Blue sang Green khi kiểm tra xong; rollback gần như tức thì nhưng tốn gấp đôi tài nguyên lúc deploy",
+      "Code ứng dụng có thể rollback về image cũ trong vài giây, nhưng dữ liệu và schema DB mang trạng thái bền vững không dễ đảo ngược mà không mất dữ liệu",
+      "Cần áp dụng migration tương thích ngược (mô hình expand-and-contract): thêm cột/bảng mới trước, chỉ xóa cột cũ ở đợt phát hành sau khi chắc chắn không rollback"
+    ],
+    "keyPointsEn": [
+      "Rolling Update replaces old instances incrementally as new ones pass health checks; resource-efficient, though two versions coexist briefly",
+      "Blue-Green runs two identical environments and flips router traffic from Blue to Green once verified; enables near-instant rollback at higher temporary resource cost",
+      "App containers revert easily, whereas database state and destructive migrations (like dropping columns) can break the older app version on rollback",
+      "Use backward-compatible migrations (expand-and-contract): add new columns first, and remove deprecated ones only in a later release"
+    ],
+    "sampleAnswerVi": "Rolling Update thay dần từng instance để tiết kiệm tài nguyên, còn Blue-Green chạy song song 2 môi trường rồi đổi traffic giúp rollback gần như tức thì. DB có trạng thái bền vững nên migration phải tương thích ngược (expand-and-contract).",
+    "sampleAnswerEn": "Rolling Update swaps instances gradually to save resources, while Blue-Green runs parallel environments and switches traffic for near-instant rollback. Because DB state persists, migrations must be backward-compatible (expand-and-contract)."
+  },
+  {
+    "slug": "v2-docker-fresher-09",
+    "skillSlug": "docker-cicd",
+    "role": "devops",
+    "level": "fresher",
+    "topic": "CI Performance Optimization",
+    "promptVi": "Nếu một CI pipeline trên GitHub Actions đang chạy mất 20 phút cho mỗi PR, bạn sẽ áp dụng những kỹ thuật nào để tối ưu tốc độ mà vẫn đảm bảo chất lượng kiểm thử?",
+    "promptEn": "If a GitHub Actions CI pipeline takes 20 minutes per PR, what techniques would you apply to speed it up without sacrificing test quality?",
+    "hintVi": "Nghĩ đến việc tận dụng cache, chạy song song các job độc lập, lọc đường dẫn thay đổi và hủy các lần chạy cũ bị ghi đè.",
+    "hintEn": "Think about dependency/Docker caching, parallelizing independent jobs, path filtering, and cancelling stale runs.",
+    "keyPointsVi": [
+      "Cache dependencies (như npm/pip/Maven qua `actions/cache` theo hash lockfile) và bật cache layer Docker BuildKit để không tải/build lại từ đầu",
+      "Tách các job độc lập (lint, typecheck, unit test, build) chạy song song, và chia nhỏ bộ test nặng (sharding) trên nhiều runner nếu cần",
+      "Bật `concurrency` với `cancel-in-progress: true` trên nhánh PR để tự động hủy run cũ khi dev vừa push commit mới",
+      "Dùng path filters (hoặc ảnh hưởng theo package trong monorepo) để chỉ chạy pipeline của module thực sự thay đổi"
+    ],
+    "keyPointsEn": [
+      "Cache dependencies (keyed by lockfile hash) and Docker BuildKit layers so installs and unchanged builds are not repeated",
+      "Run independent jobs (lint, typecheck, unit tests, build) in parallel and shard heavy test suites across runners",
+      "Configure `concurrency` with `cancel-in-progress: true` on PRs to cancel superseded runs automatically",
+      "Use path filters or monorepo affected-package detection so unchanged services skip redundant builds"
+    ],
+    "sampleAnswerVi": "Ta có thể bật cache dependencies theo lockfile và Docker layer cache, tách lint/test/build chạy song song (kèm sharding nếu test nặng), bật `concurrency: cancel-in-progress` hủy job cũ khi push mới, và dùng path filter để bỏ qua phần không đổi.",
+    "sampleAnswerEn": "Enable lockfile-keyed dependency caching and Docker layer caching, parallelize independent lint/test/build jobs (with test sharding if needed), set `concurrency` with `cancel-in-progress` for PRs, and use path filters to skip untouched modules."
+  },
+  {
+    "slug": "v2-docker-fresher-10",
+    "skillSlug": "docker-cicd",
+    "role": "devops",
+    "level": "fresher",
+    "topic": "Graceful Shutdown",
+    "promptVi": "Khi chạy `docker stop`, điều gì xảy ra với tiến trình bên trong container? Tại sao viết `CMD node server.js` (shell form) có thể khiến container không thực hiện graceful shutdown đúng cách?",
+    "promptEn": "When you run `docker stop`, what happens to the process inside the container? Why can shell-form `CMD node server.js` prevent proper graceful shutdown?",
+    "hintVi": "Chú ý tín hiệu `SIGTERM` được gửi cho tiến trình PID 1 là ai (Node.js hay `/bin/sh`) và thời gian chờ trước khi `SIGKILL` xảy ra.",
+    "hintEn": "Consider which process receives `SIGTERM` as PID 1 (Node.js vs `/bin/sh`) and what happens after the grace timeout.",
+    "keyPointsVi": [
+      "`docker stop` gửi tín hiệu `SIGTERM` tới PID 1 trong container, đợi một khoảng grace period (mặc định 10 giây) rồi mới gửi `SIGKILL` ép tắt",
+      "Viết shell form (`CMD node server.js`) làm `/bin/sh -c` trở thành PID 1; nhiều shell không chuyển tiếp `SIGTERM` xuống tiến trình con `node`",
+      "Hệ quả là container bị treo đủ 10 giây rồi bị `SIGKILL` đột ngột, làm rớt request đang xử lý và không kịp đóng kết nối DB",
+      "Cách khắc phục: dùng exec form `CMD [\"node\", \"server.js\"]` (hoặc `--init`/tini) và bắt sự kiện `SIGTERM` trong code để đóng server/DB êm đẹp"
+    ],
+    "keyPointsEn": [
+      "`docker stop` sends `SIGTERM` to PID 1, waits for a grace period (default 10s), and then forcibly terminates with `SIGKILL`",
+      "Shell form (`CMD node server.js`) runs `/bin/sh -c` as PID 1, which typically does not forward `SIGTERM` to the child `node` process",
+      "As a result, the container hangs until the 10-second timeout and gets hard-killed via `SIGKILL`, dropping in-flight requests",
+      "Fix by using exec form `CMD [\"node\", \"server.js\"]` (or `--init`/tini) and handling `SIGTERM` in app code to drain requests and close DB connections"
+    ],
+    "sampleAnswerVi": "`docker stop` gửi `SIGTERM` cho PID 1 rồi sau 10s gửi `SIGKILL`. Shell form `CMD node server.js` khiến `/bin/sh` làm PID 1 và không chuyển tiếp `SIGTERM` cho Node, dễ rớt request. Dùng exec form `CMD [\"node\", \"server.js\"]` và xử lý `SIGTERM`.",
+    "sampleAnswerEn": "`docker stop` sends `SIGTERM` to PID 1, then `SIGKILL` after 10s. Shell-form `CMD node server.js` makes `/bin/sh` PID 1, which often fails to forward `SIGTERM` to Node. Use exec form `CMD [\"node\", \"server.js\"]` and handle `SIGTERM` in app code."
+  },
+  {
+    "slug": "v2-oop-dsa-intern-01",
+    "skillSlug": "oop-dsa",
+    "role": "fullstack",
+    "level": "intern",
+    "topic": "OOP Four Pillars",
+    "promptVi": "Hãy giải thích ngắn gọn 4 tính chất cốt lõi của Lập trình hướng đối tượng (OOP): Đóng gói, Trừu tượng, Kế thừa và Đa hình kèm ví dụ thực tế.",
+    "promptEn": "Briefly explain the four core pillars of Object-Oriented Programming (OOP)—Encapsulation, Abstraction, Inheritance, and Polymorphism—with a practical example.",
+    "hintVi": "Thử gắn cả 4 tính chất vào một bài toán quen thuộc như hệ thống thanh toán hoặc tài khoản ngân hàng.",
+    "hintEn": "Try illustrating all four pillars through one familiar domain like a payment system or bank account.",
+    "keyPointsVi": [
+      "Encapsulation (Đóng gói): gom dữ liệu và phương thức vào lớp, ẩn trạng thái nội bộ (ví dụ `private balance`) và chỉ cho thao tác qua phương thức kiểm soát (`deposit`/`withdraw`)",
+      "Abstraction (Trừu tượng): ẩn chi tiết cài đặt phức tạp, chỉ phơi bày giao diện sử dụng thiết yếu (ví dụ interface `PaymentGateway.pay()`)",
+      "Inheritance (Kế thừa): lớp con tái sử dụng và mở rộng thuộc tính/hành vi từ lớp cha theo quan hệ `is-a`",
+      "Polymorphism (Đa hình): cùng một lời gọi phương thức (`pay()`) nhưng hành vi thực thi khác nhau tùy đối tượng cụ thể lúc runtime (`CardPayment`, `MomoPayment`)"
+    ],
+    "keyPointsEn": [
+      "Encapsulation bundles state and behavior while hiding internal fields (e.g., `private balance`) behind controlled methods (`deposit`/`withdraw`)",
+      "Abstraction hides complex implementation details and exposes only essential operations (e.g., `PaymentGateway.pay()`)",
+      "Inheritance allows a subclass to reuse and extend fields or behavior from a parent class (`is-a` relationship)",
+      "Polymorphism lets one interface invoke different concrete behaviors at runtime (e.g., `CardPayment` vs `MomoPayment` implementing `pay()`)"
+    ],
+    "sampleAnswerVi": "Đóng gói ẩn dữ liệu như `private balance` sau hàm kiểm soát. Trừu tượng ẩn chi tiết phức tạp sau interface `pay()`. Kế thừa giúp lớp con dùng lại logic cha, còn Đa hình cho phép cùng gọi `pay()` nhưng `Card` và `Momo` chạy khác nhau.",
+    "sampleAnswerEn": "Encapsulation hides state like `private balance` behind controlled methods. Abstraction exposes contracts like `pay()` without internals. Inheritance reuses parent logic, and Polymorphism dispatches `pay()` differently for `Card` vs `Wallet`."
+  },
+  {
+    "slug": "v2-oop-dsa-intern-02",
+    "skillSlug": "oop-dsa",
+    "role": "fullstack",
+    "level": "intern",
+    "topic": "Abstract Class vs Interface",
+    "promptVi": "Phân biệt Abstract Class và Interface trong OOP (Java/C#/TypeScript). Khi nào bạn chọn dùng Abstract Class và khi nào chọn Interface?",
+    "promptEn": "Compare an Abstract Class and an Interface in OOP (Java/C#/TypeScript). When should you choose an Abstract Class versus an Interface?",
+    "hintVi": "Xét khả năng chứa trạng thái (fields), constructor, đơn kế thừa so với đa triển khai, và quan hệ `is-a` vs `can-do`.",
+    "hintEn": "Compare state/fields, constructors, single inheritance vs multiple implementation, and `is-a` vs `can-do` semantics.",
+    "keyPointsVi": [
+      "Abstract Class có thể chứa thuộc tính trạng thái (fields), constructor và cả phương thức đã cài đặt sẵn lẫn phương thức trừu tượng",
+      "Một lớp thường chỉ kế thừa duy nhất 1 Abstract Class (quan hệ `is-a` để chia sẻ mã chung giữa các lớp cùng họ)",
+      "Interface định nghĩa bản hợp đồng hành vi (`can-do`), không có constructor hay instance state",
+      "Một lớp có thể `implements` nhiều Interface cùng lúc, phù hợp để tách lỏng (decoupling) và định nghĩa khả năng dùng chung cho các lớp không cùng họ"
+    ],
+    "keyPointsEn": [
+      "An Abstract Class can hold instance fields, constructors, and a mix of concrete and abstract methods",
+      "A class typically inherits from only one Abstract Class (`is-a`) to share common state and base implementation across related types",
+      "An Interface defines a behavioral contract (`can-do`) without constructors or instance state",
+      "A class can implement multiple Interfaces, enabling loose coupling and shared capabilities across unrelated classes"
+    ],
+    "sampleAnswerVi": "Abstract Class có thể chứa fields, constructor và code dùng chung nhưng chỉ hỗ trợ đơn kế thừa, phù hợp cho các lớp cùng họ (`is-a`). Interface định nghĩa hợp đồng hành vi (`can-do`) không giữ trạng thái và cho phép đa triển khai để giảm phụ thuộc.",
+    "sampleAnswerEn": "An Abstract Class can hold fields, constructors, and shared code under single inheritance, fitting closely related `is-a` types. An Interface defines a stateless `can-do` contract supporting multiple implementations for loose coupling."
+  },
+  {
+    "slug": "v2-oop-dsa-intern-03",
+    "skillSlug": "oop-dsa",
+    "role": "fullstack",
+    "level": "intern",
+    "topic": "Overloading vs Overriding",
+    "promptVi": "Phân biệt Method Overloading và Method Overriding trong OOP về chữ ký phương thức (signature), phạm vi áp dụng và thời điểm phân giải.",
+    "promptEn": "Compare Method Overloading and Method Overriding in OOP regarding method signatures, scope, and binding time.",
+    "hintVi": "Chú ý sự khác nhau giữa đa hình lúc biên dịch (compile-time) trong cùng một lớp và đa hình lúc chạy (runtime) giữa lớp cha-con.",
+    "hintEn": "Contrast compile-time polymorphism within one class against runtime dispatch across parent and child classes.",
+    "keyPointsVi": [
+      "Overloading định nghĩa nhiều phương thức cùng tên trong cùng một lớp nhưng khác danh sách tham số (số lượng, kiểu hoặc thứ tự tham số)",
+      "Overloading được phân giải ở thời điểm biên dịch (compile-time / static polymorphism)",
+      "Overriding là lớp con định nghĩa lại phương thức kế thừa từ lớp cha với cùng tên và cùng danh sách tham số",
+      "Overriding được phân giải lúc chạy (runtime / dynamic dispatch) dựa trên kiểu đối tượng thực tế, không phải kiểu biến tham chiếu"
+    ],
+    "keyPointsEn": [
+      "Overloading defines multiple methods with the same name in the same class but different parameter lists (type, count, or order)",
+      "Overloading is resolved at compile time (static polymorphism)",
+      "Overriding redefines an inherited method in a subclass using the same name and parameter signature",
+      "Overriding is resolved at runtime (dynamic dispatch) based on the actual object instance rather than the reference type"
+    ],
+    "sampleAnswerVi": "Overloading nằm trong cùng một lớp, cùng tên hàm nhưng khác danh sách tham số và được xác định lúc compile-time. Overriding diễn ra giữa lớp cha và lớp con với cùng chữ ký hàm, được gọi dựa trên kiểu đối tượng thực tế lúc runtime.",
+    "sampleAnswerEn": "Overloading occurs within one class using the same method name with different parameter lists and is resolved at compile time. Overriding occurs across inheritance with the same signature and is dispatched at runtime based on the concrete object."
+  },
+  {
+    "slug": "v2-oop-dsa-intern-04",
+    "skillSlug": "oop-dsa",
+    "role": "fullstack",
+    "level": "intern",
+    "topic": "Big-O Complexity",
+    "promptVi": "Độ phức tạp thời gian và không gian theo ký hiệu Big-O đo lường điều gì? Hãy sắp xếp các mức `O(n log n)`, `O(1)`, `O(2^n)`, `O(n)`, `O(log n)`, `O(n²)` từ nhanh đến chậm.",
+    "promptEn": "What do Big-O time and space complexity measure? Order `O(n log n)`, `O(1)`, `O(2^n)`, `O(n)`, `O(log n)`, and `O(n²)` from fastest to slowest growth.",
+    "hintVi": "Nhớ rằng Big-O mô tả tốc độ tăng trưởng khi kích thước đầu vào `n` tiến ra lớn, bỏ qua hằng số và bậc nhỏ hơn.",
+    "hintEn": "Remember Big-O expresses asymptotic growth as input size `n` scales, dropping constants and lower-order terms.",
+    "keyPointsVi": [
+      "Big-O mô tả cận trên tiệm cận của tốc độ tăng số phép toán (time) hoặc bộ nhớ phụ (space) khi kích thước đầu vào `n` tăng lên",
+      "Khi tính Big-O ta bỏ qua hệ số hằng số (ví dụ `3n + 10` → `O(n)`) và các số hạng bậc thấp hơn (`n² + n` → `O(n²)`)",
+      "Thứ tự tăng trưởng từ nhanh đến chậm: `O(1) < O(log n) < O(n) < O(n log n) < O(n²) < O(2^n)`",
+      "Big-O giúp so sánh khả năng mở rộng của thuật toán độc lập với tốc độ CPU hay ngôn ngữ lập trình"
+    ],
+    "keyPointsEn": [
+      "Big-O expresses the asymptotic upper bound on how operations (time) or auxiliary memory (space) grow with input size `n`",
+      "Constant factors and lower-order terms are dropped (e.g., `3n + 10` simplifies to `O(n)`, and `n² + n` to `O(n²)`)",
+      "Growth order from fastest to slowest: `O(1) < O(log n) < O(n) < O(n log n) < O(n²) < O(2^n)`",
+      "Big-O compares algorithmic scalability independently of hardware speed or language runtime"
+    ],
+    "sampleAnswerVi": "Big-O đo tốc độ tăng trưởng của thời gian chạy hoặc bộ nhớ phụ theo kích thước đầu vào `n` (bỏ qua hằng số và bậc nhỏ hơn). Thứ tự từ nhanh đến chậm là: `O(1) < O(log n) < O(n) < O(n log n) < O(n²) < O(2^n)`.",
+    "sampleAnswerEn": "Big-O measures the asymptotic upper bound of runtime or auxiliary memory growth as input size `n` scales, dropping constants and lower-order terms. Ordered fastest to slowest: `O(1) < O(log n) < O(n) < O(n log n) < O(n²) < O(2^n)`."
+  },
+  {
+    "slug": "v2-oop-dsa-intern-05",
+    "skillSlug": "oop-dsa",
+    "role": "fullstack",
+    "level": "intern",
+    "topic": "Arrays vs Linked Lists",
+    "promptVi": "So sánh Array (mảng) và Linked List (danh sách liên kết) về cách tổ chức bộ nhớ, truy cập phần tử và thao tác chèn/xóa.",
+    "promptEn": "Compare Arrays and Linked Lists in terms of memory layout, element access, and insertion/deletion performance.",
+    "hintVi": "So sánh vùng nhớ liên tiếp (contiguous) với các node rời rạc nối bằng con trỏ, từ đó suy ra độ phức tạp `O(1)` vs `O(n)`.",
+    "hintEn": "Contrast contiguous memory blocks against pointer-linked nodes, and derive the `O(1)` vs `O(n)` costs.",
+    "keyPointsVi": [
+      "Array lưu các phần tử trên vùng nhớ liên tiếp, cho phép truy cập ngẫu nhiên theo chỉ số trong `O(1)` và tận dụng tốt CPU cache",
+      "Chèn hoặc xóa ở đầu/giữa Array tốn `O(n)` vì phải dịch chuyển các phần tử phía sau (mảng động thêm cuối tốn amortized `O(1)`)",
+      "Linked List gồm các node nằm rời rạc trong bộ nhớ và nối bằng con trỏ; truy cập phần tử thứ `i` tốn `O(n)` vì phải duyệt tuần tự",
+      "Linked List chèn/xóa mất `O(1)` nếu đã có sẵn tham chiếu tới node vị trí đó, nhưng tốn thêm bộ nhớ lưu con trỏ"
+    ],
+    "keyPointsEn": [
+      "Arrays occupy contiguous memory, enabling `O(1)` random index access and strong CPU cache locality",
+      "Inserting or deleting at the front or middle of an Array costs `O(n)` due to element shifting (dynamic array append is amortized `O(1)`)",
+      "Linked Lists store non-contiguous nodes linked via pointers, requiring `O(n)` sequential traversal to reach index `i`",
+      "Linked Lists perform `O(1)` insertion/deletion when given a node reference, at the cost of extra pointer memory"
+    ],
+    "sampleAnswerVi": "Array dùng vùng nhớ liên tiếp nên truy cập theo index đạt `O(1)` và tốt cho CPU cache, nhưng chèn/xóa giữa mảng tốn `O(n)`. Linked List nối node bằng con trỏ nên chèn/xóa tại node sẵn có mất `O(1)`, nhưng truy cập `O(n)` và tốn thêm RAM cho pointer.",
+    "sampleAnswerEn": "Arrays use contiguous memory for `O(1)` index access and strong cache locality, but mid-array insert/delete costs `O(n)`. Linked Lists link scattered nodes via pointers, giving `O(1)` insert/delete at a known node, `O(n)` access, and extra pointer overhead."
+  },
+  {
+    "slug": "v2-oop-dsa-intern-06",
+    "skillSlug": "oop-dsa",
+    "role": "fullstack",
+    "level": "intern",
+    "topic": "Stack & Queue",
+    "promptVi": "Phân biệt cấu trúc dữ liệu Stack và Queue về nguyên tắc hoạt động, độ phức tạp thao tác cơ bản và nêu ít nhất 2 ứng dụng thực tế cho mỗi loại.",
+    "promptEn": "Compare Stack and Queue data structures in terms of ordering principles, basic operation complexities, and at least two practical use cases for each.",
+    "hintVi": "Nhớ cặp viết tắt LIFO và FIFO, kèm các ví dụ trong trình duyệt, hệ điều hành hoặc thuật toán duyệt đồ thị.",
+    "hintEn": "Recall LIFO vs FIFO along with everyday examples in browsers, OS scheduling, or graph traversal.",
+    "keyPointsVi": [
+      "Stack hoạt động theo LIFO (Last-In, First-Out) với các thao tác `push`, `pop`, `peek` đều đạt `O(1)`",
+      "Ứng dụng của Stack: Call Stack thực thi hàm, chức năng Undo/Redo, kiểm tra ngoặc hợp lệ, duyệt DFS không đệ quy",
+      "Queue hoạt động theo FIFO (First-In, First-Out) với `enqueue` (thêm cuối) và `dequeue` (lấy đầu) đạt `O(1)` (khi cài bằng Linked List hoặc Circular Array)",
+      "Ứng dụng của Queue: hàng đợi tác vụ/message queue, lập lịch tiến trình/in ấn, và thuật toán duyệt BFS"
+    ],
+    "keyPointsEn": [
+      "A Stack follows LIFO (Last-In, First-Out) with `O(1)` `push`, `pop`, and `peek` operations",
+      "Stack use cases: function call stacks, Undo/Redo history, balanced parentheses validation, and iterative DFS",
+      "A Queue follows FIFO (First-In, First-Out) with `O(1)` `enqueue` and `dequeue` (using a linked list or circular buffer)",
+      "Queue use cases: task/message queues, print/CPU scheduling buffers, and BFS traversal"
+    ],
+    "sampleAnswerVi": "Stack theo nguyên tắc LIFO (`push`/`pop`/`peek` đều `O(1)`), dùng cho call stack, undo/redo, kiểm tra ngoặc và DFS. Queue theo FIFO (`enqueue`/`dequeue` đều `O(1)`), dùng cho hàng đợi job/message queue, lập lịch tác vụ và BFS.",
+    "sampleAnswerEn": "A Stack is LIFO with `O(1)` `push`/`pop`/`peek`, used in call stacks, undo/redo, bracket matching, and DFS. A Queue is FIFO with `O(1)` `enqueue`/`dequeue`, used in task/message queues, scheduling buffers, and BFS."
+  },
+  {
+    "slug": "v2-oop-dsa-intern-07",
+    "skillSlug": "oop-dsa",
+    "role": "fullstack",
+    "level": "intern",
+    "topic": "Binary Search",
+    "promptVi": "Thuật toán Binary Search yêu cầu điều kiện gì ở dữ liệu đầu vào, độ phức tạp là bao nhiêu và có lỗi phổ biến nào cần tránh khi cài đặt?",
+    "promptEn": "What preconditions does Binary Search require, what is its complexity, and what common implementation bugs should you avoid?",
+    "hintVi": "Chú ý tính đơn điệu/sắp xếp, quyền truy cập `O(1)`, vòng lặp vô hạn khi cập nhật `left`/`right`, và lỗi tràn số nguyên ở `mid`.",
+    "hintEn": "Think about sorted order, `O(1)` random access, infinite loop boundary updates, and integer overflow when computing `mid`.",
+    "keyPointsVi": [
+      "Điều kiện tiên quyết: dữ liệu phải có thứ tự đơn điệu (đã sắp xếp) và hỗ trợ truy cập ngẫu nhiên `O(1)` (như mảng)",
+      "Mỗi bước so sánh phần tử giữa và loại bỏ một nửa không gian tìm kiếm, cho thời gian `O(log n)` và bộ nhớ phụ `O(1)` (bản vòng lặp)",
+      "Lỗi hay gặp: tính `(left + right) / 2` có thể gây tràn số nguyên (integer overflow) ở Java/C++ — nên viết `left + (right - left) / 2`",
+      "Cần thống nhất biên khoảng đóng `[left, right]` với `while (left <= right)` và cập nhật `mid + 1` / `mid - 1` để tránh vòng lặp vô hạn"
+    ],
+    "keyPointsEn": [
+      "Preconditions: data must be sorted (or monotonic) and support `O(1)` random access such as an array",
+      "Each comparison halves the search space, yielding `O(log n)` time and `O(1)` auxiliary space (iterative version)",
+      "Common bug: `(left + right) / 2` can overflow fixed-width integers in Java/C++; compute `left + (right - left) / 2` instead",
+      "Keep loop invariants consistent (e.g., `while (left <= right)` with `mid + 1` / `mid - 1`) to avoid off-by-one or infinite loops"
+    ],
+    "sampleAnswerVi": "Binary Search cần mảng đã sắp xếp (đơn điệu) và truy cập ngẫu nhiên `O(1)`. Mỗi bước giảm nửa phạm vi nên đạt `O(log n)` thời gian, `O(1)` bộ nhớ. Cần tính `mid = left + (right - left) / 2` để tránh tràn số và cập nhật biên đúng tránh lặp vô hạn.",
+    "sampleAnswerEn": "Binary Search needs sorted data with `O(1)` random access. Halving the range gives `O(log n)` time and `O(1)` iterative space. Avoid overflow with `left + (right - left) / 2` and update `left`/`right` bounds carefully to prevent infinite loops."
+  },
+  {
+    "slug": "v2-oop-dsa-intern-08",
+    "skillSlug": "oop-dsa",
+    "role": "fullstack",
+    "level": "intern",
+    "topic": "Hash Table Fundamentals",
+    "promptVi": "Hash Table (Map/Dictionary) hoạt động dựa trên cơ chế nào để tra cứu trung bình đạt `O(1)`? Khi nào độ phức tạp bị suy biến xuống `O(n)`?",
+    "promptEn": "How does a Hash Table (Map/Dictionary) achieve average `O(1)` lookups, and under what conditions does its performance degrade to `O(n)`?",
+    "hintVi": "Nhắc đến vai trò của hàm băm (hash function), chỉ số bucket trong mảng nội bộ và hiện tượng đụng độ băm (hash collision).",
+    "hintEn": "Consider the role of the hash function mapping keys to array buckets and what happens during hash collisions.",
+    "keyPointsVi": [
+      "Hash Table dùng một hàm băm (hash function) chuyển key thành chỉ số mảng (bucket index) để đọc/ghi trực tiếp trong thời gian trung bình `O(1)`",
+      "Hash collision xảy ra khi hai key khác nhau nhưng cho ra cùng một bucket index",
+      "Nếu hàm băm phân bố kém hoặc bảng quá đầy mà không resize khiến nhiều key dồn vào cùng một bucket, thời gian tra cứu suy biến về `O(n)`",
+      "Vì dựa trên hash của key, các phần tử trong Hash Table chuẩn không đảm bảo thứ tự sắp xếp theo giá trị key"
+    ],
+    "keyPointsEn": [
+      "A Hash Table passes keys through a deterministic hash function to compute an array bucket index, enabling average `O(1)` lookup, insert, and delete",
+      "A hash collision occurs when two distinct keys map to the same bucket index",
+      "Poor hash distribution, adversarial collisions, or failing to resize when load factor grows causes lookups to degrade to `O(n)`",
+      "Standard hash tables do not keep keys in sorted order"
+    ],
+    "sampleAnswerVi": "Hash Table dùng hàm băm biến key thành chỉ số bucket trong mảng nội bộ nên tra cứu, thêm, xóa trung bình đạt `O(1)`. Khi hàm băm kém hoặc không resize làm nhiều key đụng độ (collision) dồn vào một bucket, hiệu năng sẽ suy biến xuống `O(n)`.",
+    "sampleAnswerEn": "A Hash Table hashes keys directly to internal array bucket indices, giving average `O(1)` lookup, insert, and delete. If a poor hash function or lack of resizing causes heavy collisions in one bucket, operations degrade to `O(n)`."
+  },
+  {
+    "slug": "v2-oop-dsa-intern-09",
+    "skillSlug": "oop-dsa",
+    "role": "fullstack",
+    "level": "intern",
+    "topic": "Recursion & Call Stack",
+    "promptVi": "Hai thành phần bắt buộc của một hàm đệ quy (recursion) đúng là gì? Vì sao đệ quy có thể gây ra lỗi Stack Overflow và cách khắc phục là gì?",
+    "promptEn": "What are the two essential components of a valid recursive function? Why can recursion trigger a Stack Overflow error, and how can you resolve it?",
+    "hintVi": "Nghĩ đến điều kiện dừng, bước tiến về điều kiện dừng, và mỗi lần gọi hàm đều cấp phát một stack frame mới trên Call Stack.",
+    "hintEn": "Think about the stopping condition, shrinking the subproblem, and how every recursive call pushes a frame onto the call stack.",
+    "keyPointsVi": [
+      "Mọi hàm đệ quy đúng phải có: (1) Base case (điều kiện dừng) và (2) Recursive case gọi lại chính nó với bài toán con nhỏ hơn tiến dần về base case",
+      "Mỗi lần gọi đệ quy đẩy thêm một stack frame (biến cục bộ, địa chỉ trả về) lên Call Stack vốn có dung lượng hữu hạn",
+      "Thiếu base case, không tiến về base case, hoặc độ sâu đệ quy quá lớn (ví dụ cây/đồ thị sâu hàng chục nghìn bậc) sẽ làm tràn bộ nhớ gây Stack Overflow",
+      "Cách khắc phục: kiểm tra đúng base case, chuyển sang vòng lặp dùng Stack tự quản lý trên Heap, hoặc tối ưu bằng quy hoạch động/memoization"
+    ],
+    "keyPointsEn": [
+      "Every valid recursive function requires: (1) a base case (stopping condition) and (2) a recursive step that strictly progresses toward it",
+      "Each recursive invocation pushes a new stack frame (locals and return address) onto the finite call stack",
+      "Missing/unreachable base cases or excessive recursion depth exhausts the call stack, causing a Stack Overflow error",
+      "Mitigations include fixing the base case, converting to an iterative loop with an explicit heap-allocated stack, or reducing depth via DP"
+    ],
+    "sampleAnswerVi": "Hàm đệ quy bắt buộc có base case và bước đệ quy tiến về base case. Vì mỗi lần gọi đẩy một frame lên Call Stack hữu hạn, thiếu base case hoặc đệ quy quá sâu sẽ gây Stack Overflow; khắc phục bằng vòng lặp dùng stack trên heap.",
+    "sampleAnswerEn": "Recursion needs a base case and a step shrinking toward it. Since each call pushes a frame onto the finite call stack, missing base cases or excessive depth cause Stack Overflow; switch to an iterative loop with an explicit stack to fix it."
+  },
+  {
+    "slug": "v2-oop-dsa-intern-10",
+    "skillSlug": "oop-dsa",
+    "role": "fullstack",
+    "level": "intern",
+    "topic": "BFS vs DFS",
+    "promptVi": "So sánh thuật toán duyệt đồ thị/cây BFS (Breadth-First Search) và DFS (Depth-First Search) về cấu trúc dữ liệu sử dụng, độ phức tạp và trường hợp nên dùng.",
+    "promptEn": "Compare Breadth-First Search (BFS) and Depth-First Search (DFS) for trees and graphs in terms of data structures, complexity, and ideal use cases.",
+    "hintVi": "Liên kết BFS với Queue + đường đi ngắn nhất không trọng số, và DFS với Stack/đệ quy + đi sâu theo nhánh.",
+    "hintEn": "Connect BFS with Queue + shortest unweighted path, and DFS with Stack/recursion + branch-first exploration.",
+    "keyPointsVi": [
+      "BFS duyệt từng lớp (level by level) bằng Queue; DFS đi sâu hết một nhánh rồi mới quay lui bằng đệ quy hoặc Stack",
+      "Cả hai đều có độ phức tạp thời gian `O(V + E)` trên đồ thị biểu diễn bằng danh sách kề (và cần tập `visited` để tránh lặp vô hạn khi có chu trình)",
+      "BFS đảm bảo tìm được đường đi ngắn nhất (ít cạnh nhất) trong đồ thị không trọng số",
+      "DFS thường tiết kiệm bộ nhớ hơn trên cây rộng nhưng nông và phù hợp cho bài toán phát hiện chu trình, topological sort hoặc backtracking"
+    ],
+    "keyPointsEn": [
+      "BFS explores level by level using a Queue, while DFS dives deep down each branch using recursion or a Stack",
+      "Both run in `O(V + E)` time on adjacency lists (and require a `visited` set on graphs to prevent infinite loops on cycles)",
+      "BFS guarantees the shortest path (fewest edges) in an unweighted graph",
+      "DFS uses less memory on wide, shallow trees and excels at cycle detection, topological sorting, and backtracking"
+    ],
+    "sampleAnswerVi": "BFS dùng Queue duyệt theo từng tầng nên tìm được đường đi ngắn nhất trong đồ thị không trọng số. DFS dùng Stack/đệ quy đi sâu từng nhánh, hợp với kiểm tra chu trình, topological sort và backtracking. Cả hai đều có độ phức tạp thời gian `O(V + E)`.",
+    "sampleAnswerEn": "BFS uses a Queue to explore level by level, guaranteeing the shortest path in unweighted graphs. DFS uses a Stack or recursion to explore depth-first, suiting cycle detection, topological sort, and backtracking. Both run in `O(V + E)` time."
+  },
+  {
+    "slug": "v2-oop-dsa-fresher-01",
+    "skillSlug": "oop-dsa",
+    "role": "fullstack",
+    "level": "fresher",
+    "topic": "Composition over Inheritance",
+    "promptVi": "Vì sao trong thiết kế OOP hiện đại người ta thường khuyến nghị 'Favor Composition over Inheritance'? Nêu một ví dụ cho thấy kế thừa sâu gây khó bảo trì.",
+    "promptEn": "Why does modern OOP design recommend 'Favor Composition over Inheritance'? Give an example where deep inheritance hurts maintainability.",
+    "hintVi": "Nghĩ đến sự phụ thuộc chặt vào lớp cha (fragile base class) và tình huống cần kết hợp nhiều hành vi độc lập như bay, bơi, thanh toán, gửi thông báo.",
+    "hintEn": "Think about the fragile base class problem and combining independent behaviors without class explosion.",
+    "keyPointsVi": [
+      "Kế thừa tạo liên kết chặt (tight coupling) giữa lớp con và nội bộ lớp cha — sửa lớp cha dễ vô tình làm hỏng nhiều lớp con (fragile base class)",
+      "Ngôn ngữ đơn kế thừa khó kết hợp nhiều trục hành vi độc lập, dễ dẫn tới bùng nổ số lượng lớp con",
+      "Composition (`has-a`) kết hợp các đối tượng nhỏ thông qua interface, cho phép hoán đổi hành vi linh hoạt ngay lúc runtime",
+      "Ví dụ: thay vì tạo cây kế thừa `EmailOrderService`, `SmsOrderService`, `OrderService` chỉ giữ một `Notifier` interface được inject vào, rất dễ mở rộng và viết unit test"
+    ],
+    "keyPointsEn": [
+      "Inheritance tightly couples subclasses to parent internals, creating the fragile base class problem when parent code changes",
+      "Single inheritance struggles to combine orthogonal behaviors, causing subclass explosion",
+      "Composition (`has-a`) delegates work to small collaborators behind interfaces, enabling runtime swapping and easier unit testing",
+      "Example: injecting a `Notifier` interface into `OrderService` avoids proliferating `EmailOrderService` and `SmsOrderService` subclasses"
+    ],
+    "sampleAnswerVi": "Kế thừa sâu tạo phụ thuộc chặt vào lớp cha (sửa cha dễ vỡ con) và dễ bùng nổ lớp con khi kết hợp nhiều hành vi. Composition (`has-a`) gắn các thành phần nhỏ qua interface (như inject `Notifier` vào `OrderService`), dễ đổi hành vi lúc chạy và dễ test hơn.",
+    "sampleAnswerEn": "Deep inheritance causes tight coupling (fragile base classes) and subclass explosion. Composition (`has-a`) injects interface-based collaborators (like `Notifier` into `OrderService`), enabling runtime swapping and clean unit tests."
+  },
+  {
+    "slug": "v2-oop-dsa-fresher-02",
+    "skillSlug": "oop-dsa",
+    "role": "fullstack",
+    "level": "fresher",
+    "topic": "SOLID: SRP & OCP",
+    "promptVi": "Giải thích hai nguyên tắc SRP (Single Responsibility) và OCP (Open/Closed) trong SOLID. Cho ví dụ cụ thể cách áp dụng OCP để loại bỏ chuỗi `if/else` phình to.",
+    "promptEn": "Explain the Single Responsibility (SRP) and Open/Closed (OCP) principles in SOLID. Give a concrete example of applying OCP to eliminate a growing `if/else` chain.",
+    "hintVi": "Gắn SRP với 'một lý do duy nhất để thay đổi' và OCP với việc mở rộng qua đa hình/interface mà không sửa code cũ đang chạy ổn.",
+    "hintEn": "Tie SRP to 'one reason to change' and OCP to extending behavior via polymorphism without modifying tested core logic.",
+    "keyPointsVi": [
+      "SRP: mỗi class/module chỉ nên đảm nhiệm một trách nhiệm gắn kết (chỉ có một lý do duy nhất để thay đổi), ví dụ tách `OrderCalculator`, `OrderRepository` và `InvoiceMailer`",
+      "OCP: thực thể phần mềm nên mở cho việc mở rộng (open for extension) nhưng đóng với việc sửa đổi mã nguồn đang ổn định (closed for modification)",
+      "Ví dụ áp dụng OCP: định nghĩa interface `DiscountStrategy` (`PercentDiscount`, `FixedDiscount`, `VipDiscount`) thay vì hàm tính giá có chuỗi `if/else` dài",
+      "Khi thêm loại khuyến mãi mới, chỉ cần tạo class triển khai mới mà không phải sửa hay rủi ro làm hỏng logic cũ"
+    ],
+    "keyPointsEn": [
+      "SRP: a class or module should have only one cohesive reason to change (e.g., separating `OrderCalculator`, `OrderRepository`, and `InvoiceMailer`)",
+      "OCP: software entities should be open for extension but closed for modification of existing working code",
+      "OCP example: introduce a `DiscountStrategy` interface (`PercentDiscount`, `FixedDiscount`) instead of an expanding `if/else` block",
+      "Adding a new discount type only requires adding a new implementation class without editing or breaking existing tested logic"
+    ],
+    "sampleAnswerVi": "SRP yêu cầu mỗi lớp chỉ có một lý do thay đổi (tách tính tiền, lưu DB, gửi mail). OCP khuyên mở rộng qua abstraction thay vì sửa code cũ: dùng interface `DiscountStrategy` để mỗi khuyến mãi là một class mới thay vì sửa chuỗi `if/else` cũ.",
+    "sampleAnswerEn": "SRP gives each class one reason to change (splitting pricing, persistence, and email). OCP favors extending via abstractions over editing stable code: define a `DiscountStrategy` interface so new promos add classes instead of editing an `if/else` chain."
+  },
+  {
+    "slug": "v2-oop-dsa-fresher-03",
+    "skillSlug": "oop-dsa",
+    "role": "fullstack",
+    "level": "fresher",
+    "topic": "SOLID: LSP, ISP & DIP",
+    "promptVi": "Giải thích ngắn gọn ba nguyên tắc LSP, ISP và DIP trong SOLID. Nguyên tắc DIP liên quan như thế nào đến Dependency Injection và khả năng viết unit test?",
+    "promptEn": "Briefly explain LSP, ISP, and DIP in SOLID. How does DIP relate to Dependency Injection and unit testability?",
+    "hintVi": "LSP nói về tính thay thế an toàn của lớp con, ISP về chia nhỏ interface, còn DIP về việc phụ thuộc vào abstraction thay vì class cụ thể.",
+    "hintEn": "LSP covers safe subtype substitution, ISP covers lean interfaces, and DIP covers depending on abstractions over concretions.",
+    "keyPointsVi": [
+      "LSP (Liskov Substitution): đối tượng lớp con phải thay thế được lớp cha ở mọi nơi mà không làm sai kỳ vọng hay văng lỗi bất ngờ (tránh kiểu `Square` kế thừa `Rectangle` phá vỡ `setWidth`/`setHeight`)",
+      "ISP (Interface Segregation): tách interface lớn thành nhiều interface nhỏ chuyên biệt để lớp cài đặt không bị ép triển khai các hàm không dùng tới",
+      "DIP (Dependency Inversion): module cấp cao (business logic) không nên phụ thuộc trực tiếp vào module cấp thấp (MySQL/SMTP), mà cả hai cùng phụ thuộc vào abstraction (interface)",
+      "Kết hợp DIP với Dependency Injection cho phép truyền mock/fake implementation vào service khi viết unit test mà không cần DB hay mạng thật"
+    ],
+    "keyPointsEn": [
+      "LSP (Liskov Substitution): subtypes must be safely substitutable for their base types without breaking caller invariants (e.g., avoiding `Square` breaking `Rectangle` setters)",
+      "ISP (Interface Segregation): split fat interfaces into smaller client-focused ones so classes are not forced to implement unused methods",
+      "DIP (Dependency Inversion): high-level business modules and low-level details should both depend on abstractions (interfaces), not concrete implementations",
+      "Pairing DIP with Dependency Injection lets unit tests inject mocks or fakes without needing a real database or network"
+    ],
+    "sampleAnswerVi": "LSP đảm bảo lớp con thay thế lớp cha an toàn không phá vỡ hợp đồng. ISP tách interface lớn thành các interface nhỏ gọn. DIP yêu cầu module cấp cao phụ thuộc vào interface thay vì class cụ thể, giúp kết hợp Dependency Injection để mock dễ dàng khi unit test.",
+    "sampleAnswerEn": "LSP ensures subclasses safely replace base types without breaking expectations. ISP splits bloated interfaces into focused ones. DIP makes high-level modules depend on abstractions, enabling Dependency Injection to swap in mocks cleanly during unit tests."
+  },
+  {
+    "slug": "v2-oop-dsa-fresher-04",
+    "skillSlug": "oop-dsa",
+    "role": "fullstack",
+    "level": "fresher",
+    "topic": "Hash Table Internals",
+    "promptVi": "Hash Table xử lý đụng độ (collision) bằng những cách nào? Vì sao dù thỉnh thoảng phải resize/rehash tốn `O(n)`, thao tác chèn của Hash Table vẫn được gọi là amortized `O(1)`?",
+    "promptEn": "How do Hash Tables resolve collisions? Even though occasional resizing/rehashing takes `O(n)`, why is Hash Table insertion still amortized `O(1)`?",
+    "hintVi": "So sánh Separate Chaining với Open Addressing, và nghĩ đến tần suất nhân đôi dung lượng (geometric growth) theo load factor.",
+    "hintEn": "Compare Separate Chaining vs Open Addressing, and consider how infrequently capacity doubles under a load factor threshold.",
+    "keyPointsVi": [
+      "Separate Chaining: mỗi bucket chứa một danh sách liên kết (hoặc cây cân bằng như Red-Black Tree trong Java `HashMap` khi chuỗi dài) lưu các phần tử trùng hash",
+      "Open Addressing: lưu trực tiếp trong mảng và dò tìm ô trống kế tiếp bằng linear probing, quadratic probing hoặc double hashing",
+      "Khi load factor (`số phần tử / dung lượng`) vượt ngưỡng (ví dụ `0.75`), bảng nhân đôi kích thước và rehash toàn bộ phần tử trong `O(n)`",
+      "Vì mỗi lần nhân đôi dung lượng cho phép thêm gấp đôi số phần tử trước lần rehash kế tiếp, tổng chi phí rehash chia đều trên `n` lần chèn là `O(1)` mỗi thao tác (amortized `O(1)`)"
+    ],
+    "keyPointsEn": [
+      "Separate Chaining stores colliding keys in a per-bucket list (or balanced tree, like Java `HashMap`'s red-black tree for long chains)",
+      "Open Addressing keeps all entries inside the array itself, probing for open slots via linear/quadratic probing or double hashing",
+      "When the load factor (`size / capacity`) exceeds a threshold (e.g., `0.75`), the table doubles capacity and rehashes all entries in `O(n)`",
+      "Because doubling capacity spreads the `O(n)` rehash cost across `n` subsequent insertions, the average cost per insert remains amortized `O(1)`"
+    ],
+    "sampleAnswerVi": "Collision được xử lý bằng Separate Chaining (mỗi bucket là danh sách/cây) hoặc Open Addressing (dò ô trống trong mảng). Vượt load factor sẽ nhân đôi dung lượng và rehash `O(n)`, nhưng chi phí dàn đều cho `n` lần chèn sau nên vẫn là amortized `O(1)`.",
+    "sampleAnswerEn": "Collisions use Separate Chaining (per-bucket lists/trees) or Open Addressing (probing array slots). Exceeding load factor triggers an `O(n)` capacity-doubling rehash, amortized over `n` future inserts to keep insertion amortized `O(1)`."
+  },
+  {
+    "slug": "v2-oop-dsa-fresher-05",
+    "skillSlug": "oop-dsa",
+    "role": "fullstack",
+    "level": "fresher",
+    "topic": "Sorting Trade-offs",
+    "promptVi": "So sánh QuickSort, MergeSort và TimSort về độ phức tạp thời gian (trung bình & xấu nhất), bộ nhớ phụ và tính ổn định (stability).",
+    "promptEn": "Compare QuickSort, MergeSort, and TimSort regarding average/worst-case time complexity, auxiliary space, and stability.",
+    "hintVi": "Chú ý sự đánh đổi giữa tốc độ thực tế/in-place của QuickSort, sự đảm bảo ổn định của MergeSort và lý do Python/Java chọn TimSort.",
+    "hintEn": "Contrast QuickSort's in-place speed, MergeSort's guaranteed worst-case stability, and why Python/Java adopt TimSort.",
+    "keyPointsVi": [
+      "MergeSort: luôn đạt `O(n log n)` kể cả worst-case và ổn định (giữ nguyên thứ tự tương đối của phần tử bằng nhau), nhưng cần `O(n)` bộ nhớ phụ",
+      "QuickSort: trung bình `O(n log n)`, chạy in-place (`O(log n)` stack) và rất nhanh nhờ cache locality, nhưng không ổn định và worst-case `O(n²)` nếu chọn pivot xấu (giảm thiểu bằng random/median-of-three pivot)",
+      "TimSort (kết hợp MergeSort và InsertionSort, dùng trong Python & Java objects): ổn định, worst-case `O(n log n)`, `O(n)` space và đạt tới `O(n)` trên dữ liệu thực tế đã gần như có thứ tự"
+    ],
+    "keyPointsEn": [
+      "MergeSort guarantees `O(n log n)` worst-case time and is stable, but requires `O(n)` auxiliary memory",
+      "QuickSort averages `O(n log n)`, runs in-place (`O(log n)` stack) with great cache locality, but is unstable and hits `O(n²)` on poor pivots (mitigated by randomized/median-of-three pivots)",
+      "TimSort (hybrid MergeSort + InsertionSort used by Python and Java) is stable, `O(n log n)` worst-case, `O(n)` space, and reaches `O(n)` on nearly sorted real-world runs"
+    ],
+    "sampleAnswerVi": "MergeSort ổn định và luôn `O(n log n)` nhưng tốn `O(n)` RAM. QuickSort in-place, rất nhanh trung bình `O(n log n)` nhưng không ổn định và worst-case `O(n²)` nếu pivot xấu. TimSort ổn định, worst-case `O(n log n)` và đạt `O(n)` trên dữ liệu gần sắp xếp.",
+    "sampleAnswerEn": "MergeSort is stable and always `O(n log n)` but needs `O(n)` space. QuickSort is in-place and fast on average (`O(n log n)`), yet unstable with `O(n²)` worst-case. TimSort is stable, `O(n log n)` worst-case, and `O(n)` on nearly sorted data."
+  },
+  {
+    "slug": "v2-oop-dsa-fresher-06",
+    "skillSlug": "oop-dsa",
+    "role": "fullstack",
+    "level": "fresher",
+    "topic": "BST & Self-Balancing Trees",
+    "promptVi": "Độ phức tạp tìm kiếm/chèn của Binary Search Tree (BST) phụ thuộc vào yếu tố nào? Khi nào BST bị suy biến thành `O(n)` và các cây tự cân bằng giải quyết ra sao?",
+    "promptEn": "What determines search and insertion complexity in a Binary Search Tree (BST)? When does a BST degrade to `O(n)`, and how do self-balancing trees prevent it?",
+    "hintVi": "Liên hệ độ phức tạp với chiều cao `h` của cây và thử chèn dãy số tăng dần `1, 2, 3, 4, 5` vào một BST thông thường.",
+    "hintEn": "Relate operation cost to tree height `h` and trace inserting an already-sorted sequence `1, 2, 3, 4, 5` into a plain BST.",
+    "keyPointsVi": [
+      "BST duy trì bất biến `mọi node con trái < node hiện tại < mọi node con phải`, nên thao tác tìm/chèn/xóa tốn `O(h)` với `h` là chiều cao cây",
+      "Khi chèn dữ liệu đã sắp xếp (tăng hoặc giảm dần) vào BST thường, cây bị lệch hẳn về một phía giống Linked List (`h = n`), làm mọi thao tác suy biến từ `O(log n)` xuống `O(n)`",
+      "Các cây tự cân bằng như AVL Tree hoặc Red-Black Tree tự động thực hiện phép xoay (rotations) sau khi chèn/xóa để giữ chiều cao luôn ở mức `h = O(log n)`",
+      "Nhờ đó đảm bảo hiệu năng `O(log n)` trong trường hợp xấu nhất (ứng dụng trong `TreeMap`, `std::map`)"
+    ],
+    "keyPointsEn": [
+      "A BST maintains `left < node < right`, so search, insert, and delete run in `O(h)` where `h` is the tree height",
+      "Inserting sorted keys into an unbalanced BST skews it into a linked list (`h = n`), degrading operations from `O(log n)` to `O(n)`",
+      "Self-balancing trees like AVL and Red-Black Trees apply tree rotations on insert/delete to keep height bounded at `h = O(log n)`",
+      "This guarantees `O(log n)` worst-case performance, powering ordered structures like Java `TreeMap` and C++ `std::map`"
+    ],
+    "sampleAnswerVi": "Thao tác trên BST tốn `O(h)` theo chiều cao cây. Nếu chèn dãy đã sắp xếp, BST thường bị lệch thành Linked List (`h = n`) khiến hiệu năng tụt xuống `O(n)`. Các cây tự cân bằng như AVL hay Red-Black Tree dùng phép xoay để giữ `h = O(log n)` ở mọi trường hợp.",
+    "sampleAnswerEn": "BST operations take `O(h)` time based on tree height. Inserting sorted data skews a plain BST into a linked list (`h = n`), degrading to `O(n)`. Self-balancing trees (AVL, Red-Black) use rotations to guarantee `h = O(log n)` worst-case."
+  },
+  {
+    "slug": "v2-oop-dsa-fresher-07",
+    "skillSlug": "oop-dsa",
+    "role": "fullstack",
+    "level": "fresher",
+    "topic": "Heap & Top-K Pattern",
+    "promptVi": "Binary Heap (Priority Queue) có độ phức tạp bao nhiêu cho các thao tác cơ bản? Làm thế nào dùng Heap để tìm Top-K phần tử lớn nhất trong mảng `n` phần tử hiệu quả hơn việc sort toàn bộ?",
+    "promptEn": "What are the complexities of a Binary Heap's core operations? How can you use a Heap to find the Top-K largest elements in an `n`-element array more efficiently than full sorting?",
+    "hintVi": "Bất ngờ nhỏ: để tìm Top-K lớn nhất, nên giữ một Min-Heap hay Max-Heap có kích thước cố định `k`?",
+    "hintEn": "Subtle detail: to find the Top-K largest elements, think whether a fixed-size `k` Min-Heap or Max-Heap works better.",
+    "keyPointsVi": [
+      "Binary Heap là cây nhị phân hoàn chỉnh lưu trên mảng: `peek` cực trị tốn `O(1)`, `insert` và `extract` tốn `O(log n)`, dựng heap từ mảng (`heapify`) tốn `O(n)`",
+      "Để tìm Top-K lớn nhất, duy trì một Min-Heap kích thước tối đa `k` khi duyệt qua `n` phần tử",
+      "Nếu phần tử mới lớn hơn đỉnh Min-Heap (phần tử nhỏ nhất trong top `k` hiện tại), pop đỉnh ra và đẩy phần tử mới vào",
+      "Tổng độ phức tạp là `O(n log k)` thời gian và `O(k)` bộ nhớ — tốt hơn hẳn `O(n log n)` của full sort khi `k << n` và hỗ trợ tốt dữ liệu dạng stream"
+    ],
+    "keyPointsEn": [
+      "A Binary Heap is a complete binary tree stored in an array: `O(1)` peek, `O(log n)` insert/extract, and `O(n)` bottom-up `heapify`",
+      "To find the Top-K largest items, maintain a Min-Heap capped at size `k` while scanning all `n` elements",
+      "Whenever a new value exceeds the Min-Heap root (the smallest of the current top `k`), pop the root and push the new value",
+      "This achieves `O(n log k)` time and `O(k)` space—beating `O(n log n)` sorting when `k << n` and working smoothly on streaming data"
+    ],
+    "sampleAnswerVi": "Binary Heap có `peek` `O(1)`, `insert`/`extract` `O(log n)` và `heapify` `O(n)`. Để tìm Top-K lớn nhất, duyệt mảng và giữ một Min-Heap cỡ `k` (đẩy số lớn hơn đỉnh vào rồi pop đỉnh), chỉ tốn `O(n log k)` thời gian và `O(k)` RAM — nhanh hơn sort khi `k << n`.",
+    "sampleAnswerEn": "A Binary Heap offers `O(1)` peek, `O(log n)` insert/extract, and `O(n)` heapify. To find Top-K largest values, stream through the array maintaining a size-`k` Min-Heap (replacing the root when a larger item appears), taking `O(n log k)` time and `O(k)` space."
+  },
+  {
+    "slug": "v2-oop-dsa-fresher-08",
+    "skillSlug": "oop-dsa",
+    "role": "fullstack",
+    "level": "fresher",
+    "topic": "Two Pointers & Sliding Window",
+    "promptVi": "Khi nào bạn nên nghĩ tới kỹ thuật Two Pointers và Sliding Window để tối ưu thuật toán từ `O(n²)` xuống `O(n)`? Nêu dấu hiệu nhận biết và một ví dụ mỗi kỹ thuật.",
+    "promptEn": "When should you reach for Two Pointers and Sliding Window techniques to optimize an `O(n²)` algorithm down to `O(n)`? Give recognition cues and one example of each.",
+    "hintVi": "Liên kết Two Pointers với mảng đã sắp xếp/đối xứng và Sliding Window với bài toán đoạn con (subarray/substring) liên tiếp.",
+    "hintEn": "Associate Two Pointers with sorted arrays or in-place partitioning, and Sliding Window with contiguous subarrays/substrings.",
+    "keyPointsVi": [
+      "Two Pointers dùng 2 chỉ số chạy cùng chiều hoặc ngược chiều để loại bỏ vòng lặp lồng nhau, thường đạt `O(n)` thời gian và `O(1)` bộ nhớ phụ",
+      "Ví dụ Two Pointers: tìm cặp 2 số có tổng bằng `target` trong mảng đã sắp xếp, kiểm tra chuỗi đối xứng (palindrome), hoặc lọc trùng tại chỗ",
+      "Sliding Window dùng cho bài toán tìm đoạn con liên tiếp (contiguous subarray/substring) thỏa điều kiện bằng cách mở rộng biên phải `right` và thu hẹp biên trái `left`",
+      "Ví dụ Sliding Window: tìm chuỗi con dài nhất không chứa ký tự lặp (kết hợp HashSet/Map) — mỗi phần tử được thăm tối đa 2 lần nên tổng thời gian là `O(n)`"
+    ],
+    "keyPointsEn": [
+      "Two Pointers moves two indices toward each other or in tandem to eliminate nested loops, typically achieving `O(n)` time and `O(1)` space",
+      "Two Pointers examples: two-sum on a sorted array, palindrome check, or in-place deduplication",
+      "Sliding Window targets contiguous subarray/substring problems by expanding `right` and shrinking `left` whenever a constraint breaks",
+      "Sliding Window example: longest substring without repeating characters (with a Set/Map)—each index advances at most once, giving `O(n)` time"
+    ],
+    "sampleAnswerVi": "Two Pointers hợp với mảng sắp xếp hoặc đối xứng (Two Sum sorted, palindrome), giảm về `O(n)` time, `O(1)` space. Sliding Window dùng cho đoạn con liên tiếp (chuỗi con dài nhất không lặp ký tự) bằng cách co giãn `[left, right]` trong `O(n)`.",
+    "sampleAnswerEn": "Two Pointers suits sorted/symmetric arrays (sorted Two Sum, palindrome), reducing nested loops to `O(n)` time and `O(1)` space. Sliding Window fits contiguous subarrays/substrings (longest unique substring) by adjusting `[left, right]` in `O(n)`."
+  },
+  {
+    "slug": "v2-oop-dsa-fresher-09",
+    "skillSlug": "oop-dsa",
+    "role": "fullstack",
+    "level": "fresher",
+    "topic": "Dynamic Programming",
+    "promptVi": "Một bài toán cần có hai tính chất nào để áp dụng được Dynamic Programming (Quy hoạch động)? So sánh cách tiếp cận Memoization (Top-Down) và Tabulation (Bottom-Up).",
+    "promptEn": "What two properties must a problem have to be solved with Dynamic Programming? Compare Memoization (Top-Down) and Tabulation (Bottom-Up).",
+    "hintVi": "Nhớ hai khái niệm Optimal Substructure và Overlapping Subproblems, rồi so sánh đệ quy + cache với vòng lặp điền bảng.",
+    "hintEn": "Recall Optimal Substructure and Overlapping Subproblems, then contrast cached recursion with iterative table filling.",
+    "keyPointsVi": [
+      "Hai điều kiện của DP: (1) Optimal Substructure (lời giải tối ưu ghép từ lời giải tối ưu của bài toán con) và (2) Overlapping Subproblems (các bài toán con bị tính lặp lại nhiều lần)",
+      "Memoization (Top-Down): giữ nguyên công thức đệ quy tự nhiên và lưu kết quả vào cache để không tính lại; chỉ tính các trạng thái thực sự cần nhưng có chi phí call stack",
+      "Tabulation (Bottom-Up): khởi tạo base case rồi dùng vòng lặp điền dần bảng DP lên đích; tránh rủi ro Stack Overflow và dễ tối ưu bộ nhớ (rolling array)",
+      "Ví dụ kinh điển: Fibonacci, Climbing Stairs, Coin Change hoặc 0/1 Knapsack"
+    ],
+    "keyPointsEn": [
+      "DP requires two properties: Optimal Substructure (optimal solution builds from optimal subproblems) and Overlapping Subproblems (same subproblems recur)",
+      "Memoization (Top-Down) caches recursive calls, computing only reachable states cleanly but incurring call-stack overhead",
+      "Tabulation (Bottom-Up) iteratively fills a DP table from base cases, avoiding Stack Overflow and often enabling space optimization (e.g., keeping only the previous row)",
+      "Classic examples include Climbing Stairs, Coin Change, and 0/1 Knapsack"
+    ],
+    "sampleAnswerVi": "DP cần Optimal Substructure và Overlapping Subproblems. Memoization (Top-Down) dùng đệ quy kèm cache, dễ viết nhưng tốn call stack. Tabulation (Bottom-Up) dùng vòng lặp điền bảng, tránh Stack Overflow và dễ tối ưu không gian nhớ.",
+    "sampleAnswerEn": "DP requires Optimal Substructure and Overlapping Subproblems. Memoization (Top-Down) caches recursive calls—intuitive and lazy, but uses call stack. Tabulation (Bottom-Up) fills a table iteratively, avoiding stack overflow and enabling space optimization."
+  },
+  {
+    "slug": "v2-oop-dsa-fresher-10",
+    "skillSlug": "oop-dsa",
+    "role": "fullstack",
+    "level": "fresher",
+    "topic": "Practical Design Patterns",
+    "promptVi": "Khi nào bạn nên dùng Strategy Pattern và Factory Pattern trong dự án thực tế? Tại sao Singleton Pattern thường bị cảnh báo là dễ biến thành anti-pattern?",
+    "promptEn": "When should you use the Strategy and Factory patterns in real projects, and why is the Singleton pattern often warned against as a potential anti-pattern?",
+    "hintVi": "Liên hệ Strategy với hoán đổi thuật toán, Factory với tách logic khởi tạo đối tượng, và Singleton với global state + unit testing.",
+    "hintEn": "Connect Strategy to swappable algorithms, Factory to decoupled object creation, and Singleton to hidden global state and testability.",
+    "keyPointsVi": [
+      "Strategy Pattern đóng gói các thuật toán/chính sách có thể thay thế nhau sau một interface chung (ví dụ phương thức thanh toán, tính phí ship), giúp tuân thủ OCP và xóa chuỗi `if/else`",
+      "Factory Pattern tập trung hóa và tách rời logic khởi tạo đối tượng khỏi code gọi khi kiểu đối tượng cụ thể phụ thuộc vào cấu hình hoặc đầu vào lúc chạy",
+      "Singleton giới hạn một lớp chỉ có 1 thể hiện duy nhất, nhưng lạm dụng sẽ tạo ra global state ngầm, gây phụ thuộc ẩn (hidden dependencies) giữa các module",
+      "Singleton khó cô lập trạng thái khi chạy unit test song song; trong ứng dụng hiện đại nên ưu tiên Dependency Injection với vòng đời singleton do container quản lý"
+    ],
+    "keyPointsEn": [
+      "Strategy encapsulates interchangeable algorithms behind a shared interface (e.g., payment or shipping calculators), supporting OCP and removing `if/else` chains",
+      "Factory centralizes and decouples object instantiation from callers when the concrete class depends on runtime config or input",
+      "Singleton enforces a single global instance, but overuse introduces hidden global state and tight coupling across modules",
+      "Singletons hinder isolated parallel unit tests; prefer Dependency Injection where a DI container manages singleton lifetimes cleanly"
+    ],
+    "sampleAnswerVi": "Strategy đóng gói thuật toán hoán đổi được qua interface để bỏ `if/else`, còn Factory tách logic khởi tạo theo config/input. Singleton dễ thành anti-pattern vì tạo global state ngầm làm khó mock và vỡ tính độc lập của unit test; nên dùng DI.",
+    "sampleAnswerEn": "Strategy wraps swappable algorithms behind an interface to drop `if/else`, and Factory decouples config-driven instantiation. Singleton often becomes an anti-pattern via hidden global state that breaks test isolation; prefer DI-managed lifetimes."
+  }
+]
