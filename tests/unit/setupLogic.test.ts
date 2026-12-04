@@ -11,47 +11,44 @@ const base: Omit<SessionListRow, 'id' | 'status' | 'started_at'> = {
   total_score: null,
   completed_at: null,
 };
-const NOW = new Date('2026-12-02T05:00:00Z');
 
-describe('canStartSession (AC-05, AC-06, AC-07)', () => {
-  it('còn lượt, không có buổi dở → được bắt đầu', () => {
-    const state = computeSetupState([{ ...base, id: 'a', status: 'completed', started_at: '2026-12-02T01:00:00Z' }], NOW);
+describe('canStartSession (AC-V2-02, AC-06, AC-07)', () => {
+  it('không có buổi dở → được bắt đầu kể cả sau nhiều buổi cùng ngày (không giới hạn quota)', () => {
+    const state = computeSetupState(
+      ['a', 'b', 'c', 'd', 'e'].map((id) => ({
+        ...base,
+        id,
+        status: 'completed' as const,
+        started_at: '2026-12-02T01:00:00Z',
+      }))
+    );
+    expect(state.activeSession).toBeNull();
     expect(canStartSession(state, false)).toBe(true);
     expect(canStartSession(state, true)).toBe(false);
     expect(canStartSession(null, false)).toBe(false);
   });
 
   it('buổi grading_failed không chặn tạo buổi mới (AC-07)', () => {
-    const state = computeSetupState(
-      [{ ...base, id: 'g', status: 'grading_failed', started_at: '2026-12-02T01:00:00Z' }],
-      NOW
-    );
+    const state = computeSetupState([
+      { ...base, id: 'g', status: 'grading_failed', started_at: '2026-12-02T01:00:00Z' },
+    ]);
     expect(state.activeSession).toBeNull();
-    expect(state.remaining).toBe(2);
     expect(canStartSession(state, false)).toBe(true);
   });
 
-  it('có buổi in_progress hoặc hết 0/3 → khóa nút', () => {
-    const active = computeSetupState([{ ...base, id: 'p', status: 'in_progress', started_at: '2026-12-02T01:00:00Z' }], NOW);
+  it('có buổi in_progress → khóa nút bắt đầu (AC-06)', () => {
+    const active = computeSetupState([
+      { ...base, id: 'p', status: 'in_progress', started_at: '2026-12-02T01:00:00Z' },
+    ]);
+    expect(active.activeSession?.id).toBe('p');
     expect(canStartSession(active, false)).toBe(false);
-    const exhausted = computeSetupState(
-      ['a', 'b', 'c'].map((id) => ({ ...base, id, status: 'completed' as const, started_at: '2026-12-02T01:00:00Z' })),
-      NOW
-    );
-    expect(exhausted.remaining).toBe(0);
-    expect(canStartSession(exhausted, false)).toBe(false);
   });
 });
 
-describe('resolveCreateSessionError (409 / 429)', () => {
+describe('resolveCreateSessionError (409)', () => {
   it('409 ACTIVE_SESSION_EXISTS kèm id → chuyển tới buổi đang dở', () => {
     const e = new ApiClientError('ACTIVE_SESSION_EXISTS', 'dở', 409, { activeSessionId: 's9' });
     expect(resolveCreateSessionError(e)).toEqual({ kind: 'redirect', sessionId: 's9' });
-  });
-
-  it('429 → hết lượt, giữ thông báo reset UTC+7 và đánh dấu quota = 0', () => {
-    const e = new ApiClientError('DAILY_QUOTA_EXCEEDED', 'Bạn đã dùng hết 3/3 buổi hôm nay.', 429);
-    expect(resolveCreateSessionError(e)).toEqual({ kind: 'quota_exhausted', message: 'Bạn đã dùng hết 3/3 buổi hôm nay.' });
   });
 
   it('lỗi khác → thông điệp thân thiện', () => {

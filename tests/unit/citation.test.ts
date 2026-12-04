@@ -106,4 +106,16 @@ describe('shared/citation (Unicode NFC, whitespace, punctuation, exact span mapp
     expect(byCriterion.examples.citationStatus).toBe('missing_content');
     expect(byCriterion.examples.originalQuote).toBeNull();
   });
+
+  it('matches English quotes with apostrophes, smart quotes, inline code and punctuation (AC-V2-15, RF #4)', () => {
+    const answer =
+      'In React, `useEffect`’s cleanup runs before the next effect execution; e.g., calling `controller.abort()` prevents race conditions.';
+    const res = verifyQuoteAgainstTurns(
+      '"`useEffect`\'s cleanup runs before the next effect execution;"',
+      [{ id: 'turn-en-1', userAnswer: answer }]
+    );
+    expect(res.verified).toBe(true);
+    expect(res.sourceTurnId).toBe('turn-en-1');
+    expect(res.originalQuote).toBe('`useEffect`’s cleanup runs before the next effect execution');
+  });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GeminiGradingSchema, SubmitAnswerSchema } from '../../shared/schemas';
+import { CreateSessionSchema, GeminiGradingSchema, SubmitAnswerSchema } from '../../shared/schemas';
 
 describe('shared/schemas', () => {
   const validPayload = {
@@ -60,5 +60,34 @@ describe('shared/schemas', () => {
       answerText: '   123456789   ',
     });
     expect(res.success).toBe(false);
+  });
+
+  it('validates V2 CreateSessionSchema (5 roles, mode, language, 1..min(4,N) skills)', () => {
+    const valid = CreateSessionSchema.safeParse({
+      role: 'mobile',
+      level: 'fresher',
+      targetQuestionCount: 5,
+      mode: 'practice',
+      language: 'en',
+      skills: [
+        { type: 'curated', slug: 'git', label: 'Git' },
+        { type: 'custom', label: 'Flutter' },
+      ],
+    });
+    expect(valid.success).toBe(true);
+
+    // Rejects 4 skills when targetQuestionCount = 3 (RF #3)
+    const tooManyFor3 = CreateSessionSchema.safeParse({
+      role: 'fullstack',
+      level: 'fresher',
+      targetQuestionCount: 3,
+      skills: [
+        { type: 'curated', slug: 'javascript-typescript', label: 'JavaScript/TypeScript' },
+        { type: 'curated', slug: 'react', label: 'React' },
+        { type: 'curated', slug: 'nodejs-rest-api', label: 'Node.js/REST API' },
+        { type: 'curated', slug: 'sql-db', label: 'SQL & CSDL' },
+      ],
+    });
+    expect(tooManyFor3.success).toBe(false);
   });
 });

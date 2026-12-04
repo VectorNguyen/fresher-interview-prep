@@ -14,7 +14,6 @@ import { listMySessions } from '../lib/sessionData';
 import { canStartSession, resolveCreateSessionError } from '../lib/setupLogic';
 import { computeSetupState, type CreateSessionResponse, type SetupState } from '../lib/viewModels';
 import type { Level, Role, TargetQuestionCount } from '../../shared/types';
-import { DAILY_SESSION_LIMIT } from '../../shared/quota';
 
 export function SetupPage() {
   const navigate = useNavigate();
@@ -48,7 +47,6 @@ export function SetupPage() {
     };
   }, []);
 
-  const quotaExhausted = state !== null && state.remaining <= 0;
   const activeSession = state?.activeSession ?? null;
   const canStart = canStartSession(state, submitting);
   const loading = state === null && loadError === null;
@@ -69,10 +67,6 @@ export function SetupPage() {
         navigate(`/sessions/${action.sessionId}`);
         return;
       }
-      if (action.kind === 'quota_exhausted') {
-        // Đồng bộ lại quota thật từ DB để hiện trạng thái 0/3.
-        void loadState();
-      }
       setSubmitError(action.message);
       setSubmitting(false);
     }
@@ -88,29 +82,13 @@ export function SetupPage() {
   return (
     <AppLayout>
       <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div className="space-y-1.5">
-            <h1 className="font-headline-lg text-headline-lg text-on-surface tracking-tight">
-              Thiết lập buổi phỏng vấn
-            </h1>
-            <p className="font-body-md text-body-md text-on-surface-variant">
-              Chọn vị trí, mức độ và số câu hỏi chính trước khi bắt đầu.
-            </p>
-          </div>
-          <div className="bg-surface-container-lowest px-4 py-3 rounded-xl shadow-sm" aria-live="polite">
-            {state === null ? (
-              <div aria-busy={loading} className="h-7 w-48 rounded bg-surface-container animate-pulse">
-                <span className="sr-only">{loading ? 'Đang tải lượt...' : 'Chưa tải được lượt'}</span>
-              </div>
-            ) : (
-              <p className="font-headline-sm text-headline-sm text-on-surface">
-                Còn {state.remaining}/{DAILY_SESSION_LIMIT} buổi hôm nay
-              </p>
-            )}
-            <p className="font-body-sm text-body-sm text-on-surface-variant">
-              Lượt mới mở lại lúc 00:00 (giờ Việt Nam, UTC+7)
-            </p>
-          </div>
+        <div className="space-y-1.5">
+          <h1 className="font-headline-lg text-headline-lg text-on-surface tracking-tight">
+            Thiết lập buổi phỏng vấn
+          </h1>
+          <p className="font-body-md text-body-md text-on-surface-variant">
+            Chọn vị trí, mức độ và số câu hỏi chính trước khi bắt đầu.
+          </p>
         </div>
 
         {loadError && (
@@ -118,7 +96,7 @@ export function SetupPage() {
             className="p-3 rounded-lg bg-error-container text-on-error-container flex flex-wrap items-center justify-between gap-3"
             role="alert"
           >
-            <span>Không tải được lượt và buổi đang dở: {loadError}</span>
+            <span>Không tải được thông tin buổi đang dở: {loadError}</span>
             <button
               className="px-4 py-2 rounded-lg bg-primary-container text-on-primary font-semibold hover:bg-primary"
               onClick={() => {
@@ -153,13 +131,6 @@ export function SetupPage() {
               <span className="material-symbols-outlined text-[18px]">play_arrow</span>
               Làm tiếp buổi đang dở
             </Link>
-          </div>
-        )}
-
-        {quotaExhausted && (
-          <div className="p-4 rounded-xl bg-surface-container-highest text-on-surface" role="status">
-            Bạn đã dùng hết {DAILY_SESSION_LIMIT}/{DAILY_SESSION_LIMIT} buổi hôm nay. Lượt mới sẽ mở lại lúc 00:00
-            (giờ Việt Nam, UTC+7).
           </div>
         )}
 

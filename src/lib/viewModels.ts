@@ -1,4 +1,3 @@
-import { countQuotaUsedSessions, computeRemainingQuota } from '../../shared/quota';
 import type {
   CitationStatus,
   Criterion,
@@ -126,7 +125,7 @@ export function validateAnswerText(text: string, minLength: number): string | nu
 }
 
 // ---------------------------------------------------------------------------
-// Màn Setup: quota ngày UTC+7 và buổi đang dở
+// Màn Setup: kiểm tra buổi đang làm dở (không giới hạn số buổi/ngày theo V2)
 // ---------------------------------------------------------------------------
 
 export interface SessionListRow {
@@ -142,17 +141,11 @@ export interface SessionListRow {
 }
 
 export interface SetupState {
-  remaining: number;
   activeSession: SessionListRow | null;
 }
 
-export function computeSetupState(rows: ReadonlyArray<SessionListRow>, now: Date = new Date()): SetupState {
-  const used = countQuotaUsedSessions(
-    rows.map((r) => ({ status: r.status, startedAt: r.started_at })),
-    now
-  );
+export function computeSetupState(rows: ReadonlyArray<SessionListRow>): SetupState {
   return {
-    remaining: computeRemainingQuota(used),
     activeSession: rows.find((r) => r.status === 'in_progress') ?? null,
   };
 }

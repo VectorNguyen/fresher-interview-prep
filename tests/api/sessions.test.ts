@@ -85,26 +85,31 @@ describe('POST /api/sessions — createSession', () => {
     await p.catch((e: ApiError) => expect(e.details).toEqual({ activeSessionId: s.id }));
   });
 
-  it('AC-05: đủ 3 buổi hôm nay (UTC+7, không tính cancelled) → 429 kèm resetAtIso', async () => {
+  it('AC-V2-02: không giới hạn số buổi mỗi ngày — tạo liên tiếp >= 5 buổi cùng ngày UTC+7 đều thành công (không 429)', async () => {
     const today = new Date(NOW).toISOString();
     repo.addSession({ user_id: USER, status: 'completed', started_at: today });
     repo.addSession({ user_id: USER, status: 'ended_early', started_at: today });
     repo.addSession({ user_id: USER, status: 'grading_failed', started_at: today });
-    const p = createSession(deps(), USER, { role: 'backend', level: 'intern', targetQuestionCount: 3 });
-    await expectApiError(p, 429, 'DAILY_QUOTA_EXCEEDED');
-    await p.catch((e: ApiError) =>
-      expect(e.details).toEqual({ resetAtIso: '2026-12-02T17:00:00.000Z' })
-    );
-  });
-
-  it('AC-05: buổi cancelled và buổi hôm qua không tính quota', async () => {
-    const today = new Date(NOW).toISOString();
     repo.addSession({ user_id: USER, status: 'completed', started_at: today });
-    repo.addSession({ user_id: USER, status: 'cancelled', started_at: today });
-    repo.addSession({ user_id: USER, status: 'cancelled', started_at: today });
-    repo.addSession({ user_id: USER, status: 'completed', started_at: '2026-12-01T16:59:00.000Z' });
-    const res = await createSession(deps(), USER, { role: 'backend', level: 'intern', targetQuestionCount: 3 });
-    expect(res.sessionId).toBeTruthy();
+
+    const fifth = await createSession(deps(), USER, {
+      role: 'backend',
+      level: 'intern',
+      targetQuestionCount: 3,
+      mode: 'exam',
+      language: 'vi',
+    });
+    expect(fifth.sessionId).toBeTruthy();
+
+    await repo.updateSession(fifth.sessionId, { status: 'completed' });
+    const sixth = await createSession(deps(), USER, {
+      role: 'backend',
+      level: 'intern',
+      targetQuestionCount: 3,
+      mode: 'practice',
+      language: 'en',
+    });
+    expect(sixth.sessionId).toBeTruthy();
   });
 
   it('AC-07: có buổi grading_failed nhưng không có in_progress → vẫn tạo được buổi mới', async () => {

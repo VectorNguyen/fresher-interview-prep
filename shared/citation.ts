@@ -11,8 +11,12 @@ export interface NormalizedTextWithSpans {
 }
 
 const CLUSTER_RE = /\s+|\P{M}\p{M}*|\p{M}+/gu;
-const EDGE_PUNCT_RE = /^[\p{P}\p{S}\s]+|[\p{P}\p{S}\s]+$/gu;
+const EDGE_PUNCT_RE = /^[\p{P}\s]+|[\p{P}\s]+$/gu;
 const REQUIRED_CRITERIA: Criterion[] = ['accuracy', 'structure', 'examples'];
+
+function normalizeSmartPunctuation(text: string): string {
+  return text.replace(/[’‘ʼ]/g, "'").replace(/[“”]/g, '"');
+}
 
 export function normalizeWithSpanMap(text: string): NormalizedTextWithSpans {
   const chars: string[] = [];
@@ -36,7 +40,7 @@ export function normalizeWithSpanMap(text: string): NormalizedTextWithSpans {
       continue;
     }
 
-    const normalizedCluster = rawCluster.normalize('NFC').toLowerCase();
+    const normalizedCluster = normalizeSmartPunctuation(rawCluster.normalize('NFC')).toLowerCase();
     for (let i = 0; i < normalizedCluster.length; i += 1) {
       chars.push(normalizedCluster[i]);
       origRange.push({ start, end });
@@ -50,8 +54,7 @@ export function normalizeWithSpanMap(text: string): NormalizedTextWithSpans {
 }
 
 export function normalizeCandidateQuote(quote: string): string {
-  return quote
-    .normalize('NFC')
+  return normalizeSmartPunctuation(quote.normalize('NFC'))
     .replace(/\s+/g, ' ')
     .toLowerCase()
     .replace(EDGE_PUNCT_RE, '')

@@ -12,7 +12,6 @@ import {
   type ServiceDeps,
 } from '../../api/_lib/sessionService';
 import type { SessionQuestionRow } from '../../api/_lib/sessionRepo';
-import { countQuotaUsedSessions } from '../../shared/quota';
 import { MemoryRepo } from './helpers/memoryRepo';
 
 const USER = 'user-a';
@@ -106,7 +105,7 @@ describe('POST /skip (AC-14, AC-29)', () => {
     expect(generateContent).not.toHaveBeenCalled();
   });
 
-  it('AC-29: bỏ qua câu N khi M = 0 → cần xác nhận, xác nhận thì cancelled và không trừ quota', async () => {
+  it('AC-29: bỏ qua câu N khi M = 0 → cần xác nhận, xác nhận thì chuyển sang cancelled', async () => {
     const { sessionId, sqs } = await newSession();
     await skipQuestion(deps(), USER, sessionId, { sessionQuestionId: sqs[0].id, confirmCancelIfEmpty: false });
     await skipQuestion(deps(), USER, sessionId, { sessionQuestionId: sqs[1].id, confirmCancelIfEmpty: false });
@@ -125,11 +124,6 @@ describe('POST /skip (AC-14, AC-29)', () => {
     });
     expect(done.outcome).toBe('cancelled');
     expect(sessionRow(sessionId).status).toBe('cancelled');
-    const used = countQuotaUsedSessions(
-      repo.sessions.map((s) => ({ status: s.status, startedAt: s.started_at })),
-      new Date(NOW)
-    );
-    expect(used).toBe(0);
   });
 
   it('bỏ qua câu N khi đã có M ≥ 1 → ready_to_finish', async () => {

@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { countQuotaUsedSessions, DAILY_SESSION_LIMIT, getVietnamDayBoundsUtc } from '../../shared/quota.js';
 import { CreateSessionSchema } from '../../shared/schemas.js';
 import { MAX_FOLLOWUPS, MIN_ANSWER_LENGTH } from '../../shared/stateMachine.js';
 import { AiServiceError } from './gemini.js';
@@ -36,7 +35,7 @@ export const AnswerBodySchema = z.object({
   retryTurnId: z.string().uuid().optional(),
 });
 
-export type CreateSessionInput = z.infer<typeof CreateSessionSchema>;
+export type CreateSessionInput = z.input<typeof CreateSessionSchema>;
 export type AnswerBody = z.infer<typeof AnswerBodySchema>;
 
 function shuffle<T>(items: T[], random: () => number): T[] {
@@ -77,22 +76,7 @@ export async function createSession(deps: ServiceDeps, userId: string, input: Cr
     );
   }
 
-  const now = new Date(nowOf(deps));
-  const bounds = getVietnamDayBoundsUtc(now);
-  const todaySessions = await repo.listSessionsStartedBetween(
-    userId,
-    bounds.startUtc.toISOString(),
-    bounds.endUtc.toISOString()
-  );
-  if (countQuotaUsedSessions(todaySessions, now) >= DAILY_SESSION_LIMIT) {
-    throw new ApiError(
-      'DAILY_QUOTA_EXCEEDED',
-      'Bạn đã dùng hết 3/3 buổi hôm nay. Lượt mới sẽ mở lại lúc 00:00 (giờ Việt Nam, UTC+7).',
-      429,
-      { details: { resetAtIso: bounds.resetAtIso } }
-    );
-  }
-
+  const targetQuestionCount = input.targetQuestionCount ?? 5;
   const [available, seenIds] = await Promise.all([
     repo.listActiveQuestions(input.role, input.level),
     repo.listSeenQuestionIds(userId, input.role, input.level),
@@ -100,10 +84,10 @@ export async function createSession(deps: ServiceDeps, userId: string, input: Cr
   const questionIds = pickQuestionIds(
     available,
     new Set(seenIds),
-    input.targetQuestionCount,
+    targetQuestionCount,
     deps.random ?? Math.random
   );
-  if (questionIds.length < input.targetQuestionCount) {
+  if (questionIds.length < targetQuestionCount) {
     throw new ApiError(
       'NOT_ENOUGH_QUESTIONS',
       'Ngân hàng câu hỏi hiện chưa đủ câu cho vị trí và mức độ này.',
@@ -115,7 +99,7 @@ export async function createSession(deps: ServiceDeps, userId: string, input: Cr
     userId,
     role: input.role,
     level: input.level,
-    targetQuestionCount: input.targetQuestionCount,
+    targetQuestionCount,
     questionIds,
   });
   const sessionQuestions = await repo.listSessionQuestions(sessionId);

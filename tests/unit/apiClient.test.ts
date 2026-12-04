@@ -40,18 +40,23 @@ describe('apiClient', () => {
 
   it('map mã lỗi sang thông báo thân thiện, giữ details', async () => {
     const fetchImpl = vi.fn(async () =>
-      jsonResponse(429, {
-        error: { code: 'DAILY_QUOTA_EXCEEDED', message: 'raw', retryable: false, details: { resetAtIso: 'x' } },
+      jsonResponse(409, {
+        error: {
+          code: 'ACTIVE_SESSION_EXISTS',
+          message: 'raw',
+          retryable: false,
+          details: { activeSessionId: 's99' },
+        },
       })
     );
     const apiFetch = createApiFetch({ getAccessToken: async () => 'tok', fetchImpl });
     const err = await apiFetch('/api/sessions', { body: {} }).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ApiClientError);
     const e = err as ApiClientError;
-    expect(e.code).toBe('DAILY_QUOTA_EXCEEDED');
-    expect(e.status).toBe(429);
-    expect(e.message).toBe(FRIENDLY_MESSAGES.DAILY_QUOTA_EXCEEDED);
-    expect(e.details).toEqual({ resetAtIso: 'x' });
+    expect(e.code).toBe('ACTIVE_SESSION_EXISTS');
+    expect(e.status).toBe(409);
+    expect(e.message).toBe(FRIENDLY_MESSAGES.ACTIVE_SESSION_EXISTS);
+    expect(e.details).toEqual({ activeSessionId: 's99' });
     expect(e.retryable).toBe(false);
   });
 
