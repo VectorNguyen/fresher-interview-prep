@@ -18,6 +18,7 @@ import {
 import type {
   FinishMode,
   GeminiGradingResult,
+  InterviewLanguage,
   Level,
   QuestionStatus,
   Role,
@@ -26,6 +27,7 @@ import type {
   TurnPromptType,
   VerifiedEvidenceItem,
 } from '../../shared/types.js';
+import { resolveKnowledgeForLanguage, resolveQuestionPrompt } from './sessionCommon.js';
 import {
   MIN_MEANINGFUL_CALL_MS,
   callGeminiStructured,
@@ -48,6 +50,7 @@ export interface TurnForGrading {
 export interface GradeTurnWithVerificationParams {
   role: Role;
   level: Level;
+  language?: InterviewLanguage;
   questionPrompt: string;
   keyPoints: string[];
   followupCount: 0 | 1 | 2;
@@ -93,6 +96,7 @@ export async function gradeTurnWithVerification(
   const builtPrompt = buildGradingPrompt({
     role: params.role,
     level: params.level,
+    language: params.language,
     questionPrompt: params.questionPrompt,
     keyPoints: params.keyPoints,
     followupCount: params.followupCount,
@@ -316,6 +320,7 @@ export interface BatchGradingContext {
   repo: SessionRepo;
   role: Role;
   level: Level;
+  language?: InterviewLanguage;
   deadlineMs: number;
   now?: () => number;
   client?: GeminiClientLike;
@@ -352,11 +357,14 @@ async function gradeQuestionForced(
   const now = ctx.now ?? (() => Date.now());
   if (turns.length === 0 || ctx.deadlineMs - now() < STOP_BEFORE_DEADLINE_MS) return null;
   try {
-    const keyPoints = await ctx.repo.getKeyPoints(sq.questionId);
+    const lang: InterviewLanguage = ctx.language ?? 'vi';
+    const knowledge = await ctx.repo.getQuestionKnowledge(sq.questionId);
+    const { keyPoints } = resolveKnowledgeForLanguage(knowledge, lang);
     return await gradeTurnWithVerification({
       role: ctx.role,
       level: ctx.level,
-      questionPrompt: sq.promptText,
+      language: lang,
+      questionPrompt: resolveQuestionPrompt(sq, lang),
       keyPoints,
       followupCount: sq.followupCount,
       offTopicWarned: sq.offTopicWarned,

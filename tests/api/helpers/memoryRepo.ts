@@ -362,6 +362,10 @@ export class MemoryRepo implements SessionRepo {
           source: q?.source ?? 'curated',
           skillLabel: sq.skill_label,
           hintUsed: sq.hint_used,
+          finalAccuracy: sq.final_accuracy,
+          finalStructure: sq.final_structure,
+          finalExamples: sq.final_examples,
+          finalScore: sq.final_score,
         };
       });
   }
@@ -386,6 +390,64 @@ export class MemoryRepo implements SessionRepo {
   async getKeyPoints(questionId: string) {
     this.log.push('getKeyPoints');
     return this.questions.find((q) => q.id === questionId)?.keyPoints ?? [];
+  }
+
+  async getQuestionKnowledge(questionId: string) {
+    this.log.push('getKeyPoints');
+    const q = this.questions.find((x) => x.id === questionId);
+    return {
+      questionId,
+      keyPointsVi: q?.keyPointsVi ?? q?.keyPoints ?? [],
+      keyPointsEn: q?.keyPointsEn ?? [],
+      hintVi: q?.hintVi ?? null,
+      hintEn: q?.hintEn ?? null,
+      sampleAnswerVi: q?.sampleAnswerVi ?? null,
+      sampleAnswerEn: q?.sampleAnswerEn ?? null,
+    };
+  }
+
+  async listQuestionKnowledge(questionIds: ReadonlyArray<string>) {
+    const map = new Map<
+      string,
+      {
+        questionId: string;
+        keyPointsVi: string[];
+        keyPointsEn: string[];
+        hintVi: string | null;
+        hintEn: string | null;
+        sampleAnswerVi: string | null;
+        sampleAnswerEn: string | null;
+      }
+    >();
+    for (const qid of new Set(questionIds)) {
+      const q = this.questions.find((x) => x.id === qid);
+      if (q) {
+        map.set(qid, {
+          questionId: qid,
+          keyPointsVi: q.keyPointsVi ?? q.keyPoints,
+          keyPointsEn: q.keyPointsEn ?? [],
+          hintVi: q.hintVi,
+          hintEn: q.hintEn,
+          sampleAnswerVi: q.sampleAnswerVi,
+          sampleAnswerEn: q.sampleAnswerEn,
+        });
+      }
+    }
+    return map;
+  }
+
+  async listEvidenceQuotes(sessionId: string) {
+    const sqIds = new Set(this.sessionQuestions.filter((sq) => sq.session_id === sessionId).map((sq) => sq.id));
+    return this.evidence
+      .filter((e) => sqIds.has(e.sessionQuestionId))
+      .map((e) => ({
+        sessionQuestionId: e.sessionQuestionId,
+        sourceTurnId: e.sourceTurnId,
+        criterion: e.criterion,
+        feedbackText: e.feedbackText,
+        originalQuote: e.originalQuote,
+        citationStatus: e.citationStatus,
+      }));
   }
 
   async insertTurn(input: {
@@ -491,9 +553,12 @@ export class MemoryRepo implements SessionRepo {
       (v) => v !== undefined && v !== null
     );
     if (hasScore) {
-      // Mô phỏng trigger enforce_no_scores_while_active.
+      // Mô phỏng trigger V2 enforce_no_scores_while_active.
       const parent = this.sessions.find((s) => s.id === sq.session_id)!;
-      if (parent.status !== 'completed' && parent.status !== 'ended_early') {
+      const nextStatus = patch.status ?? sq.status;
+      const allowedPractice =
+        parent.status === 'in_progress' && parent.mode === 'practice' && nextStatus === 'answered';
+      if (parent.status !== 'completed' && parent.status !== 'ended_early' && !allowedPractice) {
         throw new Error('Cannot persist final question scores while parent session is active');
       }
     }

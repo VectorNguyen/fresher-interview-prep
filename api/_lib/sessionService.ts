@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { CreateSessionSchema } from '../../shared/schemas.js';
+import { CreateSessionSchema, HintRequestSchema } from '../../shared/schemas.js';
+import { calculateQuestionScore, toScore100 } from '../../shared/scoring.js';
 import { allocateQuestionsBySkills, validateSelectedSkills } from '../../shared/skills.js';
 import { MAX_FOLLOWUPS, MIN_ANSWER_LENGTH } from '../../shared/stateMachine.js';
 import { generateCustomSkillQuestions } from './aiQuestionGenerator.js';
@@ -10,14 +11,16 @@ import {
   assertInProgress,
   loadOwnedSession,
   nowOf,
+  resolveKnowledgeForLanguage,
   resolveQuestionPrompt,
   toQuestionView,
+  type PracticeFeedbackPayload,
   type QuestionView,
   type ServiceDeps,
 } from './sessionCommon.js';
 import type { SessionQuestionRow, SessionRepo, SessionRow, TurnRow } from './sessionRepo.js';
 
-export type { QuestionView, ServiceDeps } from './sessionCommon.js';
+export type { PracticeFeedbackPayload, QuestionView, ServiceDeps } from './sessionCommon.js';
 export {
   cancelSession,
   finishSession,
@@ -40,6 +43,7 @@ export const AnswerBodySchema = z.object({
 
 export type CreateSessionInput = z.input<typeof CreateSessionSchema>;
 export type AnswerBody = z.infer<typeof AnswerBodySchema>;
+export type HintBody = z.infer<typeof HintRequestSchema>;
 
 function shuffle<T>(items: T[], random: () => number): T[] {
   const arr = [...items];
@@ -217,6 +221,29 @@ export async function createSession(deps: ServiceDeps, userId: string, input: Cr
 // GET /api/sessions/:id  — không bao giờ trả điểm hay key_points
 // ---------------------------------------------------------------------------
 
+export interface SessionViewQuestionItem {
+  id: string;
+  orderIndex: number;
+  promptText: string | null;
+  status: SessionQuestionRow['status'];
+  followupCount: SessionQuestionRow['followupCount'];
+  skillLabel: string | null;
+  source: SessionQuestionRow['source'];
+  hintUsed: boolean;
+  hintText?: string | null;
+  practiceFeedback?: PracticeFeedbackPayload | null;
+  turns: Array<{
+    id: string;
+    turnIndex: number;
+    promptType: TurnRow['promptType'];
+    promptText: string;
+    userAnswer: string;
+    aiFollowUpQuestion: string | null;
+    gradingStatus: TurnRow['gradingStatus'];
+    createdAt: string;
+  }>;
+}
+
 export async function getSessionView(deps: ServiceDeps, userId: string, sessionId: string) {
   const session = await loadOwnedSession(deps.repo, userId, sessionId);
   const [sessionQuestions, turns] = await Promise.all([
@@ -224,20 +251,20 @@ export async function getSessionView(deps: ServiceDeps, userId: string, sessionI
     deps.repo.listTurns(sessionId),
   ]);
 
-  return {
-    session: {
-      id: session.id,
-      role: session.role,
-      level: session.level,
-      mode: session.mode,
-      language: session.language,
-      selectedSkills: session.selectedSkills,
-      targetQuestionCount: session.targetQuestionCount,
-      status: session.status,
-      answeredCount: session.answeredCount,
-      startedAt: session.startedAt,
-    },
-    questions: sessionQuestions.map((sq) => ({
+  const isPractice = session.mode === 'practice';
+  const [evidenceRows, knowledgeMap] = isPractice
+    ? await Promise.all([
+        deps.repo.listEvidenceQuotes(sessionId),
+        deps.repo.listQuestionKnowledge(
+          sessionQuestions
+            .filter((sq) => (sq.hintUsed && sq.status !== 'pending') || sq.status === 'answered')
+            .map((sq) => sq.questionId)
+        ),
+      ])
+    : [[], new Map()];
+
+  const questions: SessionViewQuestionItem[] = sessionQuestions.map((sq) => {
+    const base: SessionViewQuestionItem = {
       id: sq.id,
       orderIndex: sq.orderIndex,
       // Câu chưa tới lượt không lộ nội dung trước.
@@ -260,12 +287,113 @@ export async function getSessionView(deps: ServiceDeps, userId: string, sessionI
           gradingStatus: t.gradingStatus,
           createdAt: t.createdAt,
         })),
-    })),
+    };
+
+    if (!isPractice) {
+      return base;
+    }
+
+    const knowledge = resolveKnowledgeForLanguage(knowledgeMap.get(sq.questionId), session.language);
+    const hintText = sq.hintUsed && sq.status !== 'pending' ? knowledge.hintText : null;
+    let practiceFeedback: PracticeFeedbackPayload | null = null;
+    if (sq.status === 'answered' && sq.finalScore !== null) {
+      const sqEvidence = evidenceRows
+        .filter((e) => e.sessionQuestionId === sq.id)
+        .map((e) => ({
+          criterion: e.criterion,
+          feedbackText: e.feedbackText,
+          originalQuote: e.originalQuote,
+          sourceTurnId: e.sourceTurnId,
+          citationStatus: e.citationStatus,
+        }));
+      practiceFeedback = {
+        score100: toScore100(sq.finalScore),
+        criteria100: {
+          accuracy: toScore100(sq.finalAccuracy ?? 0),
+          structure: toScore100(sq.finalStructure ?? 0),
+          examples: toScore100(sq.finalExamples ?? 0),
+        },
+        evidence: sqEvidence,
+        lowCitationConfidence: sq.lowCitationConfidence,
+        referenceAnswer: {
+          keyPoints: knowledge.keyPoints,
+          sampleAnswer: knowledge.sampleAnswer,
+        },
+        hintUsed: sq.hintUsed,
+      };
+    }
+
+    return {
+      ...base,
+      hintText,
+      practiceFeedback,
+    };
+  });
+
+  return {
+    session: {
+      id: session.id,
+      role: session.role,
+      level: session.level,
+      mode: session.mode,
+      language: session.language,
+      selectedSkills: session.selectedSkills,
+      targetQuestionCount: session.targetQuestionCount,
+      status: session.status,
+      answeredCount: session.answeredCount,
+      startedAt: session.startedAt,
+    },
+    questions,
   };
 }
 
 // ---------------------------------------------------------------------------
-// POST /api/sessions/:id/answer — lưu lượt trước khi gọi Gemini, ẩn điểm
+// POST /api/sessions/:id/hint — chỉ chế độ Ôn tập (0 lần gọi Gemini, AC-V2-06)
+// ---------------------------------------------------------------------------
+
+export async function requestHint(
+  deps: ServiceDeps,
+  userId: string,
+  sessionId: string,
+  body: HintBody
+): Promise<{ sessionQuestionId: string; hintText: string; hintUsed: true }> {
+  const { repo } = deps;
+  const session = await loadOwnedSession(repo, userId, sessionId);
+  assertInProgress(session);
+
+  if (session.mode !== 'practice') {
+    throw new ApiError('HINT_NOT_ALLOWED_IN_EXAM', 'Gợi ý chỉ khả dụng trong chế độ Ôn tập.', 403);
+  }
+
+  const questions = await repo.listSessionQuestions(sessionId);
+  const sq = questions.find((q) => q.id === body.sessionQuestionId);
+  if (!sq) {
+    throw new ApiError('QUESTION_NOT_FOUND', 'Không tìm thấy câu hỏi trong buổi phỏng vấn.', 404);
+  }
+  if (sq.status !== 'in_progress') {
+    throw new ApiError('INVALID_SESSION_STATE', 'Chỉ có thể xem gợi ý cho câu hỏi đang trả lời.', 409);
+  }
+
+  const knowledge = await repo.getQuestionKnowledge(sq.questionId);
+  const { hintText } = resolveKnowledgeForLanguage(knowledge, session.language);
+
+  if (!sq.hintUsed) {
+    await repo.updateSessionQuestion(sq.id, { hint_used: true });
+  }
+
+  return {
+    sessionQuestionId: sq.id,
+    hintText:
+      hintText ??
+      (session.language === 'en'
+        ? 'Focus on the core mechanism, explain why it works, and include one concrete example.'
+        : 'Tập trung vào cơ chế cốt lõi, giải thích lý do hoạt động và nêu ít nhất một ví dụ thực tế.'),
+    hintUsed: true,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// POST /api/sessions/:id/answer — lưu lượt trước khi gọi Gemini
 // ---------------------------------------------------------------------------
 
 export type AnswerOutcome =
@@ -282,12 +410,14 @@ export type AnswerOutcome =
       followupCount: number;
       answeredCount: number;
       nextQuestion: QuestionView;
+      practiceFeedback?: PracticeFeedbackPayload;
     }
   | {
       turnId: string;
       outcome: 'ready_to_finish';
       followupCount: number;
       answeredCount: number;
+      practiceFeedback?: PracticeFeedbackPayload;
     };
 
 async function resolveTurnToGrade(
@@ -338,7 +468,7 @@ async function resolveTurnToGrade(
     throw new ApiError('INVALID_SESSION_STATE', 'Câu hỏi này đã hết lượt trả lời.', 409);
   }
   const isMain = turnIndex === 1;
-  const promptText = isMain ? sq.promptText : latest?.aiFollowUpQuestion;
+  const promptText = isMain ? resolveQuestionPrompt(sq, session.language) : latest?.aiFollowUpQuestion;
   if (!promptText) {
     throw new ApiError('INVALID_SESSION_STATE', 'Câu hỏi này không còn câu hỏi tiếp nối để trả lời.', 409);
   }
@@ -386,16 +516,23 @@ export async function submitAnswer(
   const turn = await resolveTurnToGrade(repo, session, sq, sqTurns, body);
   const turnsForGrading = [...sqTurns.filter((t) => t.id !== turn.id), turn];
 
+  const isPractice = session.mode === 'practice';
+  const questionPrompt = resolveQuestionPrompt(sq, session.language);
+  let resolvedKnowledge: { hintText: string | null; keyPoints: string[]; sampleAnswer: string | null };
+
   let graded;
   try {
-    const keyPoints = await repo.getKeyPoints(sq.questionId);
+    const knowledge = await repo.getQuestionKnowledge(sq.questionId);
+    resolvedKnowledge = resolveKnowledgeForLanguage(knowledge, session.language);
     graded = await gradeTurnWithVerification({
       role: session.role,
       level: session.level,
-      questionPrompt: sq.promptText,
-      keyPoints,
+      language: session.language,
+      questionPrompt,
+      keyPoints: resolvedKnowledge.keyPoints,
       followupCount: sq.followupCount,
       offTopicWarned: sq.offTopicWarned,
+      forceCloseQuestion: isPractice,
       turns: turnsForGrading.map((t) => ({
         id: t.id,
         turnIndex: t.turnIndex,
@@ -463,7 +600,7 @@ export async function submitAnswer(
     };
   }
 
-  // Chốt câu: lưu nhận xét + trích dẫn đã xác thực (client chỉ đọc được khi buổi kết thúc).
+  // Chốt câu: lưu nhận xét + trích dẫn đã xác thực.
   await repo.updateTurn(turn.id, { grading_status: 'graded', ai_follow_up_question: null });
   await repo.insertEvidenceQuotes(
     graded.verifiedEvidence.map((e) => ({
@@ -475,30 +612,66 @@ export async function submitAnswer(
       citationStatus: e.citationStatus,
     }))
   );
-  await repo.updateSessionQuestion(sq.id, {
-    status: 'answered',
-    off_topic_warned: transition.nextOffTopicWarned,
-    low_citation_confidence: graded.lowCitationConfidence,
-  });
+
+  let practiceFeedback: PracticeFeedbackPayload | undefined;
+  if (isPractice) {
+    const { accuracy, structure, examples } = graded.gradingResult.scores;
+    const finalScore =
+      Math.round((calculateQuestionScore(accuracy, structure, examples) + Number.EPSILON) * 10) / 10;
+    await repo.updateSessionQuestion(sq.id, {
+      status: 'answered',
+      off_topic_warned: transition.nextOffTopicWarned,
+      low_citation_confidence: graded.lowCitationConfidence,
+      final_accuracy: accuracy,
+      final_structure: structure,
+      final_examples: examples,
+      final_score: finalScore,
+    });
+    practiceFeedback = {
+      score100: toScore100(finalScore),
+      criteria100: {
+        accuracy: toScore100(accuracy),
+        structure: toScore100(structure),
+        examples: toScore100(examples),
+      },
+      evidence: graded.verifiedEvidence,
+      lowCitationConfidence: graded.lowCitationConfidence,
+      referenceAnswer: {
+        keyPoints: resolvedKnowledge.keyPoints,
+        sampleAnswer: resolvedKnowledge.sampleAnswer,
+      },
+      hintUsed: sq.hintUsed,
+    };
+  } else {
+    // Thi thật: tuyệt đối không lưu final_* điểm khi buổi đang in_progress.
+    await repo.updateSessionQuestion(sq.id, {
+      status: 'answered',
+      off_topic_warned: transition.nextOffTopicWarned,
+      low_citation_confidence: graded.lowCitationConfidence,
+    });
+  }
+
   const answeredCount = session.answeredCount + 1;
   await repo.updateSession(session.id, { answered_count: answeredCount });
 
   const next = sessionQuestions.find((q) => q.orderIndex === sq.orderIndex + 1);
   if (next) {
     await repo.updateSessionQuestion(next.id, { status: 'in_progress' });
-    return {
+    const baseNext = {
       turnId: turn.id,
-      outcome: 'next_question',
+      outcome: 'next_question' as const,
       followupCount: transition.nextFollowupCount,
       answeredCount,
-      nextQuestion: toQuestionView({ ...next, status: 'in_progress' }),
+      nextQuestion: toQuestionView({ ...next, status: 'in_progress' }, session.language),
     };
+    return practiceFeedback ? { ...baseNext, practiceFeedback } : baseNext;
   }
 
-  return {
+  const baseFinish = {
     turnId: turn.id,
-    outcome: 'ready_to_finish',
+    outcome: 'ready_to_finish' as const,
     followupCount: transition.nextFollowupCount,
     answeredCount,
   };
+  return practiceFeedback ? { ...baseFinish, practiceFeedback } : baseFinish;
 }
