@@ -129,7 +129,7 @@ describe('validateAnswerText (AC-09 chặn tại UI)', () => {
   });
 });
 
-describe('computeSetupState (quota UTC+7, buổi đang dở)', () => {
+describe('computeSetupState (buổi đang làm dở — không giới hạn quota V2)', () => {
   const base: Omit<SessionListRow, 'id' | 'status' | 'started_at'> = {
     role: 'backend',
     level: 'intern',
@@ -138,18 +138,12 @@ describe('computeSetupState (quota UTC+7, buổi đang dở)', () => {
     total_score: null,
     completed_at: null,
   };
-  it('không tính buổi cancelled và buổi hôm qua (UTC+7)', () => {
-    const now = new Date('2026-12-02T05:00:00Z'); // 12:00 VN
-    const state = computeSetupState(
-      [
-        { ...base, id: 'a', status: 'completed', started_at: '2026-12-02T01:00:00Z' },
-        { ...base, id: 'b', status: 'cancelled', started_at: '2026-12-02T02:00:00Z' },
-        { ...base, id: 'c', status: 'completed', started_at: '2026-12-01T16:59:59Z' }, // 23:59:59 hôm qua VN
-        { ...base, id: 'd', status: 'in_progress', started_at: '2026-12-02T04:00:00Z' },
-      ],
-      now
-    );
-    expect(state.remaining).toBe(1);
+  it('trả về đúng buổi in_progress nếu có, bỏ qua completed/cancelled', () => {
+    const state = computeSetupState([
+      { ...base, id: 'a', status: 'completed', started_at: '2026-12-02T01:00:00Z' },
+      { ...base, id: 'b', status: 'cancelled', started_at: '2026-12-02T02:00:00Z' },
+      { ...base, id: 'd', status: 'in_progress', started_at: '2026-12-02T04:00:00Z' },
+    ]);
     expect(state.activeSession?.id).toBe('d');
   });
 });

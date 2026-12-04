@@ -16,6 +16,17 @@ function roundTo3(value: number): number {
   return Math.round((value + Number.EPSILON) * 1000) / 1000;
 }
 
+/** Quy đổi điểm nội bộ thang 0–5 sang điểm hiển thị thang 0–100 (AC-V2-20). */
+export function toScore100(score5: number): number {
+  const clamped = Math.max(0, Math.min(5, score5));
+  return Math.round(clamped * 20);
+}
+
+export function toScore100OrNull(score5: number | null | undefined): number | null {
+  if (score5 === null || score5 === undefined || !Number.isFinite(score5)) return null;
+  return toScore100(score5);
+}
+
 export function calculateQuestionScore(
   accuracy: number,
   structure: number,
@@ -97,6 +108,8 @@ export function computeHistoryAnalytics(
   const finished = sessions
     .filter((s) => {
       if (s.status !== 'completed' && s.status !== 'ended_early') return false;
+      // Biểu đồ xu hướng & delta chỉ tính các buổi Thi thật (exam); mặc định buổi V1 không có mode là exam (AC-V2-21).
+      if ((s.mode ?? 'exam') !== 'exam') return false;
       if (s.totalScore === null || s.avgAccuracy === null || s.avgStructure === null || s.avgExamples === null) {
         return false;
       }

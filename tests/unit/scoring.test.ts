@@ -4,6 +4,8 @@ import {
   calculateSessionScores,
   calculateValidCitationRatio,
   computeHistoryAnalytics,
+  toScore100,
+  toScore100OrNull,
 } from '../../shared/scoring';
 import type { HistorySessionRecord } from '../../shared/types';
 
@@ -155,5 +157,68 @@ describe('shared/scoring (50/25/25, N-division, citation ratio, history analytic
       's2-fe-int',
       's3-be-int',
     ]);
+  });
+
+  it('converts 0-5 scores cleanly to integer 0-100 display scale (AC-V2-20)', () => {
+    expect(toScore100(3.8)).toBe(76);
+    expect(toScore100(3.25)).toBe(65);
+    expect(toScore100(0)).toBe(0);
+    expect(toScore100(5)).toBe(100);
+    expect(toScore100OrNull(null)).toBeNull();
+    expect(toScore100OrNull(4.0)).toBe(80);
+  });
+
+  it('excludes practice sessions from Exam trend analytics and computes delta on Exam sessions only (AC-V2-21)', () => {
+    const sessions: HistorySessionRecord[] = [
+      {
+        id: 'exam-1',
+        role: 'fullstack',
+        level: 'fresher',
+        mode: 'exam',
+        targetQuestionCount: 5,
+        answeredCount: 5,
+        status: 'completed',
+        totalScore: 3.4,
+        avgAccuracy: 3.4,
+        avgStructure: 3.4,
+        avgExamples: 3.4,
+        startedAt: '2026-12-01T02:00:00Z',
+        completedAt: '2026-12-01T02:30:00Z',
+      },
+      {
+        id: 'practice-1',
+        role: 'fullstack',
+        level: 'fresher',
+        mode: 'practice',
+        targetQuestionCount: 5,
+        answeredCount: 5,
+        status: 'completed',
+        totalScore: 4.8,
+        avgAccuracy: 4.8,
+        avgStructure: 4.8,
+        avgExamples: 4.8,
+        startedAt: '2026-12-02T02:00:00Z',
+        completedAt: '2026-12-02T02:20:00Z',
+      },
+      {
+        id: 'exam-2',
+        role: 'fullstack',
+        level: 'fresher',
+        mode: 'exam',
+        targetQuestionCount: 5,
+        answeredCount: 5,
+        status: 'completed',
+        totalScore: 3.8,
+        avgAccuracy: 4.0,
+        avgStructure: 3.6,
+        avgExamples: 3.6,
+        startedAt: '2026-12-03T02:00:00Z',
+        completedAt: '2026-12-03T02:30:00Z',
+      },
+    ];
+    const analytics = computeHistoryAnalytics(sessions, { role: 'all', level: 'all' });
+    expect(analytics.finishedCount).toBe(2);
+    expect(analytics.trendPoints.map((p) => p.sessionId)).toEqual(['exam-1', 'exam-2']);
+    expect(analytics.latestDeltaSameRoleLevel).toBe(0.4);
   });
 });

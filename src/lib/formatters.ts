@@ -4,6 +4,8 @@ export const ROLE_LABELS: Record<Role, string> = {
   frontend: 'Frontend',
   backend: 'Backend',
   fullstack: 'Fullstack',
+  mobile: 'Mobile',
+  devops: 'DevOps',
 };
 
 export const LEVEL_LABELS: Record<Level, string> = {

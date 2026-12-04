@@ -1,6 +1,13 @@
-export type Role = 'frontend' | 'backend' | 'fullstack';
+export type Role = 'frontend' | 'backend' | 'fullstack' | 'mobile' | 'devops';
 export type Level = 'intern' | 'fresher';
 export type TargetQuestionCount = 3 | 5 | 7;
+export type SessionMode = 'exam' | 'practice';
+export type InterviewLanguage = 'vi' | 'en';
+export type QuestionSource = 'curated' | 'ai_generated';
+
+export type SelectedSkillInput =
+  | { type: 'curated'; slug: string; label: string }
+  | { type: 'custom'; label: string };
 
 export type SessionStatus =
   | 'in_progress'
@@ -83,6 +90,9 @@ export interface HistorySessionRecord {
   id: string;
   role: Role;
   level: Level;
+  mode?: SessionMode;
+  language?: InterviewLanguage;
+  selectedSkills?: SelectedSkillInput[];
   targetQuestionCount: TargetQuestionCount;
   answeredCount: number;
   status: SessionStatus;
@@ -97,6 +107,7 @@ export interface HistorySessionRecord {
 export interface HistoryFilter {
   role?: Role | 'all';
   level?: Level | 'all';
+  mode?: SessionMode | 'all';
 }
 
 export interface HistoryMetrics {

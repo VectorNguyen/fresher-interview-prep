@@ -25,7 +25,6 @@ export const FRIENDLY_MESSAGES: Record<string, string> = {
   UNAUTHORIZED: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
   ACTIVE_SESSION_EXISTS:
     'Bạn đang có một buổi phỏng vấn chưa hoàn tất. Hãy tiếp tục buổi đang dở trước khi tạo buổi mới.',
-  DAILY_QUOTA_EXCEEDED: 'Bạn đã dùng hết 3/3 buổi hôm nay. Lượt mới sẽ mở lại lúc 00:00 (giờ Việt Nam, UTC+7).',
   AI_TIMEOUT:
     'AI đang bận hoặc phản hồi chậm. Câu trả lời của bạn đã được lưu an toàn — bạn có thể thử lại hoặc bỏ qua follow-up để sang câu tiếp.',
   AI_GRADING_FAILED:

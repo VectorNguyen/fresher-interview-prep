@@ -1,8 +1,11 @@
 import { z } from 'zod';
+import { validateSelectedSkills } from './skills.js';
 import type { Criterion } from './types.js';
 
-export const RoleSchema = z.enum(['frontend', 'backend', 'fullstack']);
+export const RoleSchema = z.enum(['frontend', 'backend', 'fullstack', 'mobile', 'devops']);
 export const LevelSchema = z.enum(['intern', 'fresher']);
+export const SessionModeSchema = z.enum(['exam', 'practice']);
+export const InterviewLanguageSchema = z.enum(['vi', 'en']);
 export const TargetQuestionCountSchema = z.union([
   z.literal(3),
   z.literal(5),
@@ -10,10 +13,42 @@ export const TargetQuestionCountSchema = z.union([
 ]);
 export const CriterionSchema = z.enum(['accuracy', 'structure', 'examples']);
 
-export const CreateSessionSchema = z.object({
-  role: RoleSchema,
-  level: LevelSchema,
-  targetQuestionCount: TargetQuestionCountSchema.default(5),
+export const SelectedSkillInputSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('curated'),
+    slug: z.string().trim().min(1),
+    label: z.string().trim().min(1),
+  }),
+  z.object({
+    type: z.literal('custom'),
+    label: z.string(),
+  }),
+]);
+
+export const CreateSessionSchema = z
+  .object({
+    role: RoleSchema,
+    level: LevelSchema,
+    targetQuestionCount: TargetQuestionCountSchema.default(5),
+    mode: SessionModeSchema.default('exam'),
+    language: InterviewLanguageSchema.default('vi'),
+    skills: z.array(SelectedSkillInputSchema).optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.skills !== undefined) {
+      const check = validateSelectedSkills(data.skills, data.targetQuestionCount);
+      if (!check.ok) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['skills'],
+          message: check.message,
+        });
+      }
+    }
+  });
+
+export const HintRequestSchema = z.object({
+  sessionQuestionId: z.string().uuid(),
 });
 
 export const SubmitAnswerSchema = z.object({
