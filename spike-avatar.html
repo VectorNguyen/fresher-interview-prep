@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Spike V2 Avatar — Piper TTS + HeadAudio + TalkingHead</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: #0f172a; color: #f8fafc; }
+      .layout { display: grid; grid-template-columns: 420px 1fr; gap: 16px; max-width: 1100px; margin: 0 auto; }
+      #avatar { width: 420px; height: 420px; background: #1e293b; border-radius: 12px; overflow: hidden; border: 1px solid #334155; }
+      .panel { background: #1e293b; border-radius: 12px; padding: 16px; border: 1px solid #334155; }
+      .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+      button { padding: 8px 14px; border-radius: 8px; border: 1px solid #475569; background: #2563eb; color: #fff; cursor: pointer; font-weight: 600; }
+      button:disabled { opacity: 0.5; cursor: not-allowed; }
+      pre { background: #0f172a; padding: 12px; border-radius: 8px; font-size: 12px; max-height: 260px; overflow: auto; white-space: pre-wrap; }
+      .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #334155; font-size: 12px; margin-right: 6px; }
+    </style>
+  </head>
+  <body>
+    <div class="layout">
+      <div>
+        <div id="avatar"></div>
+        <div style="margin-top: 8px">
+          <span class="badge" id="status-badge">init</span>
+          <span class="badge" id="fps-badge">FPS: --</span>
+          <span class="badge" id="viseme-badge">Viseme: --</span>
+        </div>
+      </div>
+      <div class="panel">
+        <h2 style="margin-top: 0">Phase 2a Throwaway Spike (Method B)</h2>
+        <div class="row">
+          <button id="btn-init">1. Init Avatar + HeadAudio</button>
+          <button id="btn-speak-vi" disabled>2. Speak VI (vais1000-medium)</button>
+          <button id="btn-speak-en" disabled>3. Speak EN (hfc_female-medium)</button>
+          <button id="btn-speak-vi-warm" disabled>4. Speak VI (Warm Cache)</button>
+        </div>
+        <div class="row">
+          <button id="btn-state-idle" disabled>Idle</button>
+          <button id="btn-state-listening" disabled>Listening</button>
+          <button id="btn-state-thinking" disabled>Thinking</button>
+        </div>
+        <pre id="log"></pre>
+      </div>
+    </div>
+    <script type="module" src="/src/spike-avatar.ts"></script>
+  </body>
+</html>
