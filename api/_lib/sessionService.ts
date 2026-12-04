@@ -24,10 +24,13 @@ export type { PracticeFeedbackPayload, QuestionView, ServiceDeps } from './sessi
 export {
   cancelSession,
   finishSession,
+  getSessionReport,
   regradeSession,
   skipFollowup,
   skipQuestion,
   FINISH_DEADLINE_BUDGET_MS,
+  type SessionReportPayload,
+  type SessionReportQuestionPayload,
 } from './lifecycleService.js';
 
 /** Ngân sách thời gian cho 1 request `answer` (maxDuration 60s, chừa ≥ 8s ghi DB/trả lỗi). */

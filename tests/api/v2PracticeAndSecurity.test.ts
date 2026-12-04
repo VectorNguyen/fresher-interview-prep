@@ -3,8 +3,12 @@ import type { GeminiClientLike } from '../../api/_lib/gemini';
 import { ApiError } from '../../api/_lib/http';
 import {
   createSession,
+  finishSession,
+  getSessionReport,
   getSessionView,
+  regradeSession,
   requestHint,
+  skipFollowup,
   skipQuestion,
   submitAnswer,
   type ServiceDeps,
@@ -234,5 +238,156 @@ describe('V2 Practice Mode, Exam Isolation & Security (T06 / RF #1)', () => {
 
     const view = await getSessionView(deps(), USER, s.sessionId);
     expect(JSON.stringify(view)).not.toMatch(/score|feedback|referenceAnswer|sampleAnswer|keyPoints|hintText/i);
+  });
+});
+
+describe('GET /api/sessions/:id/report & Bilingual Lifecycle (T07 / AC-V2-12, AC-V2-13, AC-V2-20)', () => {
+  it('AC-V2-10/12/13/20: returns 0-100 scores + localized referenceAnswer (including skipped questions) for completed & ended_early sessions, and converts legacy V1 3.8 -> 76', async () => {
+    const s = await createSession(deps(), USER, {
+      role: 'frontend',
+      level: 'fresher',
+      targetQuestionCount: 3,
+      mode: 'exam',
+      language: 'en',
+      skills: [{ type: 'curated', slug: 'react', label: 'React' }],
+    });
+    const sqs = await repo.listSessionQuestions(s.sessionId);
+
+    // While in_progress -> 409 SESSION_IN_PROGRESS, 0 leak
+    await expectApiError(getSessionReport(deps(), USER, s.sessionId), 409, 'SESSION_IN_PROGRESS');
+
+    // Answer Q1, skip Q2, early_exit
+    const { client } = mockGemini(gradingJson({ next: 'next_question', followUp: null, scores: [4, 4, 3] }));
+    await submitAnswer(deps(client), USER, s.sessionId, {
+      sessionQuestionId: sqs[0].id,
+      answerText: EN_ANSWER,
+    });
+    await skipQuestion(deps(), USER, s.sessionId, {
+      sessionQuestionId: sqs[1].id,
+      confirmCancelIfEmpty: false,
+    });
+    await finishSession(deps(client), USER, s.sessionId, { mode: 'early_exit' });
+
+    // Other user -> 404
+    await expectApiError(getSessionReport(deps(), OTHER, s.sessionId), 404, 'SESSION_NOT_FOUND');
+
+    // Owner -> 200 with 0-100 scores, turns, evidence, AND referenceAnswer even for skipped Q2 & Q3
+    const report = await getSessionReport(deps(), USER, s.sessionId);
+    expect(report.session.status).toBe('ended_early');
+    expect(report.session.language).toBe('en');
+    expect(report.session.mode).toBe('exam');
+    expect(report.session.totalScore100).toBe(26); // 3.75/3 = 1.25 -> 1.3 -> 26/100
+    expect(report.questions).toHaveLength(3);
+    expect(report.questions[0].status).toBe('answered');
+    expect(report.questions[0].finalScore100).toBe(76);
+    expect(report.questions[0].criteria100).toEqual({ accuracy: 80, structure: 80, examples: 60 });
+    expect(report.questions[0].turns).toHaveLength(1);
+    expect(report.questions[0].evidence).toHaveLength(3);
+    expect(report.questions[0].referenceAnswer?.sampleAnswer).toContain('Concise reference answer');
+    expect(report.questions[1].status).toBe('skipped');
+    expect(report.questions[1].referenceAnswer?.keyPoints.length).toBeGreaterThanOrEqual(1);
+    expect(report.questions[1].referenceAnswer?.sampleAnswer).toContain('Concise reference answer');
+
+    // Legacy V1 completed session (3.8 -> 76) converts cleanly without modifying DB
+    const legacy = repo.addSession({
+      user_id: USER,
+      role: 'backend',
+      level: 'intern',
+      mode: 'exam',
+      language: 'vi',
+      status: 'completed',
+      total_score: 3.8,
+      avg_accuracy: 4.0,
+      avg_structure: 3.5,
+      avg_examples: 3.5,
+      valid_citation_ratio: 1,
+      completed_at: '2026-12-01T10:00:00Z',
+    });
+    const legacyReport = await getSessionReport(deps(), USER, legacy.id);
+    expect(legacyReport.session.totalScore100).toBe(76);
+    expect(legacyReport.session.avgAccuracy100).toBe(80);
+    expect(legacyReport.session.avgStructure100).toBe(70);
+  });
+
+  it('grading_failed GET /report returns status=grading_failed with saved turns, null scores and null referenceAnswer', async () => {
+    const s = await createSession(deps(), USER, {
+      role: 'frontend',
+      level: 'fresher',
+      targetQuestionCount: 3,
+      mode: 'exam',
+      language: 'en',
+      skills: [{ type: 'curated', slug: 'react', label: 'React' }],
+    });
+    const sqs = await repo.listSessionQuestions(s.sessionId);
+    const failGemini: GeminiClientLike = {
+      models: { generateContent: vi.fn(async () => { throw new Error('boom'); }) },
+    };
+    await submitAnswer(deps(failGemini), USER, s.sessionId, {
+      sessionQuestionId: sqs[0].id,
+      answerText: EN_ANSWER,
+    }).catch(() => {});
+    await skipFollowup(deps(), USER, s.sessionId, { sessionQuestionId: sqs[0].id });
+    await finishSession(deps(failGemini), USER, s.sessionId, { mode: 'early_exit' });
+
+    const report = await getSessionReport(deps(), USER, s.sessionId);
+    expect(report.session.status).toBe('grading_failed');
+    expect(report.session.totalScore100).toBeNull();
+    expect(report.questions[0].turns).toHaveLength(1);
+    expect(report.questions[0].turns[0].userAnswer).toBe(EN_ANSWER);
+    expect(report.questions[0].referenceAnswer).toBeNull();
+    expect(report.questions[0].finalScore100).toBeNull();
+  });
+
+  it('finishSession backfill & regradeSession pass language="en" to Gemini grading prompt', async () => {
+    const s = await createSession(deps(), USER, {
+      role: 'frontend',
+      level: 'fresher',
+      targetQuestionCount: 3,
+      mode: 'exam',
+      language: 'en',
+      skills: [{ type: 'curated', slug: 'react', label: 'React' }],
+    });
+    const sqs = await repo.listSessionQuestions(s.sessionId);
+
+    const failOnce: GeminiClientLike = {
+      models: { generateContent: vi.fn(async () => { throw new Error('boom'); }) },
+    };
+    await submitAnswer(deps(failOnce), USER, s.sessionId, {
+      sessionQuestionId: sqs[0].id,
+      answerText: EN_ANSWER,
+    }).catch(() => {});
+    await skipFollowup(deps(), USER, s.sessionId, { sessionQuestionId: sqs[0].id });
+
+    const badQuoteJson = JSON.stringify({
+      scores: { accuracy: 4, structure: 4, examples: 3 },
+      feedback: {
+        accuracy: 'Accurate core mechanism.',
+        structure: 'Clear logical flow.',
+        examples: 'Concrete practical example.',
+      },
+      evidence_quotes: [
+        { criterion: 'accuracy', quote: 'not in answer', comment: 'c', missing_content: false },
+        { criterion: 'structure', quote: 'not in answer', comment: 'c', missing_content: false },
+        { criterion: 'examples', quote: 'not in answer', comment: 'c', missing_content: false },
+      ],
+      is_off_topic: false,
+      next_action: 'next_question',
+      follow_up_question: null,
+    });
+    const captureSystemInstructions: string[] = [];
+    const geminiEn: GeminiClientLike = {
+      models: {
+        generateContent: vi.fn(async (params) => {
+          captureSystemInstructions.push(params.config.systemInstruction);
+          return { text: captureSystemInstructions.length <= 2 ? badQuoteJson : gradingJson({ next: 'next_question', followUp: null }) };
+        }),
+      },
+    };
+
+    await finishSession(deps(geminiEn), USER, s.sessionId, { mode: 'early_exit' });
+    await regradeSession(deps(geminiEn), USER, s.sessionId, { reason: 'low_citation_manual' });
+
+    expect(captureSystemInstructions.length).toBeGreaterThanOrEqual(2);
+    expect(captureSystemInstructions.every((si) => /OUTPUT LANGUAGE:.*English/i.test(si))).toBe(true);
   });
 });
