@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
@@ -6,6 +7,10 @@ import { SetupPage } from './pages/SetupPage';
 import { InterviewPage } from './pages/InterviewPage';
 import { ReportPage } from './pages/ReportPage';
 import { HistoryPage } from './pages/HistoryPage';
+
+const DesignPreviewPage = import.meta.env.DEV
+  ? lazy(() => import('./pages/DesignPreviewPage'))
+  : null;
 
 export function App() {
   return (
@@ -46,6 +51,16 @@ export function App() {
               </ProtectedRoute>
             }
           />
+          {DesignPreviewPage ? (
+            <Route
+              path="/__design-v2"
+              element={
+                <Suspense fallback={null}>
+                  <DesignPreviewPage />
+                </Suspense>
+              }
+            />
+          ) : null}
           <Route path="*" element={<Navigate to="/setup" replace />} />
         </Routes>
       </BrowserRouter>

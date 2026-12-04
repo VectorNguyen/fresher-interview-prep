@@ -1,3 +1,5 @@
+@import './styles/tokens.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -7,6 +9,9 @@
   body {
     margin: 0;
     padding: 0;
+    font-family: var(--font-sans);
+    background-color: hsl(var(--color-canvas));
+    color: hsl(var(--color-ink));
   }
 
   body {
@@ -19,5 +24,78 @@
 
   main > :last-child {
     margin-bottom: 0 !important;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--color-ring));
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .dm-card {
+    background-color: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--card-radius);
+    box-shadow: var(--card-shadow);
+  }
+
+  .dm-btn {
+    @apply inline-flex items-center justify-center gap-2 font-medium text-sm cursor-pointer select-none transition-colors;
+    min-height: var(--btn-min-height);
+    border-radius: var(--btn-radius);
+    transition-duration: var(--duration-fast);
+  }
+
+  .dm-btn:disabled {
+    @apply opacity-50 cursor-not-allowed pointer-events-none;
+  }
+
+  .dm-btn-primary {
+    @apply dm-btn px-4 py-2;
+    background-color: var(--btn-primary-bg);
+    color: var(--btn-primary-fg);
+  }
+
+  .dm-btn-primary:hover {
+    background-color: var(--btn-primary-bg-hover);
+  }
+
+  .dm-btn-accent {
+    @apply dm-btn px-4 py-2;
+    background-color: var(--btn-accent-bg);
+    color: var(--btn-accent-fg);
+  }
+
+  .dm-btn-accent:hover {
+    background-color: var(--btn-accent-bg-hover);
+  }
+
+  .dm-btn-outline {
+    @apply dm-btn px-4 py-2 bg-card text-ink border border-hairline-strong hover:bg-surface-subtle;
+  }
+
+  .dm-btn-ghost {
+    @apply dm-btn px-3 py-2 text-ink-secondary hover:text-ink hover:bg-surface-subtle;
+  }
+
+  .dm-btn-danger {
+    @apply dm-btn px-4 py-2 bg-danger text-white hover:bg-danger-hover;
+  }
+
+  .dm-input {
+    @apply w-full px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-subtle transition-colors;
+    min-height: var(--btn-min-height);
+    background-color: var(--input-bg);
+    border: 1px solid var(--input-border);
+    border-radius: var(--input-radius);
+  }
+
+  .dm-input:focus {
+    @apply border-accent outline-none ring-2 ring-ring/25;
+  }
+
+  .dm-skeleton {
+    @apply animate-pulse rounded-md bg-surface-strong;
   }
 }
