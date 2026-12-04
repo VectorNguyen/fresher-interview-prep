@@ -31,6 +31,8 @@ export const FRIENDLY_MESSAGES: Record<string, string> = {
     'AI đang bận hoặc phản hồi chậm. Câu trả lời của bạn đã được lưu an toàn — bạn có thể thử lại hoặc bỏ qua follow-up để sang câu tiếp.',
   AI_INVALID_SCHEMA:
     'AI đang bận hoặc phản hồi chậm. Câu trả lời của bạn đã được lưu an toàn — bạn có thể thử lại hoặc bỏ qua follow-up để sang câu tiếp.',
+  AI_GENERATION_FAILED:
+    'Không thể tạo câu hỏi AI cho kỹ năng tự nhập lúc này. Vui lòng thử lại hoặc chọn kỹ năng có sẵn.',
   REGRADE_LIMIT_REACHED: 'Báo cáo này đã sử dụng lượt chấm lại thủ công tối đa (1 lần).',
   SESSION_NOT_FOUND: 'Không tìm thấy buổi phỏng vấn hoặc buổi này không thuộc tài khoản của bạn.',
   NETWORK_ERROR: 'Không thể kết nối máy chủ. Vui lòng kiểm tra mạng và thử lại.',

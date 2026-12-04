@@ -12,7 +12,7 @@ export class AiServiceError extends ApiError {
   readonly callsUsed: number;
 
   constructor(
-    code: 'AI_TIMEOUT' | 'AI_INVALID_SCHEMA' | 'AI_GRADING_FAILED',
+    code: 'AI_TIMEOUT' | 'AI_INVALID_SCHEMA' | 'AI_GRADING_FAILED' | 'AI_GENERATION_FAILED',
     message: string,
     status: 502 | 504,
     callsUsed: number
@@ -144,34 +144,53 @@ function defaultSleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export interface CallGeminiStructuredParams {
+export interface ZodSafeParseLike<T> {
+  safeParse(
+    data: unknown
+  ):
+    | { success: true; data: T }
+    | { success: false; error: { issues: Array<{ path: ReadonlyArray<PropertyKey>; message: string }> } };
+}
+
+export interface CallGeminiJsonParams<T> {
   systemInstruction: string;
   contents: string;
+  responseSchema: Schema;
+  zodSchema: ZodSafeParseLike<T>;
   perCallTimeoutMs: 25_000 | 45_000;
   deadlineMs: number;
+  temperature?: number;
   maxCalls?: number;
   initialCallsUsed?: number;
   model?: string;
+  schemaRetryHint?: string;
+  failureCode?: 'AI_GRADING_FAILED' | 'AI_GENERATION_FAILED';
+  failureMessage?: string;
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
   client?: GeminiClientLike;
 }
 
-export interface CallGeminiStructuredOutput {
-  result: GeminiGradingResult;
+export interface CallGeminiJsonOutput<T> {
+  result: T;
   modelVersion: string;
   latencyMs: number;
   callsUsed: number;
 }
 
-export async function callGeminiStructured(
-  params: CallGeminiStructuredParams
-): Promise<CallGeminiStructuredOutput> {
+export async function callGeminiJson<T>(
+  params: CallGeminiJsonParams<T>
+): Promise<CallGeminiJsonOutput<T>> {
   const now = params.now ?? (() => Date.now());
   const sleep = params.sleep ?? defaultSleep;
   const client = params.client ?? getDefaultGeminiClient();
   const modelVersion = params.model || process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
   const maxCalls = params.maxCalls ?? 2;
+  const temperature = params.temperature ?? 0.1;
+  const failureCode = params.failureCode ?? 'AI_GRADING_FAILED';
+  const failureMessage =
+    params.failureMessage ??
+    'Không thể kết nối dịch vụ chấm điểm AI. Câu trả lời của bạn đã được lưu an toàn.';
 
   let callsUsed = params.initialCallsUsed ?? 0;
   let activeContents = params.contents;
@@ -200,9 +219,9 @@ export async function callGeminiStructured(
         contents: activeContents,
         config: {
           systemInstruction: params.systemInstruction,
-          temperature: 0.1,
+          temperature,
           responseMimeType: 'application/json',
-          responseSchema: GEMINI_GRADING_RESPONSE_SCHEMA,
+          responseSchema: params.responseSchema,
           abortSignal: controller.signal,
         },
       });
@@ -219,7 +238,6 @@ export async function callGeminiStructured(
         await sleep(TRANSIENT_BACKOFF_MS);
         continue;
       }
-      // Log phía server (không chứa key) để chẩn đoán lỗi thật từ Gemini.
       const errInfo = err as { status?: number; message?: string };
       console.error(
         `[gemini] model=${modelVersion} call=${callsUsed} status=${errInfo?.status ?? 'n/a'}: ${String(
@@ -229,25 +247,19 @@ export async function callGeminiStructured(
       if (isTimeout || remAfter < MIN_MEANINGFUL_CALL_MS) {
         throw new AiServiceError(
           'AI_TIMEOUT',
-          'AI đang phản hồi chậm. Câu trả lời của bạn đã được lưu an toàn.',
+          'AI đang phản hồi chậm. Vui lòng thử lại.',
           504,
           callsUsed
         );
       }
-      throw new AiServiceError(
-        'AI_GRADING_FAILED',
-        'Không thể kết nối dịch vụ chấm điểm AI. Câu trả lời của bạn đã được lưu an toàn.',
-        502,
-        callsUsed
-      );
+      throw new AiServiceError(failureCode, failureMessage, 502, callsUsed);
     }
     clearTimeout(timer);
 
-    // Parse JSON and validate against Zod schema
     let validationSummary: string;
     try {
       const parsedJson: unknown = JSON.parse(rawText ?? '');
-      const validated = GeminiGradingSchema.safeParse(parsedJson);
+      const validated = params.zodSchema.safeParse(parsedJson);
       if (validated.success) {
         return {
           result: validated.data,
@@ -265,7 +277,10 @@ export async function callGeminiStructured(
 
     const remAfterParse = params.deadlineMs - now();
     if (callsUsed < maxCalls && remAfterParse >= MIN_MEANINGFUL_CALL_MS) {
-      activeContents = `${params.contents}\n\n[SỬA LỖI SCHEMA TỰ ĐỘNG]: Kết quả JSON trước vi phạm cấu trúc (${validationSummary}). Hãy trả lại JSON hợp lệ đầy đủ 3 tiêu chí với điểm nguyên 0–5.`;
+      const hint =
+        params.schemaRetryHint ??
+        'Hãy trả lại JSON hợp lệ đầy đủ các trường theo đúng schema yêu cầu.';
+      activeContents = `${params.contents}\n\n[SỬA LỖI SCHEMA TỰ ĐỘNG]: Kết quả JSON trước vi phạm cấu trúc (${validationSummary}). ${hint}`;
       continue;
     }
 
@@ -292,4 +307,40 @@ export async function callGeminiStructured(
     504,
     callsUsed
   );
+}
+
+export interface CallGeminiStructuredParams {
+  systemInstruction: string;
+  contents: string;
+  perCallTimeoutMs: 25_000 | 45_000;
+  deadlineMs: number;
+  maxCalls?: number;
+  initialCallsUsed?: number;
+  model?: string;
+  now?: () => number;
+  sleep?: (ms: number) => Promise<void>;
+  client?: GeminiClientLike;
+}
+
+export interface CallGeminiStructuredOutput {
+  result: GeminiGradingResult;
+  modelVersion: string;
+  latencyMs: number;
+  callsUsed: number;
+}
+
+export async function callGeminiStructured(
+  params: CallGeminiStructuredParams
+): Promise<CallGeminiStructuredOutput> {
+  return callGeminiJson<GeminiGradingResult>({
+    ...params,
+    responseSchema: GEMINI_GRADING_RESPONSE_SCHEMA,
+    zodSchema: GeminiGradingSchema,
+    temperature: 0.1,
+    schemaRetryHint:
+      'Hãy trả lại JSON hợp lệ đầy đủ 3 tiêu chí với điểm nguyên 0–5.',
+    failureCode: 'AI_GRADING_FAILED',
+    failureMessage:
+      'Không thể kết nối dịch vụ chấm điểm AI. Câu trả lời của bạn đã được lưu an toàn.',
+  });
 }

@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { CreateSessionSchema } from '../../shared/schemas.js';
+import { allocateQuestionsBySkills, validateSelectedSkills } from '../../shared/skills.js';
 import { MAX_FOLLOWUPS, MIN_ANSWER_LENGTH } from '../../shared/stateMachine.js';
+import { generateCustomSkillQuestions } from './aiQuestionGenerator.js';
 import { AiServiceError } from './gemini.js';
 import { gradeTurnWithVerification } from './gradingService.js';
 import { ApiError } from './http.js';
@@ -8,6 +10,7 @@ import {
   assertInProgress,
   loadOwnedSession,
   nowOf,
+  resolveQuestionPrompt,
   toQuestionView,
   type QuestionView,
   type ServiceDeps,
@@ -65,6 +68,18 @@ export function pickQuestionIds(
 
 export async function createSession(deps: ServiceDeps, userId: string, input: CreateSessionInput) {
   const { repo } = deps;
+  const targetQuestionCount = input.targetQuestionCount ?? 5;
+  const mode = input.mode ?? 'exam';
+  const language = input.language ?? 'vi';
+
+  let normalizedSkills = undefined;
+  if (input.skills !== undefined) {
+    const check = validateSelectedSkills(input.skills, targetQuestionCount);
+    if (!check.ok) {
+      throw new ApiError('VALIDATION_ERROR', check.message, 400);
+    }
+    normalizedSkills = check.normalized;
+  }
 
   const activeSessionId = await repo.findInProgressSessionId(userId);
   if (activeSessionId) {
@@ -76,31 +91,108 @@ export async function createSession(deps: ServiceDeps, userId: string, input: Cr
     );
   }
 
-  const targetQuestionCount = input.targetQuestionCount ?? 5;
-  const [available, seenIds] = await Promise.all([
-    repo.listActiveQuestions(input.role, input.level),
-    repo.listSeenQuestionIds(userId, input.role, input.level),
-  ]);
-  const questionIds = pickQuestionIds(
-    available,
-    new Set(seenIds),
-    targetQuestionCount,
-    deps.random ?? Math.random
-  );
-  if (questionIds.length < targetQuestionCount) {
-    throw new ApiError(
-      'NOT_ENOUGH_QUESTIONS',
-      'Ngân hàng câu hỏi hiện chưa đủ câu cho vị trí và mức độ này.',
-      409
+  const random = deps.random ?? Math.random;
+  let pickedQuestions: Array<{ questionId: string; skillLabel: string | null }>;
+  let selectedSkills: string[] = [];
+
+  if (normalizedSkills && normalizedSkills.length > 0) {
+    selectedSkills = normalizedSkills.map((s) => s.label);
+    const allocations = allocateQuestionsBySkills(normalizedSkills, targetQuestionCount);
+    const curatedAllocs = allocations.filter(
+      (a): a is { skill: { type: 'curated'; slug: string; label: string }; count: number } =>
+        a.skill.type === 'curated'
     );
+    const customAllocs = allocations.filter(
+      (a): a is { skill: { type: 'custom'; label: string }; count: number } => a.skill.type === 'custom'
+    );
+
+    const [seenIds, curatedPools, generatedItems] = await Promise.all([
+      curatedAllocs.length > 0 ? repo.listSeenQuestionIdsForUser(userId, input.level) : Promise.resolve([]),
+      Promise.all(
+        curatedAllocs.map((a) => repo.listActiveQuestionsBySkill(a.skill.slug, input.level, language))
+      ),
+      customAllocs.length > 0
+        ? generateCustomSkillQuestions({
+            role: input.role,
+            level: input.level,
+            language,
+            requests: customAllocs.map((a) => ({ skillLabel: a.skill.label, count: a.count })),
+            deadlineMs: nowOf(deps) + 45_000,
+            now: deps.now,
+            client: deps.gemini,
+          })
+        : Promise.resolve([]),
+    ]);
+
+    const seenSet = new Set(seenIds);
+    const chosenIds = new Set<string>();
+    const perSkillQueues: Array<Array<{ questionId: string; skillLabel: string }>> = [];
+
+    curatedAllocs.forEach((alloc, idx) => {
+      const pool = curatedPools[idx].filter((q) => !chosenIds.has(q.id));
+      const picked = pickQuestionIds(pool, seenSet, alloc.count, random);
+      if (picked.length < alloc.count) {
+        throw new ApiError(
+          'NOT_ENOUGH_QUESTIONS',
+          `Ngân hàng câu hỏi hiện chưa đủ câu cho kỹ năng ${alloc.skill.label} (${input.level}).`,
+          409
+        );
+      }
+      picked.forEach((id) => chosenIds.add(id));
+      perSkillQueues.push(picked.map((questionId) => ({ questionId, skillLabel: alloc.skill.label })));
+    });
+
+    if (generatedItems.length > 0) {
+      const inserted = await repo.insertAiGeneratedQuestions({
+        userId,
+        role: input.role,
+        level: input.level,
+        language,
+        items: generatedItems,
+      });
+      const bySkill = new Map<string, Array<{ questionId: string; skillLabel: string }>>();
+      for (const q of inserted) {
+        const list = bySkill.get(q.skillLabel) ?? [];
+        list.push({ questionId: q.id, skillLabel: q.skillLabel });
+        bySkill.set(q.skillLabel, list);
+      }
+      for (const alloc of customAllocs) {
+        perSkillQueues.push(bySkill.get(alloc.skill.label) ?? []);
+      }
+    }
+
+    pickedQuestions = [];
+    const maxLen = Math.max(0, ...perSkillQueues.map((q) => q.length));
+    for (let i = 0; i < maxLen; i += 1) {
+      for (const queue of perSkillQueues) {
+        if (queue[i]) pickedQuestions.push(queue[i]);
+      }
+    }
+  } else {
+    const [available, seenIds] = await Promise.all([
+      repo.listActiveQuestions(input.role, input.level),
+      repo.listSeenQuestionIds(userId, input.role, input.level),
+    ]);
+    const questionIds = pickQuestionIds(available, new Set(seenIds), targetQuestionCount, random);
+    if (questionIds.length < targetQuestionCount) {
+      throw new ApiError(
+        'NOT_ENOUGH_QUESTIONS',
+        'Ngân hàng câu hỏi hiện chưa đủ câu cho vị trí và mức độ này.',
+        409
+      );
+    }
+    pickedQuestions = questionIds.map((questionId) => ({ questionId, skillLabel: null }));
   }
 
   const sessionId = await repo.createSession({
     userId,
     role: input.role,
     level: input.level,
+    mode,
+    language,
+    selectedSkills,
     targetQuestionCount,
-    questionIds,
+    questions: pickedQuestions,
   });
   const sessionQuestions = await repo.listSessionQuestions(sessionId);
   const first = sessionQuestions.find((sq) => sq.orderIndex === 1);
@@ -112,9 +204,12 @@ export async function createSession(deps: ServiceDeps, userId: string, input: Cr
     sessionId,
     role: input.role,
     level: input.level,
-    targetQuestionCount: input.targetQuestionCount,
+    mode,
+    language,
+    selectedSkills,
+    targetQuestionCount,
     status: 'in_progress' as const,
-    currentQuestion: toQuestionView(first),
+    currentQuestion: toQuestionView(first, language),
   };
 }
 
@@ -134,6 +229,9 @@ export async function getSessionView(deps: ServiceDeps, userId: string, sessionI
       id: session.id,
       role: session.role,
       level: session.level,
+      mode: session.mode,
+      language: session.language,
+      selectedSkills: session.selectedSkills,
       targetQuestionCount: session.targetQuestionCount,
       status: session.status,
       answeredCount: session.answeredCount,
@@ -143,9 +241,12 @@ export async function getSessionView(deps: ServiceDeps, userId: string, sessionI
       id: sq.id,
       orderIndex: sq.orderIndex,
       // Câu chưa tới lượt không lộ nội dung trước.
-      promptText: sq.status === 'pending' ? null : sq.promptText,
+      promptText: sq.status === 'pending' ? null : resolveQuestionPrompt(sq, session.language),
       status: sq.status,
       followupCount: sq.followupCount,
+      skillLabel: sq.skillLabel,
+      source: sq.source,
+      hintUsed: sq.hintUsed,
       turns: turns
         .filter((t) => t.sessionQuestionId === sq.id)
         .sort((a, b) => a.turnIndex - b.turnIndex)

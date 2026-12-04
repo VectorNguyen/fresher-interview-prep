@@ -140,6 +140,151 @@ describe('POST /api/sessions — createSession', () => {
   });
 });
 
+describe('POST /api/sessions V2 — skill allocation & batch AI generator (T05)', () => {
+  it('AC-V2-03/04: N=5 với 3 kỹ năng chuẩn [react, sql-db, git] → phân bổ 2+2+1, ưu tiên câu chưa gặp, 0 rò rỉ hint/keyPoints', async () => {
+    repo.addSkillQuestions('react', 'fresher', 5);
+    repo.addSkillQuestions('sql-db', 'fresher', 5);
+    repo.addSkillQuestions('git', 'fresher', 5);
+
+    const first = await createSession(deps(), USER, {
+      role: 'fullstack',
+      level: 'fresher',
+      targetQuestionCount: 5,
+      mode: 'practice',
+      language: 'en',
+      skills: [
+        { type: 'curated', slug: 'react', label: 'React' },
+        { type: 'curated', slug: 'sql-db', label: 'SQL & CSDL' },
+        { type: 'curated', slug: 'git', label: 'Git' },
+      ],
+    });
+
+    expect(first.mode).toBe('practice');
+    expect(first.language).toBe('en');
+    expect(first.selectedSkills).toEqual(['React', 'SQL & CSDL', 'Git']);
+    expect(first.currentQuestion.source).toBe('curated');
+    expect(first.currentQuestion.hintUsed).toBe(false);
+    expect(first.currentQuestion.skillLabel).toBeTruthy();
+    expect(first.currentQuestion.promptText).toContain('[EN]');
+    expect(JSON.stringify(first)).not.toMatch(/key_?points|hint_vi|hint_en|hintText|sample_?answer/i);
+
+    const sqs1 = await repo.listSessionQuestions(first.sessionId);
+    expect(sqs1).toHaveLength(5);
+    const counts = new Map<string, number>();
+    for (const sq of sqs1) {
+      counts.set(sq.skillLabel ?? '', (counts.get(sq.skillLabel ?? '') ?? 0) + 1);
+    }
+    expect(counts.get('React')).toBe(2);
+    expect(counts.get('SQL & CSDL')).toBe(2);
+    expect(counts.get('Git')).toBe(1);
+
+    // Tạo buổi thứ 2 cùng kỹ năng → ưu tiên các câu chưa từng gặp
+    const seenIds = new Set(sqs1.map((q) => q.questionId));
+    await repo.updateSession(first.sessionId, { status: 'completed' });
+    const second = await createSession(deps(), USER, {
+      role: 'fullstack',
+      level: 'fresher',
+      targetQuestionCount: 5,
+      mode: 'exam',
+      language: 'vi',
+      skills: [
+        { type: 'curated', slug: 'react', label: 'React' },
+        { type: 'curated', slug: 'sql-db', label: 'SQL & CSDL' },
+        { type: 'curated', slug: 'git', label: 'Git' },
+      ],
+    });
+    const sqs2 = await repo.listSessionQuestions(second.sessionId);
+    expect(sqs2.every((q) => !seenIds.has(q.questionId))).toBe(true);
+  });
+
+  it('AC-V2-04 (RF #3): chọn 4 kỹ năng khi N=3 bị chặn 400', async () => {
+    const p = createSession(deps(), USER, {
+      role: 'fullstack',
+      level: 'fresher',
+      targetQuestionCount: 3,
+      skills: [
+        { type: 'curated', slug: 'javascript-typescript', label: 'JavaScript/TypeScript' },
+        { type: 'curated', slug: 'react', label: 'React' },
+        { type: 'curated', slug: 'nodejs-rest-api', label: 'Node.js/REST API' },
+        { type: 'curated', slug: 'sql-db', label: 'SQL & CSDL' },
+      ],
+    });
+    await expectApiError(p, 400, 'VALIDATION_ERROR');
+  });
+
+  it('AC-V2-05/14: kỹ năng tự gõ gọi Gemini đúng 1 batch, lưu source=ai_generated + is_active=false, buổi sau sinh mới', async () => {
+    repo.addSkillQuestions('git', 'intern', 5);
+    const makeBatch = (count: number, tag: string) =>
+      JSON.stringify({
+        questions: Array.from({ length: count }, (_, i) => ({
+          skill_label: 'Flutter',
+          prompt: `[${tag}] Explain Flutter widget tree vs element tree #${i + 1}?`,
+          hint: 'Think about immutable Widget descriptions and mutable Element instances.',
+          key_points: ['Widget is immutable configuration', 'Element manages lifecycle', 'RenderObject handles layout'],
+          sample_answer: 'Flutter splits UI into immutable Widgets, lifecycle Elements, and layout RenderObjects.',
+        })),
+      });
+
+    const generateContent = vi
+      .fn()
+      .mockResolvedValueOnce({ text: makeBatch(2, 'run1') })
+      .mockResolvedValueOnce({ text: makeBatch(7, 'run2') });
+    const client: GeminiClientLike = { models: { generateContent } };
+
+    // 1. Trộn kỹ năng chuẩn + tự gõ (N=3: Flutter=2, Git=1)
+    const s1 = await createSession(deps(client), USER, {
+      role: 'mobile',
+      level: 'intern',
+      targetQuestionCount: 3,
+      mode: 'practice',
+      language: 'en',
+      skills: [
+        { type: 'custom', label: 'Flutter' },
+        { type: 'curated', slug: 'git', label: 'Git' },
+      ],
+    });
+    expect(generateContent).toHaveBeenCalledTimes(1);
+    const aiRows1 = repo.questions.filter((q) => q.source === 'ai_generated');
+    expect(aiRows1).toHaveLength(2);
+    expect(aiRows1.every((q) => q.createdBy === USER && q.isActive === false)).toBe(true);
+    expect(JSON.stringify(s1)).not.toMatch(/key_?points|hintText|sample_?answer/i);
+
+    // 2. 100% kỹ năng tự gõ (N=7) cho buổi mới → gọi Gemini batch mới, không tái sử dụng câu cũ
+    await repo.updateSession(s1.sessionId, { status: 'completed' });
+    const s2 = await createSession(deps(client), USER, {
+      role: 'mobile',
+      level: 'intern',
+      targetQuestionCount: 7,
+      mode: 'exam',
+      language: 'en',
+      skills: [{ type: 'custom', label: 'Flutter' }],
+    });
+    expect(generateContent).toHaveBeenCalledTimes(2);
+    const sqs2 = await repo.listSessionQuestions(s2.sessionId);
+    expect(sqs2).toHaveLength(7);
+    const oldIds = new Set(aiRows1.map((q) => q.id));
+    expect(sqs2.every((sq) => !oldIds.has(sq.questionId))).toBe(true);
+  });
+
+  it('AC-06 V2: đang có buổi practice in_progress cũng chặn tạo buổi exam mới với 409', async () => {
+    const active = repo.addSession({
+      user_id: USER,
+      status: 'in_progress',
+      mode: 'practice',
+      started_at: new Date(NOW).toISOString(),
+    });
+    const p = createSession(deps(), USER, {
+      role: 'devops',
+      level: 'fresher',
+      targetQuestionCount: 3,
+      mode: 'exam',
+      language: 'vi',
+    });
+    await expectApiError(p, 409, 'ACTIVE_SESSION_EXISTS');
+    await p.catch((e: ApiError) => expect(e.details).toEqual({ activeSessionId: active.id }));
+  });
+});
+
 describe('GET /api/sessions/:id — getSessionView', () => {
   it('phiên của người khác → 404 (không lộ sự tồn tại)', async () => {
     const res = await createSession(deps(), OTHER, { role: 'backend', level: 'intern', targetQuestionCount: 3 });

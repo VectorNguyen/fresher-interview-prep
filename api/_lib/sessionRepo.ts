@@ -1,17 +1,22 @@
+import { randomUUID } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type {
   CitationStatus,
   Criterion,
   FinishMode,
+  InterviewLanguage,
   Level,
+  QuestionSource,
   QuestionStatus,
   RubricScores,
   Role,
+  SessionMode,
   SessionStatus,
   TargetQuestionCount,
   TurnGradingStatus,
   TurnPromptType,
 } from '../../shared/types.js';
+import type { GeneratedQuestionItem } from './aiQuestionGenerator.js';
 import { ApiError } from './http.js';
 import { getSupabaseAdmin } from './supabaseAdmin.js';
 
@@ -20,6 +25,9 @@ export interface SessionRow {
   userId: string;
   role: Role;
   level: Level;
+  mode: SessionMode;
+  language: InterviewLanguage;
+  selectedSkills: string[];
   targetQuestionCount: TargetQuestionCount;
   status: SessionStatus;
   answeredCount: number;
@@ -38,6 +46,11 @@ export interface SessionQuestionRow {
   offTopicWarned: boolean;
   lowCitationConfidence: boolean;
   promptText: string;
+  promptVi: string | null;
+  promptEn: string | null;
+  source: QuestionSource;
+  skillLabel: string | null;
+  hintUsed: boolean;
 }
 
 export interface TurnRow {
@@ -120,14 +133,30 @@ export interface SessionRepo extends SessionScoreWriter {
     endIso: string
   ): Promise<Array<{ status: SessionStatus; startedAt: string }>>;
   listSeenQuestionIds(userId: string, role: Role, level: Level): Promise<string[]>;
+  listSeenQuestionIdsForUser(userId: string, level: Level): Promise<string[]>;
   listActiveQuestions(role: Role, level: Level): Promise<Array<{ id: string; promptText: string }>>;
+  listActiveQuestionsBySkill(
+    skillSlug: string,
+    level: Level,
+    language: InterviewLanguage
+  ): Promise<Array<{ id: string; promptText: string }>>;
+  insertAiGeneratedQuestions(input: {
+    userId: string;
+    role: Role;
+    level: Level;
+    language: InterviewLanguage;
+    items: ReadonlyArray<GeneratedQuestionItem>;
+  }): Promise<Array<{ id: string; skillLabel: string; promptText: string }>>;
   /** Tạo phiên + N câu (câu 1 `in_progress`). Ném ApiError 409 khi vi phạm unique 1 phiên `in_progress`. */
   createSession(input: {
     userId: string;
     role: Role;
     level: Level;
+    mode: SessionMode;
+    language: InterviewLanguage;
+    selectedSkills: string[];
     targetQuestionCount: TargetQuestionCount;
-    questionIds: string[];
+    questions: ReadonlyArray<{ questionId: string; skillLabel: string | null }>;
   }): Promise<string>;
   getSession(sessionId: string): Promise<SessionRow | null>;
   listSessionQuestions(sessionId: string): Promise<SessionQuestionRow[]>;
@@ -185,12 +214,22 @@ interface DbSession {
   user_id: string;
   role: Role;
   level: Level;
+  mode: SessionMode | null;
+  language: InterviewLanguage | null;
+  selected_skills: string[] | null;
   target_question_count: TargetQuestionCount;
   status: SessionStatus;
   answered_count: number;
   manual_regrade_count: 0 | 1;
   finish_mode: FinishMode | null;
   started_at: string;
+}
+
+interface DbQuestionJoin {
+  prompt_text: string;
+  prompt_vi?: string | null;
+  prompt_en?: string | null;
+  source?: QuestionSource | null;
 }
 
 interface DbSessionQuestion {
@@ -202,7 +241,9 @@ interface DbSessionQuestion {
   followup_count: 0 | 1 | 2;
   off_topic_warned: boolean;
   low_citation_confidence: boolean;
-  questions: { prompt_text: string } | { prompt_text: string }[] | null;
+  skill_label: string | null;
+  hint_used: boolean | null;
+  questions: DbQuestionJoin | DbQuestionJoin[] | null;
 }
 
 interface DbTurn {
@@ -269,6 +310,17 @@ export function createSupabaseSessionRepo(db: SupabaseClient = getSupabaseAdmin(
       return Array.from(new Set((data ?? []).map((r) => r.question_id as string)));
     },
 
+    async listSeenQuestionIdsForUser(userId, level) {
+      const { data, error } = await db
+        .from('session_questions')
+        .select('question_id, interview_sessions!inner(user_id, level, status)')
+        .eq('interview_sessions.user_id', userId)
+        .eq('interview_sessions.level', level)
+        .neq('interview_sessions.status', 'cancelled');
+      if (error) throw dbError('listSeenQuestionIdsForUser', error.message);
+      return Array.from(new Set((data ?? []).map((r) => r.question_id as string)));
+    },
+
     async listActiveQuestions(role, level) {
       const { data, error } = await db
         .from('questions')
@@ -280,10 +332,96 @@ export function createSupabaseSessionRepo(db: SupabaseClient = getSupabaseAdmin(
       return (data ?? []).map((r) => ({ id: r.id as string, promptText: r.prompt_text as string }));
     },
 
-    async createSession({ userId, role, level, targetQuestionCount, questionIds }) {
+    async listActiveQuestionsBySkill(skillSlug, level, language) {
+      let query = db
+        .from('question_skills')
+        .select(
+          'question_id, skills!inner(slug), questions!inner(id, prompt_text, prompt_vi, prompt_en, level, is_active, source)'
+        )
+        .eq('skills.slug', skillSlug)
+        .eq('questions.level', level)
+        .eq('questions.is_active', true)
+        .eq('questions.source', 'curated');
+      if (language === 'en') {
+        query = query.not('questions.prompt_en', 'is', null);
+      }
+      const { data, error } = await query;
+      if (error) throw dbError('listActiveQuestionsBySkill', error.message);
+      return (data ?? []).map((row) => {
+        const qRaw = (row as { questions: DbQuestionJoin | DbQuestionJoin[] }).questions;
+        const q = Array.isArray(qRaw) ? qRaw[0] : qRaw;
+        const text = language === 'en' ? q?.prompt_en || q?.prompt_text || '' : q?.prompt_vi || q?.prompt_text || '';
+        return { id: row.question_id as string, promptText: text };
+      });
+    },
+
+    async insertAiGeneratedQuestions({ userId, role, level, language, items }) {
+      if (items.length === 0) return [];
+      const qRows = items.map((item) => ({
+        slug: `ai-${randomUUID()}`,
+        role,
+        level,
+        topic: item.skillLabel,
+        prompt_text: item.prompt,
+        prompt_vi: language === 'vi' ? item.prompt : null,
+        prompt_en: language === 'en' ? item.prompt : null,
+        source: 'ai_generated' as const,
+        custom_skill_name: item.skillLabel,
+        created_by: userId,
+        is_active: false,
+      }));
+      const { data: insertedQuestions, error: qError } = await db
+        .from('questions')
+        .insert(qRows)
+        .select('id, custom_skill_name, prompt_text');
+      if (qError || !insertedQuestions || insertedQuestions.length !== items.length) {
+        throw dbError('insertAiGeneratedQuestions.questions', qError?.message ?? 'inserted count mismatch');
+      }
+
+      const kpRows = insertedQuestions.map((row, idx) => {
+        const item = items[idx];
+        return {
+          question_id: row.id as string,
+          key_points: item.keyPoints,
+          key_points_vi: language === 'vi' ? item.keyPoints : null,
+          key_points_en: language === 'en' ? item.keyPoints : null,
+          hint_vi: language === 'vi' ? item.hint : null,
+          hint_en: language === 'en' ? item.hint : null,
+          sample_answer_vi: language === 'vi' ? item.sampleAnswer : null,
+          sample_answer_en: language === 'en' ? item.sampleAnswer : null,
+        };
+      });
+      const { error: kpError } = await db.from('question_key_points').insert(kpRows);
+      if (kpError) {
+        await db
+          .from('questions')
+          .delete()
+          .in(
+            'id',
+            insertedQuestions.map((r) => r.id as string)
+          );
+        throw dbError('insertAiGeneratedQuestions.key_points', kpError.message);
+      }
+
+      return insertedQuestions.map((row, idx) => ({
+        id: row.id as string,
+        skillLabel: items[idx].skillLabel,
+        promptText: items[idx].prompt,
+      }));
+    },
+
+    async createSession({ userId, role, level, mode, language, selectedSkills, targetQuestionCount, questions }) {
       const { data: session, error } = await db
         .from('interview_sessions')
-        .insert({ user_id: userId, role, level, target_question_count: targetQuestionCount })
+        .insert({
+          user_id: userId,
+          role,
+          level,
+          mode,
+          language,
+          selected_skills: selectedSkills,
+          target_question_count: targetQuestionCount,
+        })
         .select('id')
         .single();
       if (error) {
@@ -296,15 +434,15 @@ export function createSupabaseSessionRepo(db: SupabaseClient = getSupabaseAdmin(
         }
         throw dbError('createSession', error.message);
       }
-      const rows = questionIds.map((questionId, idx) => ({
+      const rows = questions.map((item, idx) => ({
         session_id: session.id,
-        question_id: questionId,
+        question_id: item.questionId,
         order_index: idx + 1,
         status: idx === 0 ? 'in_progress' : 'pending',
+        skill_label: item.skillLabel,
       }));
       const { error: sqError } = await db.from('session_questions').insert(rows);
       if (sqError) {
-        // Dọn phiên rỗng để không chiếm quota / khóa unique in_progress.
         await db.from('interview_sessions').delete().eq('id', session.id);
         throw dbError('createSession.session_questions', sqError.message);
       }
@@ -315,7 +453,7 @@ export function createSupabaseSessionRepo(db: SupabaseClient = getSupabaseAdmin(
       const { data, error } = await db
         .from('interview_sessions')
         .select(
-          'id, user_id, role, level, target_question_count, status, answered_count, manual_regrade_count, finish_mode, started_at'
+          'id, user_id, role, level, mode, language, selected_skills, target_question_count, status, answered_count, manual_regrade_count, finish_mode, started_at'
         )
         .eq('id', sessionId)
         .maybeSingle();
@@ -327,6 +465,9 @@ export function createSupabaseSessionRepo(db: SupabaseClient = getSupabaseAdmin(
         userId: s.user_id,
         role: s.role,
         level: s.level,
+        mode: s.mode ?? 'exam',
+        language: s.language ?? 'vi',
+        selectedSkills: s.selected_skills ?? [],
         targetQuestionCount: s.target_question_count,
         status: s.status,
         answeredCount: s.answered_count,
@@ -339,7 +480,9 @@ export function createSupabaseSessionRepo(db: SupabaseClient = getSupabaseAdmin(
     async listSessionQuestions(sessionId) {
       const { data, error } = await db
         .from('session_questions')
-        .select('id, session_id, question_id, order_index, status, followup_count, off_topic_warned, low_citation_confidence, questions(prompt_text)')
+        .select(
+          'id, session_id, question_id, order_index, status, followup_count, off_topic_warned, low_citation_confidence, skill_label, hint_used, questions(prompt_text, prompt_vi, prompt_en, source)'
+        )
         .eq('session_id', sessionId)
         .order('order_index', { ascending: true });
       if (error) throw dbError('listSessionQuestions', error.message);
@@ -355,6 +498,11 @@ export function createSupabaseSessionRepo(db: SupabaseClient = getSupabaseAdmin(
           offTopicWarned: r.off_topic_warned,
           lowCitationConfidence: r.low_citation_confidence,
           promptText: q?.prompt_text ?? '',
+          promptVi: q?.prompt_vi ?? q?.prompt_text ?? null,
+          promptEn: q?.prompt_en ?? null,
+          source: q?.source ?? 'curated',
+          skillLabel: r.skill_label ?? null,
+          hintUsed: Boolean(r.hint_used),
         };
       });
     },

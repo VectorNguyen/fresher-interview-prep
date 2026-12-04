@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { GeneratedQuestionItem } from '../../../api/_lib/aiQuestionGenerator';
 import { ApiError } from '../../../api/_lib/http';
 import type {
   EvidenceQuoteInsert,
@@ -11,9 +12,12 @@ import type {
 import type {
   CitationStatus,
   FinishMode,
+  InterviewLanguage,
   Level,
+  QuestionSource,
   QuestionStatus,
   Role,
+  SessionMode,
   SessionStatus,
   TargetQuestionCount,
   TurnGradingStatus,
@@ -25,7 +29,19 @@ export interface MemQuestion {
   role: Role;
   level: Level;
   promptText: string;
+  promptVi: string | null;
+  promptEn: string | null;
   keyPoints: string[];
+  keyPointsVi: string[] | null;
+  keyPointsEn: string[] | null;
+  hintVi: string | null;
+  hintEn: string | null;
+  sampleAnswerVi: string | null;
+  sampleAnswerEn: string | null;
+  source: QuestionSource;
+  skillSlugs: string[];
+  customSkillName: string | null;
+  createdBy: string | null;
   isActive: boolean;
 }
 
@@ -34,6 +50,9 @@ export interface MemSession {
   user_id: string;
   role: Role;
   level: Level;
+  mode: SessionMode;
+  language: InterviewLanguage;
+  selected_skills: string[];
   target_question_count: TargetQuestionCount;
   status: SessionStatus;
   answered_count: number;
@@ -57,6 +76,8 @@ export interface MemSessionQuestion {
   followup_count: 0 | 1 | 2;
   off_topic_warned: boolean;
   low_citation_confidence: boolean;
+  skill_label: string | null;
+  hint_used: boolean;
   final_accuracy: number | null;
   final_structure: number | null;
   final_examples: number | null;
@@ -87,14 +108,58 @@ export class MemoryRepo implements SessionRepo {
   log: string[] = [];
 
   addQuestions(role: Role, level: Level, count: number): MemQuestion[] {
-    const added = Array.from({ length: count }, (_, i) => ({
-      id: randomUUID(),
-      role,
-      level,
-      promptText: `Câu hỏi ${role}-${level} số ${i + 1}: hãy giải thích khái niệm?`,
-      keyPoints: [`Ý chính ${i + 1}`],
-      isActive: true,
-    }));
+    const added: MemQuestion[] = Array.from({ length: count }, (_, i) => {
+      const promptVi = `Câu hỏi ${role}-${level} số ${i + 1}: hãy giải thích khái niệm?`;
+      return {
+        id: randomUUID(),
+        role,
+        level,
+        promptText: promptVi,
+        promptVi,
+        promptEn: `[EN] Question ${role}-${level} #${i + 1}: explain the core concept?`,
+        keyPoints: [`Ý chính ${i + 1}`],
+        keyPointsVi: [`Ý chính ${i + 1}`],
+        keyPointsEn: [`Key point ${i + 1}`],
+        hintVi: `Gợi ý ngắn cho câu ${i + 1}.`,
+        hintEn: `Short hint for question ${i + 1}.`,
+        sampleAnswerVi: `Đáp án tham khảo chuẩn cho câu ${i + 1}.`,
+        sampleAnswerEn: `Reference sample answer for question ${i + 1}.`,
+        source: 'curated',
+        skillSlugs: [],
+        customSkillName: null,
+        createdBy: null,
+        isActive: true,
+      };
+    });
+    this.questions.push(...added);
+    return added;
+  }
+
+  addSkillQuestions(skillSlug: string, level: Level, count: number, role: Role = 'fullstack'): MemQuestion[] {
+    const added: MemQuestion[] = Array.from({ length: count }, (_, i) => {
+      const promptVi = `[VI] Câu hỏi ${skillSlug}-${level} #${i + 1}: trình bày cơ chế và ví dụ?`;
+      const promptEn = `[EN] Question ${skillSlug}-${level} #${i + 1}: explain the mechanism and example?`;
+      return {
+        id: randomUUID(),
+        role,
+        level,
+        promptText: promptVi,
+        promptVi,
+        promptEn,
+        keyPoints: [`Ý chính ${skillSlug} #${i + 1}`],
+        keyPointsVi: [`Ý chính ${skillSlug} #${i + 1}`, `Ví dụ thực tế ${skillSlug}`],
+        keyPointsEn: [`Key point ${skillSlug} #${i + 1}`, `Practical ${skillSlug} example`],
+        hintVi: `Gợi ý hướng tư duy cho ${skillSlug} câu ${i + 1}.`,
+        hintEn: `Directional hint for ${skillSlug} question ${i + 1}.`,
+        sampleAnswerVi: `Đáp án chuẩn chi tiết cho ${skillSlug} câu ${i + 1}.`,
+        sampleAnswerEn: `Concise reference answer for ${skillSlug} question ${i + 1}.`,
+        source: 'curated',
+        skillSlugs: [skillSlug],
+        customSkillName: null,
+        createdBy: null,
+        isActive: true,
+      };
+    });
     this.questions.push(...added);
     return added;
   }
@@ -104,6 +169,9 @@ export class MemoryRepo implements SessionRepo {
       id: randomUUID(),
       role: 'backend',
       level: 'intern',
+      mode: 'exam',
+      language: 'vi',
+      selected_skills: [],
       target_question_count: 3,
       status: 'completed',
       answered_count: 0,
@@ -144,18 +212,80 @@ export class MemoryRepo implements SessionRepo {
     return this.sessionQuestions.filter((sq) => sessionIds.has(sq.session_id)).map((sq) => sq.question_id);
   }
 
+  async listSeenQuestionIdsForUser(userId: string, level: Level) {
+    const sessionIds = new Set(
+      this.sessions
+        .filter((s) => s.user_id === userId && s.level === level && s.status !== 'cancelled')
+        .map((s) => s.id)
+    );
+    return this.sessionQuestions.filter((sq) => sessionIds.has(sq.session_id)).map((sq) => sq.question_id);
+  }
+
   async listActiveQuestions(role: Role, level: Level) {
     return this.questions
       .filter((q) => q.role === role && q.level === level && q.isActive)
       .map((q) => ({ id: q.id, promptText: q.promptText }));
   }
 
+  async listActiveQuestionsBySkill(skillSlug: string, level: Level, language: InterviewLanguage) {
+    return this.questions
+      .filter(
+        (q) =>
+          q.isActive &&
+          q.source === 'curated' &&
+          q.level === level &&
+          q.skillSlugs.includes(skillSlug) &&
+          (language === 'vi' || q.promptEn !== null)
+      )
+      .map((q) => ({
+        id: q.id,
+        promptText: language === 'en' ? q.promptEn ?? q.promptText : q.promptVi ?? q.promptText,
+      }));
+  }
+
+  async insertAiGeneratedQuestions(input: {
+    userId: string;
+    role: Role;
+    level: Level;
+    language: InterviewLanguage;
+    items: ReadonlyArray<GeneratedQuestionItem>;
+  }) {
+    const created = input.items.map((item) => {
+      const q: MemQuestion = {
+        id: randomUUID(),
+        role: input.role,
+        level: input.level,
+        promptText: item.prompt,
+        promptVi: input.language === 'vi' ? item.prompt : null,
+        promptEn: input.language === 'en' ? item.prompt : null,
+        keyPoints: item.keyPoints,
+        keyPointsVi: input.language === 'vi' ? item.keyPoints : null,
+        keyPointsEn: input.language === 'en' ? item.keyPoints : null,
+        hintVi: input.language === 'vi' ? item.hint : null,
+        hintEn: input.language === 'en' ? item.hint : null,
+        sampleAnswerVi: input.language === 'vi' ? item.sampleAnswer : null,
+        sampleAnswerEn: input.language === 'en' ? item.sampleAnswer : null,
+        source: 'ai_generated',
+        skillSlugs: [],
+        customSkillName: item.skillLabel,
+        createdBy: input.userId,
+        isActive: false,
+      };
+      this.questions.push(q);
+      return { id: q.id, skillLabel: item.skillLabel, promptText: item.prompt };
+    });
+    return created;
+  }
+
   async createSession(input: {
     userId: string;
     role: Role;
     level: Level;
+    mode: SessionMode;
+    language: InterviewLanguage;
+    selectedSkills: string[];
     targetQuestionCount: TargetQuestionCount;
-    questionIds: string[];
+    questions: ReadonlyArray<{ questionId: string; skillLabel: string | null }>;
   }) {
     if (await this.findInProgressSessionId(input.userId)) {
       throw new ApiError('ACTIVE_SESSION_EXISTS', 'dup', 409);
@@ -164,19 +294,24 @@ export class MemoryRepo implements SessionRepo {
       user_id: input.userId,
       role: input.role,
       level: input.level,
+      mode: input.mode,
+      language: input.language,
+      selected_skills: [...input.selectedSkills],
       target_question_count: input.targetQuestionCount,
       status: 'in_progress',
     });
-    input.questionIds.forEach((questionId, idx) => {
+    input.questions.forEach((item, idx) => {
       this.sessionQuestions.push({
         id: randomUUID(),
         session_id: s.id,
-        question_id: questionId,
+        question_id: item.questionId,
         order_index: idx + 1,
         status: idx === 0 ? 'in_progress' : 'pending',
         followup_count: 0,
         off_topic_warned: false,
         low_citation_confidence: false,
+        skill_label: item.skillLabel,
+        hint_used: false,
         final_accuracy: null,
         final_structure: null,
         final_examples: null,
@@ -194,6 +329,9 @@ export class MemoryRepo implements SessionRepo {
       userId: s.user_id,
       role: s.role,
       level: s.level,
+      mode: s.mode,
+      language: s.language,
+      selectedSkills: s.selected_skills,
       targetQuestionCount: s.target_question_count,
       status: s.status,
       answeredCount: s.answered_count,
@@ -207,17 +345,25 @@ export class MemoryRepo implements SessionRepo {
     return this.sessionQuestions
       .filter((sq) => sq.session_id === sessionId)
       .sort((a, b) => a.order_index - b.order_index)
-      .map((sq) => ({
-        id: sq.id,
-        sessionId: sq.session_id,
-        questionId: sq.question_id,
-        orderIndex: sq.order_index,
-        status: sq.status,
-        followupCount: sq.followup_count,
-        offTopicWarned: sq.off_topic_warned,
-        lowCitationConfidence: sq.low_citation_confidence,
-        promptText: this.questions.find((q) => q.id === sq.question_id)?.promptText ?? '',
-      }));
+      .map((sq) => {
+        const q = this.questions.find((x) => x.id === sq.question_id);
+        return {
+          id: sq.id,
+          sessionId: sq.session_id,
+          questionId: sq.question_id,
+          orderIndex: sq.order_index,
+          status: sq.status,
+          followupCount: sq.followup_count,
+          offTopicWarned: sq.off_topic_warned,
+          lowCitationConfidence: sq.low_citation_confidence,
+          promptText: q?.promptText ?? '',
+          promptVi: q?.promptVi ?? q?.promptText ?? null,
+          promptEn: q?.promptEn ?? null,
+          source: q?.source ?? 'curated',
+          skillLabel: sq.skill_label,
+          hintUsed: sq.hint_used,
+        };
+      });
   }
 
   async listTurns(sessionId: string) {
