@@ -9,9 +9,12 @@
 ## Khối luật chung (dán ở đầu MỌI prompt)
 
 ```text
-BẮT BUỘC ÁP DỤNG SKILL: Trước khi làm bất cứ việc gì, gọi đúng các skill được nêu trong prompt này bằng công cụ Skill
-(bản tham chiếu: C:\Users\Admin\OneDrive\Máy tính\Claude_Web_Skills\SKILL_*.md). Mở đầu câu trả lời bằng dòng
-"Skill đang áp dụng: ..." và cuối mỗi bước ghi đã thực hiện bước nào của skill. Không gọi được skill thì DỪNG và báo tôi.
+BẮT BUỘC ÁP DỤNG SKILL: Trước khi làm bất cứ việc gì, nạp đúng các skill được nêu trong prompt này:
+- Agent có công cụ Skill (Claude Code): gọi Skill theo tên.
+- Agent không có công cụ Skill (Antigravity/agy…): ĐỌC TOÀN BỘ file C:\Users\Admin\.claude\skills\<tên-skill>\SKILL.md
+  (và các file tham chiếu nó trỏ tới trong cùng thư mục) rồi làm theo đúng quy trình trong đó.
+Mở đầu câu trả lời bằng dòng "Skill đang áp dụng: ..." và cuối mỗi bước ghi đã thực hiện bước nào của skill.
+Không nạp/đọc được skill thì DỪNG và báo tôi.
 
 Luật dự án (đọc trước): AGENTS.md, CLAUDE.md, docs/specs/spec-13-interview-mvp.md,
 docs/specs/2026-12-04-v2-upgrade-design.md, docs/plans/ (nếu có plan V2).
