@@ -1,0 +1,1502 @@
+[
+  {
+    "slug": "v2-java-intern-01",
+    "skillSlug": "java",
+    "role": "backend",
+    "level": "intern",
+    "topic": "JVM, JRE & JDK",
+    "promptVi": "Hãy phân biệt JVM, JRE và JDK trong hệ sinh thái Java. Vì sao bytecode giúp Java đạt được khả năng đa nền tảng?",
+    "promptEn": "Distinguish between the JVM, JRE, and JDK in the Java ecosystem. How does bytecode enable Java's platform independence?",
+    "hintVi": "Hãy tách rõ vai trò giữa công cụ biên dịch/phát triển, môi trường chạy và máy ảo thực thi bytecode.",
+    "hintEn": "Separate the roles of developer tooling/compiler, runtime environment, and the virtual machine executing bytecode.",
+    "keyPointsVi": [
+      "JVM (Java Virtual Machine) thực thi bytecode (.class), quản lý bộ nhớ và Garbage Collection theo từng hệ điều hành.",
+      "JRE gồm JVM và thư viện chuẩn để chạy ứng dụng; từ Java 11 trở đi thường dùng JDK kèm công cụ jlink tạo runtime tùy chỉnh.",
+      "JDK bao gồm môi trường chạy cùng công cụ phát triển như trình biên dịch javac, debugger và javadoc.",
+      "Mã nguồn .java biên dịch ra bytecode trung lập nền tảng, chạy được trên mọi OS có cài JVM tương thích."
+    ],
+    "keyPointsEn": [
+      "The JVM (Java Virtual Machine) executes bytecode (.class files) and manages OS-specific memory and Garbage Collection.",
+      "The JRE combines the JVM with standard libraries to run apps; since Java 11, JDK plus jlink is commonly used to build custom runtimes.",
+      "The JDK includes the runtime environment plus development tools such as the javac compiler, debugger, and javadoc.",
+      "Source files compile into platform-neutral bytecode that runs on any OS providing a compatible JVM."
+    ],
+    "sampleAnswerVi": "JDK là bộ công cụ phát triển đầy đủ gồm javac và runtime; JRE là môi trường chạy gồm JVM và thư viện chuẩn; còn JVM trực tiếp nạp và thực thi bytecode. Nhờ biên dịch ra bytecode trung lập, cùng một file .class có thể chạy trên mọi hệ điều hành có JVM.",
+    "sampleAnswerEn": "The JDK is the full development kit with javac and runtime tools; the JRE provides the runtime libraries and JVM; the JVM executes bytecode and handles GC. Compiling to platform-neutral bytecode lets the same .class files run on any OS with a JVM."
+  },
+  {
+    "slug": "v2-java-intern-02",
+    "skillSlug": "java",
+    "role": "backend",
+    "level": "intern",
+    "topic": "String Immutability & StringBuilder",
+    "promptVi": "Tại sao String trong Java lại bất biến (immutable)? Khi nào bạn nên dùng StringBuilder thay vì nối chuỗi bằng toán tử '+'?",
+    "promptEn": "Why is String immutable in Java? When should you prefer StringBuilder over concatenating strings with the '+' operator?",
+    "hintVi": "Nghĩ đến String Pool, độ an toàn đa luồng và chi phí cấp phát bộ nhớ khi nối chuỗi trong vòng lặp.",
+    "hintEn": "Think about the String Pool, thread safety, and memory allocation overhead during loop concatenation.",
+    "keyPointsVi": [
+      "String bất biến giúp chia sẻ an toàn trong String Pool, đảm bảo thread-safe và cho phép cache giá trị hashCode.",
+      "Tính bất biến cũng tăng bảo mật khi dùng String làm khóa Map, đường dẫn file hoặc chuỗi kết nối DB.",
+      "Nối String bằng '+' bên trong vòng lặp tạo nhiều đối tượng trung gian, làm tăng áp lực cấp phát và GC.",
+      "StringBuilder cho phép sửa đổi tại chỗ không đồng bộ nên nhanh trong đơn luồng; StringBuffer có synchronized nhưng chậm hơn."
+    ],
+    "keyPointsEn": [
+      "Immutability enables safe sharing in the String Pool, inherent thread safety, and caching of hashCode.",
+      "It also improves security when strings represent Map keys, file paths, or database connection URLs.",
+      "Using '+' inside loops allocates many temporary String objects, increasing memory churn and GC pressure.",
+      "StringBuilder mutates an internal buffer without synchronization for fast single-threaded use, unlike synchronized StringBuffer."
+    ],
+    "sampleAnswerVi": "String bất biến để chia sẻ an toàn qua String Pool, thread-safe và cache hashCode hiệu quả. Khi nối chuỗi nhiều lần trong vòng lặp, nên dùng StringBuilder thay vì '+' để sửa trực tiếp bộ đệm, tránh tạo hàng loạt đối tượng trung gian gây nặng GC.",
+    "sampleAnswerEn": "String is immutable for safe String Pool sharing, thread safety, and hashCode caching. For repeated concatenation inside loops, use StringBuilder to mutate an internal buffer in place and avoid allocating temporary String objects that increase GC pressure."
+  },
+  {
+    "slug": "v2-java-intern-03",
+    "skillSlug": "java",
+    "role": "backend",
+    "level": "intern",
+    "topic": "equals() & hashCode() Contract",
+    "promptVi": "So sánh toán tử '==' và phương thức equals() trong Java. Quy ước (contract) giữa equals() và hashCode() là gì và điều gì xảy ra nếu vi phạm?",
+    "promptEn": "Compare the '==' operator and equals() in Java. What is the contract between equals() and hashCode(), and what breaks if you violate it?",
+    "hintVi": "Phân biệt so sánh tham chiếu với so sánh giá trị logic, rồi xét cách HashMap tìm bucket chứa phần tử.",
+    "hintEn": "Distinguish reference identity from logical equality, then consider how HashMap locates an entry's bucket.",
+    "keyPointsVi": [
+      "Toán tử '==' so sánh giá trị với kiểu primitive nhưng so sánh địa chỉ tham chiếu với đối tượng; equals() so sánh bằng nhau về mặt logic.",
+      "Contract quy định: nếu a.equals(b) là true thì a.hashCode() bắt buộc phải bằng b.hashCode().",
+      "Chiều ngược lại không bắt buộc: hai đối tượng khác nhau vẫn có thể trùng hashCode (hash collision).",
+      "Nếu override equals() mà quên hashCode(), các cấu trúc băm như HashMap hoặc HashSet sẽ tra cứu sai bucket và không tìm thấy phần tử."
+    ],
+    "keyPointsEn": [
+      "'==' compares raw values for primitives but reference identity for objects, whereas equals() checks logical equality.",
+      "The contract states that if a.equals(b) is true, then a.hashCode() must equal b.hashCode().",
+      "The reverse is not required: unequal objects may share the same hashCode (a hash collision).",
+      "Overriding equals() without hashCode() breaks HashMap and HashSet because equal objects can land in different buckets."
+    ],
+    "sampleAnswerVi": "'==' so sánh giá trị với primitive và tham chiếu với object, còn equals() so sánh nội dung logic. Theo contract, hai object bằng nhau theo equals() bắt buộc có cùng hashCode(); nếu vi phạm, HashMap và HashSet sẽ đặt chúng khác bucket dẫn tới tìm không ra.",
+    "sampleAnswerEn": "'==' compares primitive values or object references, while equals() checks logical equality. By contract, equal objects must return the same hashCode(); violating this puts logically equal keys in different HashMap or HashSet buckets, breaking lookups."
+  },
+  {
+    "slug": "v2-java-intern-04",
+    "skillSlug": "java",
+    "role": "backend",
+    "level": "intern",
+    "topic": "ArrayList vs LinkedList",
+    "promptVi": "Hãy so sánh ArrayList và LinkedList trong Java về cấu trúc dữ liệu bên dưới, độ phức tạp thao tác và tình huống sử dụng thực tế.",
+    "promptEn": "Compare ArrayList and LinkedList in Java in terms of underlying data structure, operation complexity, and practical use cases.",
+    "hintVi": "Đối chiếu truy cập ngẫu nhiên theo chỉ số, thao tác chèn/xóa ở đầu hay giữa danh sách và tính cục bộ bộ nhớ đệm CPU.",
+    "hintEn": "Contrast random index access, insertions/deletions at the head vs middle, and CPU cache locality.",
+    "keyPointsVi": [
+      "ArrayList dựa trên mảng động liên tiếp nên truy cập get(i) đạt O(1) và thêm cuối đạt O(1) amortized, nhưng chèn/xóa giữa tốn O(n) do dịch mảng.",
+      "LinkedList là danh sách liên kết đôi nên truy cập theo chỉ số tốn O(n), còn chèn/xóa ở đầu/cuối hoặc tại con trỏ Iterator đạt O(1).",
+      "LinkedList tốn thêm bộ nhớ cho hai con trỏ prev/next ở mỗi node và kém thân thiện với CPU cache hơn ArrayList.",
+      "Trong thực tế ArrayList là lựa chọn mặc định cho đa số bài toán; với hàng đợi hai đầu thường ưu tiên ArrayDeque hơn LinkedList."
+    ],
+    "keyPointsEn": [
+      "ArrayList uses a contiguous resizable array: O(1) random access and amortized O(1) append, but O(n) mid-list insert/delete due to shifting.",
+      "LinkedList is a doubly linked list: O(n) index lookup, O(1) insert/remove at ends or via an existing ListIterator.",
+      "LinkedList incurs extra per-node memory overhead for prev/next pointers and has poorer CPU cache locality than ArrayList.",
+      "ArrayList is preferred in most cases; for queue/deque workloads, ArrayDeque usually outperforms LinkedList."
+    ],
+    "sampleAnswerVi": "ArrayList dùng mảng động nên get(i) là O(1), tận dụng tốt CPU cache nhưng chèn/xóa giữa O(n). LinkedList chèn/xóa đầu cuối O(1) nhưng tra cứu index O(n) và tốn RAM cho node. Thực tế đa số ưu tiên ArrayList hoặc ArrayDeque.",
+    "sampleAnswerEn": "ArrayList uses a contiguous array for O(1) index access and good cache locality, but O(n) mid-list shifts. LinkedList gives O(1) head/tail edits but O(n) lookups and node overhead. In practice, prefer ArrayList or ArrayDeque."
+  },
+  {
+    "slug": "v2-java-intern-05",
+    "skillSlug": "java",
+    "role": "backend",
+    "level": "intern",
+    "topic": "Checked vs Unchecked Exceptions",
+    "promptVi": "Phân biệt Checked Exception và Unchecked Exception trong Java. Hãy nêu ví dụ cụ thể và nguyên tắc chọn loại phù hợp khi viết code.",
+    "promptEn": "Differentiate between Checked and Unchecked Exceptions in Java. Give concrete examples and guidelines on when to use each.",
+    "hintVi": "Xem lại cây kế thừa từ Throwable và trách nhiệm kiểm tra tại thời điểm biên dịch (compile time).",
+    "hintEn": "Recall the Throwable hierarchy and what the compiler enforces at compile time.",
+    "keyPointsVi": [
+      "Checked Exception kế thừa Exception (trừ RuntimeException), ví dụ IOException, SQLException; compiler bắt buộc try-catch hoặc khai báo throws.",
+      "Unchecked Exception gồm RuntimeException (như NullPointerException, IllegalArgumentException) và Error; compiler không ép xử lý tường minh.",
+      "Checked Exception phù hợp với lỗi ngoại cảnh có thể dự đoán và phục hồi được (như file không tồn tại, lỗi mạng).",
+      "Unchecked Exception thường biểu thị lỗi lập trình hoặc vi phạm tiền điều kiện đầu vào mà caller cần sửa trong logic."
+    ],
+    "keyPointsEn": [
+      "Checked exceptions extend Exception (excluding RuntimeException), e.g., IOException and SQLException; the compiler enforces catch or throws.",
+      "Unchecked exceptions include RuntimeException (e.g., NullPointerException, IllegalArgumentException) and Error; not enforced at compile time.",
+      "Use checked exceptions for recoverable external conditions the caller can reasonably handle, such as missing files or I/O failures.",
+      "Use unchecked exceptions for programming errors or invalid preconditions that should be fixed in code rather than caught everywhere."
+    ],
+    "sampleAnswerVi": "Checked Exception (như IOException) được compiler bắt buộc catch hoặc khai báo throws, dùng cho lỗi ngoại cảnh có thể phục hồi. Unchecked Exception (NullPointerException, IllegalArgumentException) thuộc RuntimeException, chỉ lỗi logic lập trình.",
+    "sampleAnswerEn": "Checked exceptions like IOException are enforced at compile time via catch or throws and suit recoverable external failures. Unchecked exceptions extend RuntimeException (e.g., IllegalArgumentException) and typically signal programming or precondition bugs."
+  },
+  {
+    "slug": "v2-java-intern-06",
+    "skillSlug": "java",
+    "role": "backend",
+    "level": "intern",
+    "topic": "Abstract Class vs Interface",
+    "promptVi": "Trong Java hiện đại (Java 17/21), Abstract Class và Interface khác nhau ở những điểm cốt lõi nào? Khi nào nên chọn từng loại?",
+    "promptEn": "In modern Java (Java 17/21), what are the core differences between an Abstract Class and an Interface, and when should you choose each?",
+    "hintVi": "Xét khả năng đa kế thừa kiểu, trạng thái instance field, constructor và default/private methods trên interface.",
+    "hintEn": "Consider multiple type inheritance, instance fields, constructors, and default/private methods on interfaces.",
+    "keyPointsVi": [
+      "Một lớp chỉ extends được một Abstract Class nhưng có thể implements nhiều Interface cùng lúc.",
+      "Abstract Class có thể chứa instance fields, constructor và các mức truy cập protected/private để chia sẻ trạng thái chung.",
+      "Interface chỉ có hằng số (public static final), không có constructor hay instance field, nhưng hỗ trợ default, static và private methods.",
+      "Dùng Interface để định nghĩa hợp đồng hành vi (can-do) và dùng Abstract Class khi các lớp con chia sẻ chặt chẽ trạng thái/cài đặt gốc (is-a)."
+    ],
+    "keyPointsEn": [
+      "A class can extend only one abstract class but can implement multiple interfaces simultaneously.",
+      "Abstract classes can declare instance fields, constructors, and protected/private members to share common state.",
+      "Interfaces cannot hold instance state or constructors (constants are public static final), though they support default, static, and private methods.",
+      "Choose an interface for behavioral contracts across unrelated types, and an abstract class to share tightly coupled state and base logic."
+    ],
+    "sampleAnswerVi": "Một class chỉ kế thừa một Abstract Class nhưng triển khai được nhiều Interface. Abstract Class có constructor và instance field để chia sẻ trạng thái, còn Interface định nghĩa hợp đồng hành vi (có default/static/private method) không giữ trạng thái.",
+    "sampleAnswerEn": "A class extends at most one abstract class but can implement multiple interfaces. Abstract classes hold constructors and instance fields for shared state, while interfaces define behavioral contracts with default/static/private methods but no instance state."
+  },
+  {
+    "slug": "v2-java-intern-07",
+    "skillSlug": "java",
+    "role": "backend",
+    "level": "intern",
+    "topic": "final, finally & finalize",
+    "promptVi": "Hãy giải thích sự khác nhau giữa final, finally và finalize() trong Java, và tại sao không nên dùng finalize() trong Java hiện đại?",
+    "promptEn": "Explain the differences between final, finally, and finalize() in Java, and why finalize() should be avoided in modern Java.",
+    "hintVi": "Lưu ý vai trò từ khóa ràng buộc, khối dọn dẹp ngoại lệ và lý do phương thức finalize() bị đánh dấu loại bỏ.",
+    "hintEn": "Distinguish the modifier keyword, the exception cleanup block, and why finalize() was deprecated for removal.",
+    "keyPointsVi": [
+      "final là modifier: biến không thể gán lại tham chiếu, method không thể override và class không thể bị kế thừa.",
+      "finally là khối lệnh đi kèm try-catch luôn chạy để dọn dẹp tài nguyên (trừ khi JVM thoát đột ngột), nên ưu tiên try-with-resources khi có thể.",
+      "finalize() là phương thức của Object từng được GC gọi trước khi thu hồi đối tượng nhưng đã bị deprecated for removal từ Java 18 (JEP 421).",
+      "finalize() không đảm bảo thời điểm chạy, gây chậm GC, rò rỉ tài nguyên và lỗ hổng bảo mật; nên thay bằng AutoCloseable hoặc Cleaner."
+    ],
+    "keyPointsEn": [
+      "final is a modifier preventing variable reassignment, method overriding, or class subclassing.",
+      "finally is a try-catch block that always executes for cleanup unless the JVM exits abruptly; prefer try-with-resources for closeables.",
+      "finalize() on Object was meant for pre-GC cleanup but was deprecated for removal in Java 18 (JEP 421).",
+      "finalize() has unpredictable timing, GC overhead, and security pitfalls; use AutoCloseable or java.lang.ref.Cleaner instead."
+    ],
+    "sampleAnswerVi": "final khóa việc gán lại biến, override method hoặc kế thừa class; finally là khối luôn chạy sau try-catch để dọn tài nguyên. Còn finalize() chạy không xác định thời điểm, làm chậm GC và đã bị deprecated for removal từ Java 18 nên cần thay bằng AutoCloseable.",
+    "sampleAnswerEn": "final prevents reassignment, overriding, or subclassing; finally runs cleanup code after try-catch. In contrast, finalize() has unpredictable timing, hurts GC, and was deprecated for removal in Java 18—use AutoCloseable or Cleaner instead."
+  },
+  {
+    "slug": "v2-java-intern-08",
+    "skillSlug": "java",
+    "role": "backend",
+    "level": "intern",
+    "topic": "Primitives, Wrappers & Autoboxing",
+    "promptVi": "Phân biệt kiểu nguyên thủy (primitive) và lớp bao (wrapper class) trong Java. Những bẫy phổ biến nào thường gặp với autoboxing/unboxing?",
+    "promptEn": "Distinguish primitive types from wrapper classes in Java. What common pitfalls arise from autoboxing and unboxing?",
+    "hintVi": "Hãy nhớ đến null, hiệu năng trong vòng lặp và cơ chế cache giá trị nhỏ của lớp Integer.",
+    "hintEn": "Think about null unboxing, allocation overhead in loops, and Integer's small-value cache.",
+    "keyPointsVi": [
+      "Kiểu primitive (int, double, boolean) lưu giá trị trực tiếp, không thể null và tiết kiệm bộ nhớ hơn wrapper class (Integer, Double, Boolean).",
+      "Wrapper class là đối tượng bắt buộc khi dùng với Generics và Collections (như List<Integer>), đồng thời có thể mang giá trị null.",
+      "Unboxing một wrapper đang là null sẽ ném NullPointerException tại runtime; autoboxing trong vòng lặp lớn tạo nhiều rác bộ nhớ.",
+      "Integer cache các giá trị từ -128 đến 127 nên dùng '==' cho kết quả đúng trong khoảng này nhưng sai ngoài khoảng; luôn dùng equals()."
+    ],
+    "keyPointsEn": [
+      "Primitives (int, double, boolean) store raw values directly, cannot be null, and use less memory than wrapper classes (Integer, Boolean).",
+      "Wrapper classes are objects required for Generics and Collections (e.g., List<Integer>) and can hold null.",
+      "Unboxing a null wrapper throws a NullPointerException at runtime, and autoboxing inside tight loops creates unnecessary heap allocations.",
+      "Integer caches values from -128 to 127, making '==' misleading across ranges; always compare wrapper objects with equals()."
+    ],
+    "sampleAnswerVi": "Primitive lưu trực tiếp giá trị, không thể null và nhẹ hơn, còn Wrapper là object dùng cho Generics/Collections. Bẫy autoboxing gồm NullPointerException khi unbox giá trị null, tốn bộ nhớ trong vòng lặp và hiểu nhầm '==' do Integer chỉ cache -128..127.",
+    "sampleAnswerEn": "Primitives store raw values without null overhead, whereas wrappers are objects required for Generics and Collections. Autoboxing pitfalls include NullPointerException on null unboxing, loop allocations, and misleading '==' due to Integer caching (-128..127)."
+  },
+  {
+    "slug": "v2-java-intern-09",
+    "skillSlug": "java",
+    "role": "backend",
+    "level": "intern",
+    "topic": "static Keyword & Class Loading",
+    "promptVi": "Từ khóa static trong Java có ý nghĩa gì khi áp dụng cho biến, phương thức và khối lệnh? Tại sao phương thức static không thể dùng từ khóa this?",
+    "promptEn": "What does the static keyword mean on fields, methods, and blocks in Java? Why can a static method not use 'this' or be overridden?",
+    "hintVi": "Liên hệ vòng đời của thành viên gắn với Class so với từng thể hiện (instance) được tạo bởi new.",
+    "hintEn": "Contrast class-level lifecycle with per-instance state created via 'new'.",
+    "keyPointsVi": [
+      "Biến và phương thức static thuộc về chính Class chứ không thuộc về từng đối tượng, được chia sẻ chung giữa mọi instance.",
+      "Khối static (static initializer) chạy đúng một lần khi JVM nạp và khởi tạo lớp đó.",
+      "Phương thức static có thể gọi mà không cần tạo instance nên không có ngữ cảnh đối tượng hiện tại để truy cập 'this' hay biến instance.",
+      "Phương thức static không hỗ trợ đa hình runtime (không override được); khai báo trùng chữ ký ở lớp con chỉ là method hiding."
+    ],
+    "keyPointsEn": [
+      "Static fields and methods belong to the class itself rather than any individual instance, so they are shared across all objects.",
+      "A static initializer block runs once when the JVM initializes the class.",
+      "Because static methods can be invoked without an object instance, they have no 'this' reference and cannot access instance fields directly.",
+      "Static methods are resolved at compile time and cannot be overridden polymorphically; redeclaring one in a subclass only hides it."
+    ],
+    "sampleAnswerVi": "Thành viên static thuộc về Class và dùng chung mọi instance; khối static chạy một lần khi nạp lớp. Phương thức static không dùng được 'this' vì không gắn với object cụ thể, và lớp con khai báo trùng chỉ là method hiding.",
+    "sampleAnswerEn": "Static members belong to the class and are shared across instances; static blocks run once at class initialization. Static methods lack instance context ('this' is unavailable), and redeclaring them in a subclass hides rather than overrides them."
+  },
+  {
+    "slug": "v2-java-intern-10",
+    "skillSlug": "java",
+    "role": "backend",
+    "level": "intern",
+    "topic": "Try-with-Resources & AutoCloseable",
+    "promptVi": "Cơ chế try-with-resources trong Java hoạt động như thế nào và khắc phục nhược điểm gì của try-finally truyền thống khi đóng tài nguyên?",
+    "promptEn": "How does try-with-resources work in Java, and what shortcomings of traditional try-finally resource cleanup does it solve?",
+    "hintVi": "Nhớ lại giao diện AutoCloseable, thứ tự đóng nhiều tài nguyên và hiện tượng che mất ngoại lệ gốc (suppressed exception).",
+    "hintEn": "Think of the AutoCloseable interface, closing order for multiple resources, and suppressed exceptions.",
+    "keyPointsVi": [
+      "Mọi tài nguyên khai báo trong try(...) phải triển khai AutoCloseable (hoặc Closeable) để tự động gọi close() khi thoát khối.",
+      "Nhiều tài nguyên được đóng tự động theo thứ tự ngược lại với thứ tự khai báo, giảm code lặp và tránh quên đóng gây rò rỉ.",
+      "Nếu cả khối try và close() đều ném lỗi, try-with-resources giữ nguyên ngoại lệ chính từ try và gắn lỗi từ close() vào danh sách suppressed.",
+      "Cách try-finally truyền thống dễ làm lỗi trong finally ghi đè và che mất ngoại lệ gốc khiến việc debug khó khăn."
+    ],
+    "keyPointsEn": [
+      "Any resource declared in try(...) must implement AutoCloseable (or Closeable) so close() is invoked automatically on block exit.",
+      "Multiple resources are closed automatically in reverse declaration order, reducing boilerplate and preventing resource leaks.",
+      "If both the try block and close() throw, the primary exception is preserved and the close() exception is attached via getSuppressed().",
+      "Traditional try-finally risks masking the original exception if the finally block throws a new one."
+    ],
+    "sampleAnswerVi": "try-with-resources tự động gọi close() theo thứ tự ngược cho mọi đối tượng AutoCloseable khi thoát khối, kể cả khi có lỗi. Nó giúp tránh rò rỉ tài nguyên và giữ nguyên ngoại lệ chính (gắn lỗi đóng vào suppressed), thay vì bị khối finally ghi đè mất lỗi gốc.",
+    "sampleAnswerEn": "try-with-resources automatically invokes close() in reverse order on any AutoCloseable when exiting the block. It prevents leaks and preserves the primary exception by recording close failures as suppressed exceptions, avoiding finally-block exception masking."
+  },
+  {
+    "slug": "v2-java-fresher-01",
+    "skillSlug": "java",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "HashMap Internals & Collisions",
+    "promptVi": "Trình bày cách HashMap trong Java 8+ lưu trữ phần tử, xử lý đụng độ (hash collision) và mở rộng kích thước (resize). Vì sao nên chọn key bất biến?",
+    "promptEn": "Explain how Java 8+ HashMap stores entries, handles hash collisions, and resizes. Why should map keys be immutable?",
+    "hintVi": "Nhắc tới mảng bucket, ngưỡng chuyển sang cây đỏ-đen (treeify), loadFactor 0.75 và rủi ro khi đổi hashCode của key.",
+    "hintEn": "Think about the bucket array, red-black tree conversion threshold, loadFactor 0.75, and mutating a key's hashCode.",
+    "keyPointsVi": [
+      "HashMap dùng mảng các bucket; chỉ số bucket tính từ hashCode() đã trộn bit (spread hash) kết hợp phép AND với (capacity - 1).",
+      "Khi đụng độ, Java 8+ nối node thành linked list; nếu độ dài vượt 8 và bảng đạt tối thiểu 64 bucket thì chuyển thành cây đỏ-đen (O(log n)).",
+      "Khi số phần tử vượt capacity * loadFactor (mặc định 0.75), HashMap nhân đôi dung lượng và phân bổ lại (rehash) các phần tử.",
+      "Key nên bất biến (như String, Integer) vì nếu field ảnh hưởng hashCode/equals bị sửa sau khi put, key sẽ nằm sai bucket và không tra ra được."
+    ],
+    "keyPointsEn": [
+      "HashMap stores entries in a bucket array indexed by a perturbed hashCode() masked with (capacity - 1).",
+      "Collisions form a linked list; in Java 8+, a bucket exceeding 8 nodes converts to a red-black tree (O(log n)) once table capacity is at least 64.",
+      "When size exceeds capacity * loadFactor (default 0.75), HashMap doubles its capacity and redistributes entries.",
+      "Keys should be immutable because mutating fields used in hashCode/equals strands the entry in the wrong bucket, breaking lookup."
+    ],
+    "sampleAnswerVi": "HashMap ánh xạ key vào mảng bucket qua hashCode đã trộn bit. Khi đụng độ, Java 8+ dùng linked list và chuyển thành cây đỏ-đen khi bucket > 8 phần tử (bảng >= 64), resize 2x khi vượt loadFactor 0.75. Key cần bất biến để không mất khả năng tra cứu.",
+    "sampleAnswerEn": "HashMap maps keys to a bucket array using a spread hash. On collisions, Java 8+ uses linked lists and treeifies buckets beyond 8 nodes (when table capacity >= 64) for O(log n) lookup, resizing 2x past 0.75 load factor. Immutable keys prevent lost entries."
+  },
+  {
+    "slug": "v2-java-fresher-02",
+    "skillSlug": "java",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Stream API & Lazy Evaluation",
+    "promptVi": "Stream API trong Java phân biệt intermediate và terminal operations như thế nào? Cơ chế lazy evaluation mang lại lợi ích gì và có hạn chế nào cần lưu ý?",
+    "promptEn": "How does the Java Stream API distinguish intermediate from terminal operations? What benefits does lazy evaluation bring, and what caveats apply?",
+    "hintVi": "Nghĩ về thời điểm thực thi pipeline, khả năng dừng sớm (short-circuiting) và việc tái sử dụng một Stream.",
+    "hintEn": "Consider when the pipeline actually runs, short-circuiting operations, and whether a Stream can be reused.",
+    "keyPointsVi": [
+      "Intermediate operations (filter, map, flatMap) trả về Stream mới và chỉ khai báo pipeline chứ chưa thực thi ngay (lazy).",
+      "Terminal operations (toList, collect, reduce, findFirst) mới kích hoạt xử lý dữ liệu và trả về kết quả cuối cùng hoặc side effect.",
+      "Nhờ lazy evaluation và loop fusion, Stream xử lý theo từng phần tử và dừng sớm (short-circuit) với limit, anyMatch hoặc findFirst.",
+      "Một Stream chỉ được tiêu thụ duy nhất một lần (dùng lại gây IllegalStateException) và không tự làm biến đổi collection gốc."
+    ],
+    "keyPointsEn": [
+      "Intermediate operations (filter, map, flatMap) return a new Stream and are lazy—they only build the pipeline without executing.",
+      "Terminal operations (toList, collect, reduce, findFirst) trigger pipeline execution and produce a final result or side effect.",
+      "Lazy evaluation fuses operations per element and enables short-circuiting with limit, anyMatch, or findFirst.",
+      "A Stream can only be consumed once (reusing throws IllegalStateException) and does not mutate the source collection."
+    ],
+    "sampleAnswerVi": "Intermediate ops như filter/map là lazy nên chưa chạy ngay mà gom thành pipeline; chỉ khi gọi terminal op như toList/findFirst dữ liệu mới được duyệt. Nhờ vậy Stream tối ưu qua loop fusion và dừng sớm, nhưng lưu ý mỗi Stream chỉ dùng được một lần.",
+    "sampleAnswerEn": "Intermediate ops like filter and map are lazy and only construct a pipeline until a terminal op like toList or findFirst runs. This enables per-element loop fusion and short-circuiting, though each Stream can only be consumed once."
+  },
+  {
+    "slug": "v2-java-fresher-03",
+    "skillSlug": "java",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Spring IoC, DI & Bean Scopes",
+    "promptVi": "Giải thích Spring IoC Container và Dependency Injection. Tại sao constructor injection được khuyến nghị hơn field injection, và các bean scope phổ biến gồm những gì?",
+    "promptEn": "Explain the Spring IoC Container and Dependency Injection. Why is constructor injection preferred over field injection, and what are the common bean scopes?",
+    "hintVi": "Xét khả năng dùng biến final, viết unit test không cần Spring context, và vòng đời của singleton so với prototype.",
+    "hintEn": "Consider final fields, unit testing without a Spring context, and singleton vs prototype lifecycles.",
+    "keyPointsVi": [
+      "IoC Container (ApplicationContext) chịu trách nhiệm khởi tạo, quản lý vòng đời và tiêm (inject) phụ thuộc giữa các Bean.",
+      "Constructor injection cho phép khai báo dependency dạng final (bất biến), bộc lộ rõ phụ thuộc bắt buộc và dễ viết unit test thuần Java.",
+      "Field injection (@Autowired trên field) che giấu phụ thuộc, khó test ngoài container và dễ tạo vòng phụ thuộc khó phát hiện.",
+      "Scope mặc định là singleton (1 instance/container nên bean cần stateless), ngoài ra có prototype (tạo mới mỗi lần yêu cầu) và request/session trên web."
+    ],
+    "keyPointsEn": [
+      "The Spring IoC Container (ApplicationContext) instantiates, configures, manages lifecycles, and wires dependencies between beans.",
+      "Constructor injection supports immutable final fields, makes required dependencies explicit, and simplifies plain unit testing without Spring.",
+      "Field injection hides dependencies, complicates standalone testing, and makes circular dependencies harder to spot early.",
+      "The default bean scope is singleton (one instance per container, so keep beans stateless); others include prototype, request, and session."
+    ],
+    "sampleAnswerVi": "Spring IoC Container quản lý vòng đời và tiêm phụ thuộc cho bean. Constructor injection tốt hơn field injection vì cho phép final, rõ phụ thuộc bắt buộc và dễ unit test. Scope mặc định là singleton (cần stateless), bên cạnh prototype và request/session.",
+    "sampleAnswerEn": "Spring's IoC Container manages bean lifecycles and injects dependencies. Constructor injection beats field injection with final fields, explicit contracts, and easy unit tests. Default scope is singleton (keep stateless), plus prototype and web scopes."
+  },
+  {
+    "slug": "v2-java-fresher-04",
+    "skillSlug": "java",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Multithreading: synchronized vs volatile",
+    "promptVi": "So sánh volatile và synchronized trong đa luồng Java. Vì sao khai báo volatile int count không đảm bảo an toàn cho phép tăng count++?",
+    "promptEn": "Compare volatile and synchronized in Java concurrency. Why does marking an int field volatile not make count++ thread-safe?",
+    "hintVi": "Tách biệt ba tính chất: visibility (nhìn thấy thay đổi), ordering (thứ tự lệnh) và atomicity (tính nguyên tử).",
+    "hintEn": "Separate visibility across threads, instruction ordering, and atomicity of compound operations.",
+    "keyPointsVi": [
+      "volatile đảm bảo visibility (mọi luồng đọc giá trị mới nhất từ bộ nhớ chính) và ngăn tái sắp xếp lệnh (happens-before), không khóa luồng.",
+      "volatile KHÔNG đảm bảo atomicity cho thao tác phức hợp; count++ thực chất gồm 3 bước read-modify-write nên hai luồng có thể ghi đè lẫn nhau.",
+      "synchronized dùng monitor lock để đảm bảo cả mutual exclusion (atomicity) lẫn visibility giữa các luồng vào vùng tranh chấp.",
+      "Với bộ đếm đa luồng hiệu năng cao không khóa chặn, nên dùng AtomicInteger (dựa trên CAS) hoặc LongAdder."
+    ],
+    "keyPointsEn": [
+      "volatile guarantees cross-thread visibility and prevents instruction reordering via happens-before, without blocking locks.",
+      "volatile does NOT ensure atomicity for compound actions; count++ is read-modify-write, so concurrent threads can lose updates.",
+      "synchronized acquires a monitor lock, guaranteeing both mutual exclusion (atomicity) and memory visibility.",
+      "For lock-free thread-safe counters, use AtomicInteger (CAS-based) or LongAdder under high contention."
+    ],
+    "sampleAnswerVi": "volatile chỉ đảm bảo visibility và thứ tự lệnh, không đảm bảo tính nguyên tử. Vì count++ gồm 3 bước đọc-cộng-ghi, nhiều luồng vẫn gây lost update. Để an toàn cần synchronized (vừa khóa vừa đảm bảo visibility) hoặc dùng AtomicInteger dựa trên CAS.",
+    "sampleAnswerEn": "volatile ensures visibility and ordering but not atomicity. Since count++ is read-modify-write, concurrent threads can still lose updates. Use synchronized for locking plus visibility, or CAS-based AtomicInteger for lock-free increments."
+  },
+  {
+    "slug": "v2-java-fresher-05",
+    "skillSlug": "java",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "JVM Heap Generations & GC",
+    "promptVi": "Mô tả mô hình phân thế hệ (Generational Heap) và hoạt động của Garbage Collector trong JVM. Metaspace khác gì với Heap?",
+    "promptEn": "Describe the JVM Generational Heap model and how Garbage Collection works. How does Metaspace differ from the Heap?",
+    "hintVi": "Nghĩ đến giả thuyết phần lớn đối tượng chết sớm, vùng Eden/Survivor/Old Gen và nơi lưu metadata của class từ Java 8.",
+    "hintEn": "Think about the weak generational hypothesis, Eden/Survivor/Old Gen regions, and where Java 8+ stores class metadata.",
+    "keyPointsVi": [
+      "Dựa trên giả thuyết đa số object có vòng đời ngắn, Heap chia thành Young Gen (Eden, Survivor S0/S1) và Old Gen.",
+      "Object mới cấp phát ở Eden; Minor GC dọn Young Gen nhanh và đôn (promote) các object sống sót qua nhiều chu kỳ lên Old Gen.",
+      "Java 17/21 dùng G1 GC làm mặc định (chia Heap theo vùng để kiểm soát thời gian dừng), và có ZGC thế hệ cho độ trễ rất thấp.",
+      "Metaspace nằm ở bộ nhớ native (thay thế PermGen từ Java 8) để lưu metadata của class, tách biệt với Heap lưu instance."
+    ],
+    "keyPointsEn": [
+      "Based on the hypothesis that most objects die young, the Heap splits into Young Gen (Eden, Survivor S0/S1) and Old Gen.",
+      "New objects allocate in Eden; fast Minor GCs reclaim Young Gen and promote long-lived survivors into Old Gen.",
+      "Java 17/21 defaults to G1 GC (region-based with predictable pause goals) and offers low-latency Generational ZGC in Java 21.",
+      "Metaspace resides in native memory (replacing PermGen since Java 8) to store class metadata separately from the object Heap."
+    ],
+    "sampleAnswerVi": "JVM chia Heap thành Young Gen (Eden, S0/S1) và Old Gen vì phần lớn object chết sớm; Minor GC dọn Young nhanh và đẩy object sống lâu lên Old Gen. Java 17/21 mặc định dùng G1 GC (và có ZGC độ trễ thấp), còn Metaspace nằm ở native memory để lưu class metadata.",
+    "sampleAnswerEn": "The JVM splits Heap into Young Gen (Eden, Survivors) and Old Gen since most objects die young; Minor GCs promote survivors to Old Gen. Java 17/21 defaults to G1 GC (with low-latency ZGC available), while Metaspace keeps class metadata in native memory."
+  },
+  {
+    "slug": "v2-java-fresher-06",
+    "skillSlug": "java",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Optional<T> Best Practices",
+    "promptVi": "Mục đích thiết kế của Optional<T> trong Java là gì? Phân biệt orElse() với orElseGet() và nêu các anti-pattern cần tránh.",
+    "promptEn": "What is the intended purpose of Optional<T> in Java? Distinguish orElse() from orElseGet() and list anti-patterns to avoid.",
+    "hintVi": "Xét thời điểm đánh giá tham số mặc định trong orElse vs orElseGet và vị trí nên hay không nên khai báo Optional.",
+    "hintEn": "Consider eager vs lazy default evaluation in orElse vs orElseGet, and where Optional should or should not be declared.",
+    "keyPointsVi": [
+      "Optional<T> được thiết kế làm kiểu trả về của phương thức để biểu đạt rõ kết quả có thể vắng mặt, giúp giảm NullPointerException.",
+      "orElse(value) luôn thực thi biểu thức tạo giá trị mặc định dù Optional đã có dữ liệu; orElseGet(Supplier) chỉ gọi khi rỗng (lazy).",
+      "Tránh gọi get() trực tiếp khi chưa chắc có giá trị; ưu tiên map, flatMap, orElseGet hoặc orElseThrow.",
+      "Không nên dùng Optional cho field của class/entity (không Serializable, tốn thêm object) hay cho tham số phương thức."
+    ],
+    "keyPointsEn": [
+      "Optional<T> is designed as a method return type to explicitly signal an absent value and reduce NullPointerException bugs.",
+      "orElse(value) eagerly evaluates its fallback expression even when present, whereas orElseGet(Supplier) evaluates lazily only if empty.",
+      "Avoid calling get() unchecked; prefer functional pipelines like map, flatMap, orElseGet, or orElseThrow.",
+      "Avoid using Optional for entity/class fields (not Serializable, extra wrapper overhead) or method parameters."
+    ],
+    "sampleAnswerVi": "Optional<T> dùng làm kiểu trả về để biểu đạt rõ khả năng không có dữ liệu. Cần phân biệt orElse() luôn tính giá trị dự phòng kể cả khi có dữ liệu, còn orElseGet() chỉ chạy lazy khi rỗng. Tránh gọi get() bừa bãi và không dùng Optional cho field hay tham số.",
+    "sampleAnswerEn": "Optional<T> models a possibly absent return value cleanly. Unlike orElse(), which eagerly evaluates its fallback even when present, orElseGet() invokes its Supplier lazily only if empty. Avoid unchecked get() and never use Optional for fields or parameters."
+  },
+  {
+    "slug": "v2-java-fresher-07",
+    "skillSlug": "java",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "ExecutorService & Thread Pools",
+    "promptVi": "Tại sao trong backend Java nên dùng ExecutorService (Thread Pool) thay vì tự tạo new Thread() cho mỗi tác vụ? Virtual Threads ở Java 21 cải thiện điều gì?",
+    "promptEn": "Why should Java backends use ExecutorService (thread pools) instead of spawning new Thread() per task? What do Java 21 Virtual Threads improve?",
+    "hintVi": "Nghĩ đến chi phí OS thread, kiểm soát giới hạn tài nguyên, shutdown pool và bài toán I/O blocking quy mô lớn.",
+    "hintEn": "Consider OS thread overhead, bounded concurrency, proper shutdown, and high-concurrency blocking I/O.",
+    "keyPointsVi": [
+      "Tạo new Thread() liên tục tốn chi phí cấp phát OS thread/stack và dễ gây OutOfMemoryError hoặc context-switch quá tải khi traffic tăng.",
+      "ExecutorService tái sử dụng nhóm worker thread có giới hạn kèm hàng đợi tác vụ, trả về Future và tách biệt logic tác vụ khỏi cách lập lịch.",
+      "Cần gọi shutdown() (và awaitTermination) khi tắt ứng dụng để không để luồng treo giữ JVM sống.",
+      "Java 21 Virtual Threads rất nhẹ do JVM lập lịch trên các carrier OS thread, giúp xử lý hàng trăm nghìn tác vụ I/O blocking mà không cần code reactive phức tạp."
+    ],
+    "keyPointsEn": [
+      "Spawning raw new Thread() per task incurs high OS thread/stack costs and risks OutOfMemoryError or heavy context switching under load.",
+      "ExecutorService reuses a bounded pool of worker threads with a work queue, returns Future results, and decouples task submission from execution.",
+      "Always call shutdown() (and awaitTermination) so idle worker threads do not leak or prevent clean JVM exit.",
+      "Java 21 Virtual Threads are lightweight JVM-scheduled threads mapped onto carrier OS threads, scaling blocking I/O massively without reactive complexity."
+    ],
+    "sampleAnswerVi": "Tạo new Thread() mỗi tác vụ rất tốn RAM/OS thread và dễ gây OOM dưới tải cao. ExecutorService tái sử dụng tập worker giới hạn, trả về Future và cần shutdown() đúng cách. Với I/O blocking quy mô lớn, Java 21 Virtual Threads nhẹ hơn nhiều nhờ JVM tự lập lịch.",
+    "sampleAnswerEn": "Creating raw threads per task wastes OS memory and risks OOM under load. ExecutorService reuses bounded worker threads, returns Futures, and requires clean shutdown(). For massive blocking I/O, Java 21 Virtual Threads scale efficiently via JVM scheduling."
+  },
+  {
+    "slug": "v2-java-fresher-08",
+    "skillSlug": "java",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "ConcurrentHashMap Internals",
+    "promptVi": "ConcurrentHashMap (Java 8+) đạt hiệu năng đa luồng cao hơn Collections.synchronizedMap() như thế nào? Vì sao nó không cho phép key hoặc value là null?",
+    "promptEn": "How does ConcurrentHashMap (Java 8+) outperform Collections.synchronizedMap() under concurrency? Why does it forbid null keys and values?",
+    "hintVi": "So sánh khóa toàn cục với khóa chi tiết ở cấp bucket/CAS, và nghĩ đến tình huống get(key) trả về null khi có nhiều luồng.",
+    "hintEn": "Compare global locking with CAS + per-bin locking, and consider the ambiguity when get(key) returns null concurrently.",
+    "keyPointsVi": [
+      "Collections.synchronizedMap() khóa toàn bộ bảng trên cả thao tác đọc lẫn ghi, tạo nút thắt cổ chai nghiêm trọng khi nhiều luồng truy cập.",
+      "ConcurrentHashMap (Java 8+) đọc không cần khóa nhờ trường volatile, còn khi ghi chỉ dùng CAS hoặc synchronized trên đúng node đầu của bucket đó.",
+      "Iterator của ConcurrentHashMap là weakly consistent nên không ném ConcurrentModificationException khi bảng bị sửa đồng thời.",
+      "Không cho phép null key/value vì khi get(k) trả null sẽ không phân biệt được là key không tồn tại hay có giá trị null (do containsKey không nguyên tử cùng get)."
+    ],
+    "keyPointsEn": [
+      "Collections.synchronizedMap() synchronizes the entire map for every read and write, causing severe contention under concurrency.",
+      "Java 8+ ConcurrentHashMap performs lock-free volatile reads and uses CAS plus fine-grained synchronized locks only on the target bucket head.",
+      "Its iterators are weakly consistent and do not throw ConcurrentModificationException during concurrent modifications.",
+      "Null keys/values are disallowed because a null return from get() would be ambiguous between missing key and mapped null in concurrent code."
+    ],
+    "sampleAnswerVi": "synchronizedMap khóa toàn bộ map cho cả đọc và ghi nên rất chậm khi tranh chấp. ConcurrentHashMap (Java 8+) đọc lock-free qua volatile và ghi bằng CAS hoặc khóa riêng từng bucket. Nó cấm null vì get() trả null sẽ nhập nhằng giữa không có key và giá trị null.",
+    "sampleAnswerEn": "synchronizedMap locks the whole map on reads and writes, creating contention. Java 8+ ConcurrentHashMap uses lock-free volatile reads and CAS plus per-bucket locks on writes. It forbids nulls because null from get() is ambiguous under concurrent access."
+  },
+  {
+    "slug": "v2-java-fresher-09",
+    "skillSlug": "java",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Records & Sealed Classes",
+    "promptVi": "Java Records và Sealed Classes (Java 17/21) giải quyết vấn đề gì trong thiết kế miền dữ liệu (domain modeling)? Record có những giới hạn nào?",
+    "promptEn": "What problems do Java Records and Sealed Classes (Java 17/21) solve in domain modeling? What constraints do records have?",
+    "hintVi": "Nhắc tới boilerplate của DTO bất biến, kiểm soát tập lớp con bằng permits và exhaustiveness trong switch.",
+    "hintEn": "Think about immutable DTO boilerplate, restricted inheritance with permits, and exhaustive switch pattern matching.",
+    "keyPointsVi": [
+      "record tự sinh canonical constructor, getter dạng field(), equals(), hashCode() và toString(), giúp viết DTO bất biến nông rất gọn.",
+      "Mọi record đều ngầm định là final (kế thừa java.lang.Record) nên không thể kế thừa class khác và không thể thêm instance field ngoài header, nhưng có thể implement interface.",
+      "sealed class/interface dùng từ khóa permits để giới hạn chặt danh sách lớp con được phép kế thừa (final, sealed hoặc non-sealed).",
+      "Kết hợp sealed types và record với switch pattern matching (Java 21) giúp compiler kiểm tra đủ mọi trường hợp (exhaustive) mà không cần default thừa."
+    ],
+    "keyPointsEn": [
+      "A record auto-generates a canonical constructor, accessors, equals(), hashCode(), and toString() for concise shallowly immutable data carriers.",
+      "Records are implicitly final (extending java.lang.Record), cannot extend other classes or declare extra instance fields, but can implement interfaces.",
+      "Sealed classes/interfaces use permits to restrict which subclasses may extend them (each must be final, sealed, or non-sealed).",
+      "Combining sealed hierarchies and records with Java 21 switch pattern matching enables compiler-checked exhaustiveness without catch-all defaults."
+    ],
+    "sampleAnswerVi": "Record giảm boilerplate cho DTO bất biến nông bằng cách tự sinh constructor, equals, hashCode và toString; nó luôn final và không kế thừa class khác. Sealed class giới hạn lớp con bằng permits, giúp switch pattern matching kiểm tra đủ nhánh.",
+    "sampleAnswerEn": "Records cut boilerplate for shallowly immutable DTOs by generating constructors, equals, hashCode, and toString; they are implicitly final and cannot extend classes. Sealed types restrict subclasses via permits for exhaustive switch pattern matching."
+  },
+  {
+    "slug": "v2-java-fresher-10",
+    "skillSlug": "java",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Spring @Transactional Pitfalls",
+    "promptVi": "Spring @Transactional hoạt động dựa trên cơ chế gì? Hãy nêu ít nhất 3 lỗi kinh điển khiến @Transactional không rollback hoặc không có tác dụng như mong đợi.",
+    "promptEn": "How does Spring's @Transactional work under the hood? Name at least three classic pitfalls where it fails to roll back or does not take effect.",
+    "hintVi": "Nghĩ đến AOP proxy khi tự gọi nội bộ (self-invocation), loại exception mặc định rollback và phạm vi visibility của method.",
+    "hintEn": "Think about AOP proxy self-invocation, default rollback exception rules, and method visibility.",
+    "keyPointsVi": [
+      "Spring mặc định triển khai @Transactional bằng AOP Proxy bao bọc bean để mở/commit/rollback transaction quanh lời gọi phương thức.",
+      "Self-invocation (gọi this.methodB() trong cùng class) đi xuyên qua đối tượng thật chứ không qua proxy nên @Transactional trên methodB bị bỏ qua.",
+      "Mặc định Spring chỉ rollback khi gặp Unchecked Exception (RuntimeException/Error), không rollback Checked Exception trừ khi khai báo rollbackFor.",
+      "Đặt @Transactional trên method private, hoặc catch nuốt exception mà không ném lại, hoặc gọi HTTP chậm bên trong transaction đều là lỗi phổ biến."
+    ],
+    "keyPointsEn": [
+      "Spring implements @Transactional via AOP proxies that wrap bean calls to begin, commit, or roll back transactions.",
+      "Self-invocation (calling this.methodB() inside the same bean) bypasses the proxy, so @Transactional on methodB is ignored.",
+      "By default, Spring rolls back only on unchecked exceptions (RuntimeException/Error), not checked exceptions unless rollbackFor is configured.",
+      "Other pitfalls include annotating private methods, swallowing exceptions in catch blocks, or holding DB connections open during slow HTTP calls."
+    ],
+    "sampleAnswerVi": "Spring dùng AOP Proxy để quản lý @Transactional. Ba lỗi kinh điển là: tự gọi nội bộ this.otherMethod() bỏ qua proxy, ném Checked Exception mà không khai báo rollbackFor nên không rollback, và nuốt lỗi trong catch hoặc đặt trên method private.",
+    "sampleAnswerEn": "Spring manages @Transactional via AOP proxies. Classic pitfalls: self-invocation (this.otherMethod()) bypassing the proxy, throwing checked exceptions without rollbackFor so no rollback occurs, swallowing exceptions in catch, or annotating private methods."
+  },
+  {
+    "slug": "v2-csharp-intern-01",
+    "skillSlug": "csharp-dotnet",
+    "role": "backend",
+    "level": "intern",
+    "topic": "Value Types vs Reference Types",
+    "promptVi": "Phân biệt Value Type (struct) và Reference Type (class) trong C#/.NET. Có phải Value Type lúc nào cũng nằm trên Stack không?",
+    "promptEn": "Differentiate Value Types (struct) from Reference Types (class) in C#/.NET. Do value types always live on the stack?",
+    "hintVi": "Phân biệt ngữ nghĩa sao chép (copy by value vs reference) và vị trí lưu trữ khi struct là field bên trong một class.",
+    "hintEn": "Distinguish copy semantics (value vs reference) and consider where a struct lives when it is a field inside a class.",
+    "keyPointsVi": [
+      "Value Type (int, bool, struct, enum) lưu trực tiếp dữ liệu và sao chép toàn bộ giá trị khi gán hoặc truyền tham số.",
+      "Reference Type (class, string, array) lưu tham chiếu trỏ tới đối tượng trên managed heap; gán biến chỉ sao chép tham chiếu.",
+      "Value Type KHÔNG phải lúc nào cũng nằm trên Stack: biến cục bộ thường ở Stack, nhưng nếu là field của class hoặc phần tử mảng thì nằm trực tiếp trên Heap.",
+      "Struct không thể kế thừa class/struct khác (chỉ implement interface) và phù hợp cho dữ liệu nhỏ, bất biến."
+    ],
+    "keyPointsEn": [
+      "Value types (int, bool, struct, enum) hold data directly and copy the entire value on assignment or parameter passing.",
+      "Reference types (class, string, array) hold a reference to a heap-allocated object; assignment copies only the reference.",
+      "Value types do NOT always live on the stack: locals usually live on the stack, but fields of a class or array elements live inline on the heap.",
+      "Structs cannot inherit from other structs or classes (only interfaces) and best suit small, immutable values."
+    ],
+    "sampleAnswerVi": "Value Type (struct, int) giữ dữ liệu trực tiếp và copy theo giá trị; Reference Type (class) trỏ tới object trên heap và copy tham chiếu. Value Type không luôn ở Stack: biến cục bộ ở Stack nhưng field của class hay mảng nằm inline trên Heap.",
+    "sampleAnswerEn": "Value types (struct, int) hold data directly and copy by value, while reference types (class) point to heap objects and copy references. Value types aren't always on the stack: locals live on the stack, but class fields or array elements live on the heap."
+  },
+  {
+    "slug": "v2-csharp-intern-02",
+    "skillSlug": "csharp-dotnet",
+    "role": "backend",
+    "level": "intern",
+    "topic": "Boxing & Unboxing",
+    "promptVi": "Boxing và Unboxing trong C# là gì? Chúng ảnh hưởng đến hiệu năng ra sao và làm cách nào để tránh trong code hằng ngày?",
+    "promptEn": "What are boxing and unboxing in C#? How do they impact performance, and how do you avoid them in everyday code?",
+    "hintVi": "Nghĩ tới quá trình bọc kiểu giá trị thành object trên heap và vai trò của Generics trong .NET.",
+    "hintEn": "Think about wrapping a value type into a heap object and how .NET Generics prevent this overhead.",
+    "keyPointsVi": [
+      "Boxing là quá trình chuyển đổi ngầm một Value Type sang kiểu object hoặc interface mà nó triển khai, tạo đối tượng mới trên managed heap.",
+      "Unboxing là ép kiểu tường minh ngược từ object về Value Type gốc (sẽ ném InvalidCastException nếu sai kiểu).",
+      "Boxing/unboxing liên tục trong vòng lặp gây tốn CPU sao chép và tăng áp lực cấp phát cho Garbage Collector.",
+      "Cách tránh hiệu quả nhất là dùng Generic collections (List<int>, Dictionary<int, T>) và generic constraints thay cho kiểu object hoặc ArrayList."
+    ],
+    "keyPointsEn": [
+      "Boxing implicitly wraps a value type inside a System.Object or interface reference, allocating a new object on the managed heap.",
+      "Unboxing explicitly casts the boxed reference back to the original value type, throwing InvalidCastException on type mismatch.",
+      "Frequent boxing/unboxing in hot loops adds copying CPU overhead and heap allocations that increase GC pressure.",
+      "Avoid it by using generic collections (List<int>, Dictionary<int, T>) and generic methods instead of object or non-generic ArrayList."
+    ],
+    "sampleAnswerVi": "Boxing bọc một Value Type thành object/interface trên heap, còn Unboxing ép kiểu tường minh ngược về Value Type. Quá trình này tốn cấp phát heap và gây áp lực GC, nên cần tránh bằng cách dùng Generics như List<T> thay vì ArrayList hoặc tham số kiểu object.",
+    "sampleAnswerEn": "Boxing wraps a value type into a heap-allocated object or interface, while unboxing explicitly casts it back. Because this adds heap allocations and GC overhead, avoid it by preferring generic types like List<T> over object parameters or ArrayList."
+  },
+  {
+    "slug": "v2-csharp-intern-03",
+    "skillSlug": "csharp-dotnet",
+    "role": "backend",
+    "level": "intern",
+    "topic": "async/await & Task Basics",
+    "promptVi": "Cơ chế async/await và Task trong C# giúp tối ưu tác vụ I/O như thế nào? Vì sao cần tránh khai báo phương thức async void?",
+    "promptEn": "How do async/await and Task improve I/O workloads in C#? Why should you avoid declaring async void methods?",
+    "hintVi": "Xét việc trả thread về ThreadPool khi chờ I/O và cách ngoại lệ được truyền ra từ Task so với async void.",
+    "hintEn": "Think about releasing ThreadPool threads during I/O waits and how exceptions propagate from Task vs async void.",
+    "keyPointsVi": [
+      "Khi gặp await trên tác vụ I/O (DB, HTTP, file), thread hiện tại được trả về ThreadPool để phục vụ request khác thay vì đứng chờ chặn.",
+      "Phương thức bất đồng bộ nên trả về Task, Task<T> (hoặc ValueTask<T>) để caller có thể await, theo dõi trạng thái và bắt ngoại lệ bằng try-catch.",
+      "async void không thể await, làm caller không biết khi nào xong và ngoại lệ chưa bắt sẽ làm crash trực tiếp tiến trình.",
+      "Ngoại lệ duy nhất hợp lệ cho async void là các event handler trong giao diện người dùng (UI)."
+    ],
+    "keyPointsEn": [
+      "Awaiting an I/O-bound operation (DB, HTTP, file) frees the current ThreadPool thread to serve other requests instead of blocking.",
+      "Async methods should return Task, Task<T> (or ValueTask<T>) so callers can await completion and catch exceptions normally.",
+      "async void cannot be awaited, hides completion from callers, and unhandled exceptions crash the process directly.",
+      "The only valid use case for async void is UI event handlers."
+    ],
+    "sampleAnswerVi": "async/await giúp giải phóng ThreadPool thread trong lúc chờ I/O để xử lý request khác, tăng khả năng chịu tải của server. Luôn trả về Task hoặc Task<T> thay vì async void vì async void không await được và exception chưa bắt sẽ làm crash ứng dụng.",
+    "sampleAnswerEn": "async/await releases ThreadPool threads while awaiting I/O so servers handle more concurrent requests. Return Task or Task<T> rather than async void, because async void cannot be awaited and unhandled exceptions crash the process (use only for event handlers)."
+  },
+  {
+    "slug": "v2-csharp-intern-04",
+    "skillSlug": "csharp-dotnet",
+    "role": "backend",
+    "level": "intern",
+    "topic": "IDisposable & using Statement",
+    "promptVi": "Tại sao C# vẫn cần IDisposable và câu lệnh using dù .NET đã có Garbage Collector tự động dọn bộ nhớ?",
+    "promptEn": "Why do C# applications still need IDisposable and the using statement even though .NET has an automatic Garbage Collector?",
+    "hintVi": "Phân biệt bộ nhớ quản lý (managed memory) với tài nguyên hệ điều hành bên ngoài như file handle hay kết nối DB.",
+    "hintEn": "Distinguish managed memory from external OS resources like file handles and database connections.",
+    "keyPointsVi": [
+      "Garbage Collector chỉ tự động thu hồi managed memory và không đảm bảo thời điểm chạy chính xác.",
+      "Các tài nguyên unmanaged như file handle, socket mạng hay kết nối DB cần được giải phóng ngay lập tức và tất định (deterministic) qua IDisposable.Dispose().",
+      "Câu lệnh using (hoặc using var) được compiler biên dịch thành khối try-finally gọi Dispose() kể cả khi xảy ra ngoại lệ.",
+      "Với tài nguyên cần dọn dẹp bất đồng bộ (như DbContext, Stream), C# cung cấp IAsyncDisposable cùng cú pháp await using."
+    ],
+    "keyPointsEn": [
+      "The Garbage Collector only reclaims managed memory and runs non-deterministically.",
+      "Unmanaged resources such as file handles, sockets, and DB connections require deterministic, immediate release via IDisposable.Dispose().",
+      "A using statement (or using declaration) compiles to a try-finally block ensuring Dispose() runs even if an exception is thrown.",
+      "For asynchronous cleanup (e.g., streams or DbContext), implement IAsyncDisposable and use 'await using'."
+    ],
+    "sampleAnswerVi": "GC chỉ dọn managed memory không định trước thời điểm, nên không đủ cho file handle hay DB connection. IDisposable cùng using biên dịch thành try-finally đảm bảo gọi Dispose() ngay lập tức, và await using cho IAsyncDisposable.",
+    "sampleAnswerEn": "The GC reclaims managed memory non-deterministically, leaving OS handles or DB connections open too long. IDisposable with using compiles to try-finally for deterministic cleanup, with IAsyncDisposable and 'await using' for async release."
+  },
+  {
+    "slug": "v2-csharp-intern-05",
+    "skillSlug": "csharp-dotnet",
+    "role": "backend",
+    "level": "intern",
+    "topic": "LINQ Deferred Execution",
+    "promptVi": "Thực thi trì hoãn (Deferred Execution) trong LINQ là gì? Nêu một lỗi thực tế thường gặp khi duyệt lại một truy vấn LINQ nhiều lần.",
+    "promptEn": "What is deferred execution in LINQ? Describe a common bug when iterating the same LINQ query multiple times.",
+    "hintVi": "Phân biệt các toán tử trả về chuỗi (Where, Select) với các toán tử chốt kết quả (ToList, Count, First).",
+    "hintEn": "Contrast streaming operators (Where, Select) with materializing operators (ToList, Count, First).",
+    "keyPointsVi": [
+      "Các toán tử như Where, Select, OrderBy chỉ định nghĩa truy vấn chứ chưa chạy ngay tại dòng khai báo (deferred execution).",
+      "Truy vấn chỉ thực sự chạy khi kết quả được duyệt bằng foreach hoặc vật chất hóa bằng ToList(), ToArray(), Count(), First().",
+      "Nếu dùng lại cùng một biến IEnumerable/IQueryable qua nhiều vòng lặp (ví dụ vừa kiểm tra Any() vừa foreach), truy vấn sẽ chạy lại nhiều lần gây thừa CPU hoặc nhiều query DB.",
+      "Khi cần tái sử dụng kết quả nhiều lần, hãy vật chất hóa một lần bằng ToList() hoặc ToArray()."
+    ],
+    "keyPointsEn": [
+      "Operators like Where, Select, and OrderBy only define the query plan without executing immediately (deferred execution).",
+      "Execution occurs only when enumerated via foreach or materialized with ToList(), ToArray(), Count(), or First().",
+      "Iterating the same deferred query multiple times (e.g., calling Any() then foreach) re-executes it each time, wasting CPU or issuing duplicate DB queries.",
+      "Materialize results once with ToList() or ToArray() when you need to reuse the sequence."
+    ],
+    "sampleAnswerVi": "Deferred execution nghĩa là Where/Select chỉ tạo định nghĩa truy vấn, chưa chạy đến khi foreach hoặc gọi ToList()/Count(). Duyệt lại nhiều lần (như gọi Any() rồi foreach) sẽ chạy lại truy vấn gây dư thừa, nên cần ToList() một lần.",
+    "sampleAnswerEn": "Deferred execution means LINQ operators like Where and Select defer work until foreach or ToList()/Count(). Re-iterating the same query (e.g., Any() then foreach) re-runs it, wasting CPU or DB queries—materialize once with ToList()."
+  },
+  {
+    "slug": "v2-csharp-intern-06",
+    "skillSlug": "csharp-dotnet",
+    "role": "backend",
+    "level": "intern",
+    "topic": "IEnumerable<T> vs IQueryable<T>",
+    "promptVi": "So sánh IEnumerable<T> và IQueryable<T> trong .NET. Điều gì xảy ra nếu bạn gọi ToList() hoặc AsEnumerable() quá sớm khi truy vấn EF Core?",
+    "promptEn": "Compare IEnumerable<T> and IQueryable<T> in .NET. What happens if you call ToList() or AsEnumerable() too early in an EF Core query?",
+    "hintVi": "Chú ý sự khác biệt giữa Func<T, bool> chạy trong RAM và Expression<Func<T, bool>> dịch thành SQL.",
+    "hintEn": "Focus on Func<T, bool> running in memory vs Expression<Func<T, bool>> translated into SQL.",
+    "keyPointsVi": [
+      "IEnumerable<T> dùng delegate Func<T, bool> để lọc dữ liệu trực tiếp trong bộ nhớ ứng dụng (LINQ to Objects).",
+      "IQueryable<T> kế thừa IEnumerable<T> nhưng dùng Expression Tree (Expression<Func<T, bool>>) để provider như EF Core dịch thành câu lệnh SQL chạy trên database.",
+      "Gọi ToList() hoặc AsEnumerable() trước khi Where()/Take() sẽ kéo toàn bộ bảng chưa lọc từ DB vào RAM ứng dụng rồi mới lọc.",
+      "Luôn giữ truy vấn ở dạng IQueryable<T> cho đến khi hoàn tất lọc, sắp xếp, phân trang rồi mới materialize."
+    ],
+    "keyPointsEn": [
+      "IEnumerable<T> accepts Func<T, bool> delegates and filters data in application memory (LINQ to Objects).",
+      "IQueryable<T> extends IEnumerable<T> using Expression Trees (Expression<Func<T, bool>>) that providers like EF Core translate into SQL executed on the database.",
+      "Calling ToList() or AsEnumerable() before Where()/Take() loads unfiltered rows from the database into app RAM before filtering.",
+      "Keep queries as IQueryable<T> through filtering, sorting, and paging, and materialize only at the end."
+    ],
+    "sampleAnswerVi": "IEnumerable<T> lọc trong bộ nhớ bằng delegate Func, còn IQueryable<T> dùng Expression Tree để EF Core dịch sang SQL chạy trên DB. Gọi ToList() quá sớm trước Where/Take sẽ tải cả bảng về RAM rồi mới lọc, gây chậm và tốn bộ nhớ.",
+    "sampleAnswerEn": "IEnumerable<T> filters in memory via Func delegates, while IQueryable<T> builds Expression Trees that EF Core translates into SQL on the database. Calling ToList() before Where/Take pulls the entire unfiltered table into app memory, hurting latency and RAM."
+  },
+  {
+    "slug": "v2-csharp-intern-07",
+    "skillSlug": "csharp-dotnet",
+    "role": "backend",
+    "level": "intern",
+    "topic": "ref, out & in Parameters",
+    "promptVi": "Phân biệt ba từ khóa truyền tham số ref, out và in trong C#. Mỗi loại phù hợp với trường hợp sử dụng nào?",
+    "promptEn": "Distinguish the ref, out, and in parameter modifiers in C#. What use case fits each modifier?",
+    "hintVi": "So sánh yêu cầu khởi tạo biến trước khi truyền vào và quyền đọc/ghi bên trong phương thức được gọi.",
+    "hintEn": "Compare initialization requirements before the call and read/write permissions inside the callee.",
+    "keyPointsVi": [
+      "Cả ref, out và in đều truyền tham số theo tham chiếu thay vì sao chép giá trị.",
+      "ref yêu cầu biến phải được khởi tạo trước khi gọi, cho phép phương thức vừa đọc vừa thay đổi giá trị gốc.",
+      "out không cần khởi tạo trước nhưng phương thức BẮT BUỘC phải gán giá trị trước khi thoát (điển hình như int.TryParse).",
+      "in truyền tham chiếu chỉ đọc (readonly), ngăn sửa đổi bên trong hàm và giúp tránh copy tốn kém với các struct lớn."
+    ],
+    "keyPointsEn": [
+      "All three modifiers—ref, out, and in—pass arguments by reference rather than by value.",
+      "ref requires the variable to be initialized before calling and lets the callee both read and modify it.",
+      "out does not require prior initialization, but the callee MUST assign it before returning (as in int.TryParse).",
+      "in passes a readonly reference, preventing mutation inside the method while avoiding copy overhead for large structs."
+    ],
+    "sampleAnswerVi": "Cả ref, out và in đều truyền theo tham chiếu. ref đòi khởi tạo trước và cho phép đọc/sửa; out không cần khởi tạo trước nhưng hàm bắt buộc gán giá trị (như TryParse); còn in là tham chiếu chỉ đọc giúp tránh copy tốn kém khi truyền struct lớn.",
+    "sampleAnswerEn": "ref, out, and in all pass by reference. ref requires initialization before calling and permits reading/modifying; out needs no prior value but must be assigned before returning (e.g., TryParse); in passes a readonly reference to avoid copying large structs."
+  },
+  {
+    "slug": "v2-csharp-intern-08",
+    "skillSlug": "csharp-dotnet",
+    "role": "backend",
+    "level": "intern",
+    "topic": "String Immutability & StringBuilder",
+    "promptVi": "Trong C#, kiểu string là reference type hay value type? Tại sao toán tử '==' trên string lại so sánh theo giá trị, và khi nào cần dùng StringBuilder?",
+    "promptEn": "In C#, is string a reference type or value type? Why does '==' compare strings by value, and when should you use StringBuilder?",
+    "hintVi": "Nhớ lại tính bất biến, việc nạp chồng toán tử '==' của System.String và chi phí cấp phát khi ghép chuỗi nhiều lần.",
+    "hintEn": "Recall immutability, System.String's overloaded '==' operator, and allocation cost during repeated concatenation.",
+    "keyPointsVi": [
+      "string trong C# là reference type nhưng có tính bất biến (immutable), mọi thao tác sửa đều tạo ra một chuỗi mới trên heap.",
+      "Lớp System.String nạp chồng (overload) toán tử '==' để so sánh nội dung ký tự thay vì địa chỉ tham chiếu (và nên dùng StringComparison khi cần rõ văn hóa/case).",
+      "Ghép chuỗi bằng '+' trong vòng lặp sinh nhiều chuỗi trung gian, tăng áp lực cho Gen 0 GC.",
+      "Dùng StringBuilder cho việc nối chuỗi lặp nhiều lần; dùng string interpolation ($\"...\") cho định dạng chuỗi ngắn gọn cố định."
+    ],
+    "keyPointsEn": [
+      "C# string is an immutable reference type—every modification allocates a new string object on the heap.",
+      "System.String overloads '==' to perform ordinal value equality instead of reference equality (use StringComparison for explicit case/culture rules).",
+      "Concatenating with '+' inside loops creates many temporary strings, increasing Gen 0 GC pressure.",
+      "Use StringBuilder for repeated dynamic concatenation in loops, and string interpolation ($\"...\") for concise fixed formatting."
+    ],
+    "sampleAnswerVi": "string là reference type bất biến nhưng System.String đã overload toán tử '==' để so sánh nội dung ký tự. Khi ghép chuỗi lặp lại nhiều lần trong vòng lặp, nên dùng StringBuilder thay vì '+' để tránh tạo hàng loạt chuỗi rác gây nặng GC Gen 0.",
+    "sampleAnswerEn": "string is an immutable reference type whose '==' operator is overloaded to compare text value rather than reference identity. For repeated loop concatenation, use StringBuilder instead of '+' to avoid temporary allocations and Gen 0 GC pressure."
+  },
+  {
+    "slug": "v2-csharp-intern-09",
+    "skillSlug": "csharp-dotnet",
+    "role": "backend",
+    "level": "intern",
+    "topic": "Nullable Reference Types",
+    "promptVi": "Nullable Reference Types (NRT) trong C# hiện đại hoạt động ở compile time hay runtime? Giải thích tác dụng của các toán tử ?., ?? và cảnh báo khi dùng '!'.",
+    "promptEn": "Do Nullable Reference Types (NRT) in modern C# operate at compile time or runtime? Explain the ?., ??, and '!' operators.",
+    "hintVi": "Phân biệt phân tích tĩnh của trình biên dịch với kiểu runtime thực tế của reference type.",
+    "hintEn": "Distinguish static compiler flow analysis from the actual runtime type of reference types.",
+    "keyPointsVi": [
+      "Nullable Reference Types (<Nullable>enable</Nullable>) là cơ chế phân tích tĩnh tại compile time nhằm cảnh báo nguy cơ NullReferenceException mà không đổi kiểu runtime.",
+      "string biểu thị kỳ vọng không null còn string? cho phép null; trình biên dịch theo dõi luồng kiểm tra null để cảnh báo truy cập thiếu an toàn.",
+      "Toán tử '?.' (null-conditional) trả về null thay vì ném lỗi khi đối tượng null; '??' (null-coalescing) cung cấp giá trị dự phòng.",
+      "Toán tử null-forgiving '!' chỉ tắt cảnh báo compiler chứ không kiểm tra runtime, lạm dụng sẽ vẫn gây NullReferenceException."
+    ],
+    "keyPointsEn": [
+      "Nullable Reference Types (<Nullable>enable</Nullable>) use static compile-time analysis to warn against NullReferenceException without changing runtime types.",
+      "string indicates non-null intent while string? permits null; the compiler tracks null checks to flag unsafe dereferences.",
+      "'?.' (null-conditional) short-circuits to null instead of throwing, and '??' (null-coalescing) supplies a fallback value.",
+      "The null-forgiving operator '!' only suppresses compiler warnings with no runtime check, so overusing it still risks NullReferenceException."
+    ],
+    "sampleAnswerVi": "Nullable Reference Types là phân tích tĩnh compile-time phát hiện nguy cơ NullReferenceException giữa string và string? mà không đổi runtime. Dùng '?.' truy cập an toàn, '??' lấy mặc định và tránh lạm dụng '!' vì nó chỉ tắt cảnh báo.",
+    "sampleAnswerEn": "Nullable Reference Types provide compile-time static analysis distinguishing string from string? without altering runtime types. Use '?.' for safe navigation, '??' for defaults, and avoid overusing '!' because it only silences warnings without runtime checks."
+  },
+  {
+    "slug": "v2-csharp-intern-10",
+    "skillSlug": "csharp-dotnet",
+    "role": "backend",
+    "level": "intern",
+    "topic": "const, readonly & init",
+    "promptVi": "Phân biệt const, readonly và từ khóa init (C# 9+) trong C#. Lưu ý rủi ro versioning khi khai báo public const ở thư viện dùng chung là gì?",
+    "promptEn": "Distinguish const, readonly, and init (C# 9+) in C#. What versioning hazard exists when exposing a public const from a shared library?",
+    "hintVi": "Nghĩ đến thời điểm gán giá trị (compile time vs constructor vs object initializer) và việc nhúng giá trị const vào assembly gọi.",
+    "hintEn": "Compare assignment timing (compile time vs constructor vs object initializer) and how const values are embedded into callers.",
+    "keyPointsVi": [
+      "const là hằng compile-time (ngầm static, chỉ hỗ trợ kiểu cơ bản/string/null); giá trị bị nhúng thẳng vào IL của assembly gọi.",
+      "Nếu thư viện đổi giá trị public const nhưng ứng dụng gọi không biên dịch lại, ứng dụng vẫn giữ giá trị cũ; nên ưu tiên static readonly cho API công khai.",
+      "readonly được đánh giá ở runtime, có thể gán lúc khai báo hoặc trong constructor, hỗ trợ mọi kiểu dữ liệu (kể cả instance).",
+      "init (init-only setter) cho phép gán property trong object initializer lúc tạo đối tượng rồi khóa bất biến sau đó."
+    ],
+    "keyPointsEn": [
+      "const is a compile-time constant (implicitly static, limited to primitives/string/null) whose value is baked directly into calling assemblies.",
+      "Changing a public const in a shared library does not update un-recompiled callers; prefer static readonly for public library constants.",
+      "readonly is evaluated at runtime, assignable at declaration or in constructors, and works with any type as instance or static fields.",
+      "init-only setters allow assigning properties during object initialization and prevent mutation afterward."
+    ],
+    "sampleAnswerVi": "const là hằng compile-time bị nhúng thẳng vào assembly gọi nên đổi giá trị ở thư viện sẽ không cập nhật nếu caller không build lại. readonly gán ở runtime (tại khai báo hoặc constructor), còn init cho phép gán trong object initializer rồi khóa bất biến.",
+    "sampleAnswerEn": "const is a compile-time constant baked into callers, so library changes require recompiling consumers. readonly is assigned at runtime at declaration or in constructors, while init permits assignment only during object initialization for clean immutability."
+  },
+  {
+    "slug": "v2-csharp-fresher-01",
+    "skillSlug": "csharp-dotnet",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "ASP.NET Core DI Lifetimes",
+    "promptVi": "So sánh ba vòng đời DI trong ASP.NET Core: Transient, Scoped và Singleton. Lỗi Captive Dependency là gì và cách phòng tránh?",
+    "promptEn": "Compare the three ASP.NET Core DI lifetimes: Transient, Scoped, and Singleton. What is a Captive Dependency and how do you prevent it?",
+    "hintVi": "Xét vòng đời của DbContext theo từng HTTP request và hậu quả khi inject nó vào một service Singleton.",
+    "hintEn": "Think about DbContext's per-request lifecycle and what happens if a Singleton injects a Scoped service.",
+    "keyPointsVi": [
+      "Transient tạo instance mới mỗi lần được yêu cầu; phù hợp với service nhẹ, stateless.",
+      "Scoped tạo một instance duy nhất cho mỗi scope/HTTP request; đây là vòng đời chuẩn cho EF Core DbContext.",
+      "Singleton tạo một instance dùng chung suốt vòng đời ứng dụng nên bắt buộc phải thread-safe.",
+      "Captive Dependency xảy ra khi Singleton inject Scoped service làm nó sống mãi không được dispose (gây lỗi đồng thời/rò rỉ); khắc phục bằng IServiceScopeFactory và bật ValidateScopes."
+    ],
+    "keyPointsEn": [
+      "Transient creates a new instance every time it is requested; suitable for lightweight, stateless services.",
+      "Scoped creates one instance per scope/HTTP request; this is the standard lifetime for EF Core DbContext.",
+      "Singleton creates one instance for the entire application lifetime and must be thread-safe.",
+      "A Captive Dependency happens when a Singleton injects a Scoped service, trapping it beyond its request; resolve via IServiceScopeFactory and enable ValidateScopes."
+    ],
+    "sampleAnswerVi": "Transient tạo mới mỗi lần resolve, Scoped sống theo HTTP request (chuẩn cho DbContext), Singleton sống suốt vòng đời app. Singleton inject trực tiếp Scoped gây Captive Dependency giữ sống DbContext sai cách; hãy dùng IServiceScopeFactory.",
+    "sampleAnswerEn": "Transient creates a new instance per resolve, Scoped lives per HTTP request (standard for DbContext), and Singleton lives for the whole app. Injecting Scoped into Singleton causes a Captive Dependency; create scopes via IServiceScopeFactory."
+  },
+  {
+    "slug": "v2-csharp-fresher-02",
+    "skillSlug": "csharp-dotnet",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "ASP.NET Core Middleware Pipeline",
+    "promptVi": "Middleware pipeline trong ASP.NET Core vận hành theo mô hình nào? Vì sao thứ tự đăng ký middleware lại quan trọng, và app.Use khác app.Run ra sao?",
+    "promptEn": "How does the ASP.NET Core middleware pipeline execute requests? Why is registration order critical, and how does app.Use differ from app.Run?",
+    "hintVi": "Hình dung luồng đi vào và đi ra kiểu búp bê Nga, cùng vị trí của ExceptionHandler, Authentication và Authorization.",
+    "hintEn": "Picture the Russian-doll entry/exit flow and the ordering of ExceptionHandler, Authentication, and Authorization.",
+    "keyPointsVi": [
+      "Mỗi middleware nhận HttpContext, có thể xử lý trước khi gọi await next(context) rồi xử lý tiếp phản hồi ở chiều quay về, hoặc cắt ngắn (short-circuit) pipeline.",
+      "Thứ tự đăng ký quyết định hành vi thực thi: ví dụ UseExceptionHandler phải đặt đầu để bắt lỗi phía sau, và UseAuthentication bắt buộc đứng trước UseAuthorization.",
+      "Với CORS và routing, thứ tự chuẩn là UseRouting -> UseCors -> UseAuthentication -> UseAuthorization -> MapControllers/Endpoints.",
+      "app.Use nối tiếp middleware bằng cách gọi next(), trong khi app.Run là middleware kết thúc (terminal) không gọi tiếp nhánh sau."
+    ],
+    "keyPointsEn": [
+      "Each middleware inspects HttpContext, optionally invokes await next(context) and runs post-processing on the way back, or short-circuits the pipeline.",
+      "Registration order is crucial: UseExceptionHandler must run early to catch downstream errors, and UseAuthentication must precede UseAuthorization.",
+      "Standard ordering places UseRouting -> UseCors -> UseAuthentication -> UseAuthorization -> endpoint mapping.",
+      "app.Use chains to the next delegate via next(), whereas app.Run registers a terminal middleware that short-circuits the pipeline."
+    ],
+    "sampleAnswerVi": "Middleware chạy lồng nhau: xử lý request trước await next(context) và response ở chiều về, hoặc short-circuit sớm. Thứ tự đăng ký rất quan trọng (ExceptionHandler đầu, Authentication trước Authorization). app.Use gọi next(), còn app.Run kết thúc pipeline.",
+    "sampleAnswerEn": "Middleware forms a nested pipeline running before and after await next(context), with optional short-circuiting. Order is vital (ExceptionHandler early, Authentication before Authorization). app.Use chains to next(), whereas app.Run is terminal."
+  },
+  {
+    "slug": "v2-csharp-fresher-03",
+    "skillSlug": "csharp-dotnet",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "EF Core N+1 Problem",
+    "promptVi": "Vấn đề truy vấn N+1 trong Entity Framework Core là gì? Hãy nêu các cách khắc phục và lưu ý về Cartesian Explosion khi dùng Include.",
+    "promptEn": "What is the N+1 query problem in Entity Framework Core? Explain how to fix it and the Cartesian explosion caveat with Include.",
+    "hintVi": "Đếm số câu SQL phát sinh khi duyệt danh sách cha để lấy dữ liệu con, rồi nghĩ tới Include, Select projection và AsSplitQuery.",
+    "hintEn": "Count SQL queries triggered when accessing child collections per parent, then consider Include, Select projections, and AsSplitQuery.",
+    "keyPointsVi": [
+      "N+1 xảy ra khi 1 query lấy N bản ghi cha, sau đó vòng lặp lại phát sinh thêm N query riêng lẻ để tải navigation property của từng bản ghi (thường do lazy loading hoặc query trong vòng lặp).",
+      "Khắc phục bằng Eager Loading (Include/ThenInclude) để lấy dữ liệu liên quan trong một lượt, hoặc chiếu trực tiếp sang DTO bằng Select() chỉ lấy cột cần thiết.",
+      "Khi Include nhiều collection song song, SQL JOIN có thể tạo tích Descartes (Cartesian Explosion) lặp dữ liệu phình to.",
+      "Dùng AsSplitQuery() để tách thành các câu SQL riêng theo từng collection khi gặp Cartesian Explosion."
+    ],
+    "keyPointsEn": [
+      "N+1 happens when 1 query loads N parents and N extra queries run per parent to fetch related navigation data (often via lazy loading or queries inside loops).",
+      "Fix it with eager loading (Include/ThenInclude) or targeted DTO projections via Select() to fetch only required columns.",
+      "Including multiple collection navigations in one SQL JOIN can cause Cartesian explosion with heavily duplicated result rows.",
+      "Use AsSplitQuery() to split multi-collection includes into separate queries when Cartesian explosion degrades performance."
+    ],
+    "sampleAnswerVi": "N+1 xảy ra khi 1 query lấy N bản ghi cha rồi lại chạy N query con cho từng bản ghi. Khắc phục bằng Include/ThenInclude hoặc Select() chiếu sang DTO. Khi Include nhiều collection gây Cartesian Explosion, hãy kết hợp AsSplitQuery().",
+    "sampleAnswerEn": "N+1 occurs when 1 query fetches N parents followed by N separate child queries. Fix it using Include/ThenInclude or DTO projection with Select(). When multiple collection includes cause Cartesian explosion, apply AsSplitQuery() to split the SQL."
+  },
+  {
+    "slug": "v2-csharp-fresher-04",
+    "skillSlug": "csharp-dotnet",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "EF Core Change Tracker & AsNoTracking",
+    "promptVi": "Change Tracker trong EF Core làm gì và khi nào nên dùng AsNoTracking()? Có tình huống nào không nên dùng AsNoTracking() không?",
+    "promptEn": "What does EF Core's Change Tracker do, and when should you use AsNoTracking()? When should you avoid AsNoTracking()?",
+    "hintVi": "Liên hệ chi phí chụp snapshot thực thể cho SaveChanges() với các API chỉ đọc dữ liệu (GET).",
+    "hintEn": "Relate entity snapshot overhead for SaveChanges() to read-only GET endpoints.",
+    "keyPointsVi": [
+      "Mặc định EF Core theo dõi mọi entity truy vấn được trong ChangeTracker và giữ snapshot giá trị gốc để tự sinh SQL UPDATE/DELETE khi gọi SaveChanges().",
+      "Với truy vấn chỉ đọc (GET API, báo cáo), dùng AsNoTracking() giúp bỏ qua chi phí cấp phát snapshot và theo dõi, tăng tốc đáng kể và giảm RAM.",
+      "Nếu truy vấn chỉ đọc có đồ thị quan hệ nhiều bản ghi trùng lặp, dùng AsNoTrackingWithIdentityResolution() để tránh tạo trùng instance trong bộ nhớ.",
+      "Không dùng AsNoTracking() nếu bạn dự định sửa trực tiếp entity đó rồi gọi SaveChanges() (trừ khi chủ động Attach/Update lại)."
+    ],
+    "keyPointsEn": [
+      "By default, EF Core tracks queried entities in ChangeTracker and snapshots original values so SaveChanges() can generate UPDATE/DELETE SQL.",
+      "For read-only queries (GET endpoints, reports), AsNoTracking() skips tracking and snapshot overhead, improving speed and lowering memory usage.",
+      "Use AsNoTrackingWithIdentityResolution() when read-only graphs reference shared entities to avoid duplicate object instances.",
+      "Avoid AsNoTracking() if you plan to mutate the returned entities and call SaveChanges() directly without re-attaching."
+    ],
+    "sampleAnswerVi": "Mặc định EF Core theo dõi entity và giữ snapshot trong ChangeTracker để phục vụ SaveChanges(). Với API chỉ đọc, AsNoTracking() bỏ chi phí theo dõi giúp đọc nhanh và nhẹ RAM; nhưng không dùng nếu cần sửa trực tiếp entity để SaveChanges().",
+    "sampleAnswerEn": "By default EF Core tracks queried entities and snapshots them for SaveChanges(). For read-only queries, AsNoTracking() skips tracking overhead for faster reads and lower RAM; avoid it when you intend to mutate those entities and call SaveChanges() directly."
+  },
+  {
+    "slug": "v2-csharp-fresher-05",
+    "skillSlug": "csharp-dotnet",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Records vs Classes & with Expressions",
+    "promptVi": "C# record khác gì so với class truyền thống? Cơ chế value-based equality và biểu thức 'with' hoạt động ra sao, và khi nào KHÔNG nên dùng record?",
+    "promptEn": "How does a C# record differ from a traditional class? How do value-based equality and 'with' expressions work, and when should you NOT use records?",
+    "hintVi": "So sánh bằng nhau theo giá trị thuộc tính với bằng nhau theo tham chiếu, và nghĩ tới EF Core entity có khóa chính thay đổi trạng thái.",
+    "hintEn": "Contrast property value equality with reference identity, and think about mutable EF Core entities.",
+    "keyPointsVi": [
+      "record (mặc định là reference type record class; cũng có record struct) tự sinh Equals, ==, GetHashCode dựa trên giá trị toàn bộ thuộc tính thay vì tham chiếu.",
+      "Biểu thức 'with' tạo bản sao nông (shallow copy) và chỉ thay đổi các thuộc tính được chỉ định (nondestructive mutation).",
+      "record rất phù hợp cho DTO, Request/Response model, Command/Event và Value Object bất biến.",
+      "Không nên dùng record cho EF Core Entity có vòng đời biến đổi trạng thái, vì EF Core dựa vào reference/key identity để theo dõi thay đổi."
+    ],
+    "keyPointsEn": [
+      "A record (record class by default, or value-type record struct) auto-generates value-based Equals, ==, and GetHashCode across all properties.",
+      "The 'with' expression performs nondestructive mutation by creating a shallow copy with updated specified properties.",
+      "Records excel for immutable DTOs, API contracts, messages/events, and domain value objects.",
+      "Avoid records for mutable EF Core entities because ChangeTracker relies on entity identity and mutability rather than full-value equality."
+    ],
+    "sampleAnswerVi": "C# record tự sinh so sánh theo giá trị thuộc tính và hỗ trợ 'with' để tạo bản sao nông có cập nhật trường mới. Lý tưởng cho DTO và Value Object bất biến, nhưng không nên dùng cho EF Core Entity vốn cần theo dõi danh tính và biến đổi trạng thái.",
+    "sampleAnswerEn": "C# records generate value-based equality across properties and support nondestructive shallow copying via 'with' expressions. They are ideal for immutable DTOs and value objects, but avoid them for mutable EF Core entities that rely on identity tracking."
+  },
+  {
+    "slug": "v2-csharp-fresher-06",
+    "skillSlug": "csharp-dotnet",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "CancellationToken & Cooperative Cancellation",
+    "promptVi": "CancellationToken trong .NET hoạt động theo cơ chế hủy hợp tác (cooperative cancellation) như thế nào và vì sao cần truyền nó xuyên suốt từ Controller xuống EF Core/HttpClient?",
+    "promptEn": "How does CancellationToken implement cooperative cancellation in .NET, and why should you propagate it from Controllers down to EF Core and HttpClient?",
+    "hintVi": "Nghĩ đến tình huống người dùng đóng trình duyệt hoặc hủy request giữa chừng khi truy vấn DB nặng đang chạy.",
+    "hintEn": "Think about what happens when a client disconnects mid-request while an expensive DB query is running.",
+    "keyPointsVi": [
+      "CancellationTokenSource phát tín hiệu hủy, còn CancellationToken được truyền vào các tác vụ để chủ động kiểm tra (IsCancellationRequested / ThrowIfCancellationRequested).",
+      "Trong ASP.NET Core, framework tự động truyền HttpContext.RequestAborted vào tham số CancellationToken của endpoint khi client ngắt kết nối.",
+      "Truyền token xuống EF Core (ToListAsync(ct)) và HttpClient giúp hủy sớm câu SQL/HTTP call, tránh lãng phí CPU và giữ kết nối DB vô ích.",
+      "Khi hủy hợp lệ, API ném OperationCanceledException (hoặc TaskCanceledException) — cần xử lý gọn thay vì log như lỗi 500 nghiêm trọng."
+    ],
+    "keyPointsEn": [
+      "CancellationTokenSource triggers cancellation, while CancellationToken lets callees cooperatively observe IsCancellationRequested or call ThrowIfCancellationRequested().",
+      "ASP.NET Core binds HttpContext.RequestAborted to endpoint CancellationToken parameters automatically when clients disconnect.",
+      "Propagating the token into EF Core (ToListAsync(ct)) and HttpClient aborts in-flight DB/HTTP work early, saving CPU and connection pool slots.",
+      "Cancellation throws OperationCanceledException (or TaskCanceledException), which should be handled gracefully rather than logged as a 500 failure."
+    ],
+    "sampleAnswerVi": "CancellationToken cho phép các tác vụ bất đồng bộ chủ động dừng khi nhận tín hiệu hủy. Truyền token từ ASP.NET Core (RequestAborted) xuống EF Core và HttpClient giúp ngắt sớm query/HTTP khi client đóng kết nối, tiết kiệm CPU và connection pool.",
+    "sampleAnswerEn": "CancellationToken enables async operations to stop cooperatively when signaled. Propagating ASP.NET Core's RequestAborted token down to EF Core and HttpClient cancels in-flight DB and HTTP work when clients disconnect, saving CPU and connections."
+  },
+  {
+    "slug": "v2-csharp-fresher-07",
+    "skillSlug": "csharp-dotnet",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Task.WhenAll & Async Deadlocks",
+    "promptVi": "Tại sao gọi .Result hoặc .Wait() trên một Task trong ứng dụng bất đồng bộ lại nguy hiểm? Khi nào nên dùng Task.WhenAll thay vì await tuần tự?",
+    "promptEn": "Why is calling .Result or .Wait() on a Task dangerous in async applications? When should you use Task.WhenAll instead of sequential awaits?",
+    "hintVi": "Nghĩ tới SynchronizationContext deadlock, cạn kiệt ThreadPool (sync-over-async) và chạy song song nhiều lời gọi độc lập.",
+    "hintEn": "Consider SynchronizationContext deadlocks, ThreadPool starvation (sync-over-async), and running independent I/O calls concurrently.",
+    "keyPointsVi": [
+      "Gọi .Result hoặc .Wait() (sync-over-async) chặn cứng luồng hiện tại, dễ gây deadlock trên môi trường có SynchronizationContext (UI, ASP.NET cũ).",
+      "Dù ASP.NET Core không có SynchronizationContext, việc chặn luồng vẫn gây cạn kiệt ThreadPool (thread-pool starvation) làm giảm mạnh throughput.",
+      "Khi có nhiều tác vụ I/O độc lập nhau (như gọi 2 microservice khác nhau), dùng Task.WhenAll giúp chạy đồng thời thay vì cộng dồn thời gian chờ.",
+      "Thư viện dùng chung thường gọi ConfigureAwait(false) để không bắt buộc quay lại context cũ, tránh deadlock cho caller."
+    ],
+    "keyPointsEn": [
+      "Calling .Result or .Wait() (sync-over-async) blocks the current thread and causes deadlocks when a SynchronizationContext is present.",
+      "Even though ASP.NET Core has no SynchronizationContext, blocking threads causes ThreadPool starvation and severe latency spikes under load.",
+      "When multiple I/O tasks are independent (e.g., calling two external APIs), Task.WhenAll runs them concurrently rather than summing sequential wait times.",
+      "Reusable libraries use ConfigureAwait(false) to avoid capturing a caller's synchronization context."
+    ],
+    "sampleAnswerVi": "Gọi .Result/.Wait() gây deadlock ở nơi có SynchronizationContext và gây cạn kiệt ThreadPool trong ASP.NET Core; luôn dùng async xuyên suốt. Với các tác vụ I/O độc lập, dùng Task.WhenAll để chạy đồng thời thay vì await tuần tự làm tổng thời gian chờ tăng lên.",
+    "sampleAnswerEn": "Blocking with .Result/.Wait() risks deadlocks under a SynchronizationContext and causes ThreadPool starvation in ASP.NET Core—keep code async all the way. For independent I/O operations, use Task.WhenAll to execute them concurrently instead of sequentially."
+  },
+  {
+    "slug": "v2-csharp-fresher-08",
+    "skillSlug": "csharp-dotnet",
+    "role": "backend",
+    "level": "fresher",
+    "topic": ".NET GC Generations & LOH",
+    "promptVi": "Hệ thống Garbage Collection phân thế hệ trong .NET (Gen 0, Gen 1, Gen 2) và Large Object Heap (LOH) hoạt động như thế nào?",
+    "promptEn": "How do .NET Garbage Collection generations (Gen 0, Gen 1, Gen 2) and the Large Object Heap (LOH) work?",
+    "hintVi": "Nhắc tới ngưỡng kích thước 85.000 byte của LOH, tần suất dọn từng thế hệ và cách giảm cấp phát bộ nhớ lớn.",
+    "hintEn": "Recall the 85,000-byte LOH threshold, collection frequency per generation, and ways to reduce large allocations.",
+    "keyPointsVi": [
+      "Gen 0 chứa đối tượng mới cấp phát, được dọn thường xuyên và nhanh nhất; đối tượng sống sót qua Gen 0 được đẩy lên Gen 1 (vùng đệm) rồi Gen 2 (sống lâu).",
+      "Full GC dọn Gen 2 tốn kém nhất và có thể gây pause ứng dụng lâu hơn nhiều so với Gen 0.",
+      "Large Object Heap (LOH) lưu các đối tượng có kích thước từ 85.000 byte trở lên, được dọn cùng Gen 2 và mặc định không tự dồn mảng (compact) nên dễ phân mảnh.",
+      "Để giảm áp lực GC/LOH, nên tái sử dụng buffer qua ArrayPool<T>, dùng Span<T>/Memory<T> và tránh cấp phát mảng lớn lặp lại."
+    ],
+    "keyPointsEn": [
+      "Gen 0 holds newly allocated short-lived objects and collects fastest; survivors promote to Gen 1 (buffer) and then Gen 2 (long-lived).",
+      "Gen 2 (full) collections are the most expensive and cause longer pauses than Gen 0 collections.",
+      "Objects >= 85,000 bytes go directly to the Large Object Heap (LOH), collected with Gen 2 and not compacted by default, risking fragmentation.",
+      "Reduce GC and LOH pressure by pooling buffers with ArrayPool<T>, slicing with Span<T>, and avoiding repeated large allocations."
+    ],
+    "sampleAnswerVi": ".NET GC chia heap thành Gen 0 (mới, dọn nhanh), Gen 1 (trung gian) và Gen 2 (sống lâu, dọn tốn kém). Đối tượng >= 85.000 byte vào thẳng Large Object Heap (LOH), dọn cùng Gen 2 và dễ phân mảnh, nên cần tối ưu bằng ArrayPool<T> hoặc Span<T>.",
+    "sampleAnswerEn": ".NET GC splits the heap into Gen 0 (short-lived, fast), Gen 1 (buffer), and Gen 2 (long-lived, expensive). Objects >= 85,000 bytes allocate on the Large Object Heap (LOH), collected with Gen 2 and prone to fragmentation; mitigate with ArrayPool<T> or Span<T>."
+  },
+  {
+    "slug": "v2-csharp-fresher-09",
+    "skillSlug": "csharp-dotnet",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "IHttpClientFactory vs HttpClient",
+    "promptVi": "Vì sao không nên tạo 'using var client = new HttpClient()' cho mỗi request trong ASP.NET Core, và IHttpClientFactory giải quyết vấn đề gì?",
+    "promptEn": "Why should you avoid 'using var client = new HttpClient()' per request in ASP.NET Core, and what problems does IHttpClientFactory solve?",
+    "hintVi": "Liên hệ hai cực đoan: cạn kiệt socket ở trạng thái TIME_WAIT và lỗi không cập nhật DNS khi giữ static HttpClient quá lâu.",
+    "hintEn": "Contrast two extremes: TIME_WAIT socket exhaustion vs stale DNS with an immortal static HttpClient.",
+    "keyPointsVi": [
+      "Tạo và dispose new HttpClient() liên tục khiến socket OS bị giữ ở trạng thái TIME_WAIT, dẫn đến cạn kiệt cổng (socket exhaustion) dưới tải cao.",
+      "Ngược lại, dùng một static HttpClient duy nhất không cấu hình PooledConnectionLifetime có thể giữ kết nối mãi và bỏ lỡ thay đổi DNS.",
+      "IHttpClientFactory quản lý pool các HttpMessageHandler bên dưới và tự động xoay vòng định kỳ (mặc định 2 phút) để vừa tái sử dụng socket vừa cập nhật DNS.",
+      "IHttpClientFactory còn hỗ trợ Named/Typed Clients và tích hợp gọn chính sách retry/timeout/circuit breaker."
+    ],
+    "keyPointsEn": [
+      "Instantiating and disposing HttpClient per request leaves OS sockets lingering in TIME_WAIT, causing socket exhaustion under load.",
+      "Conversely, a single static HttpClient without PooledConnectionLifetime can hold connections indefinitely and ignore DNS updates.",
+      "IHttpClientFactory pools underlying HttpMessageHandler instances and rotates them periodically (default 2 minutes) to reuse sockets while respecting DNS changes.",
+      "It also enables Typed/Named clients and clean integration with resilience handlers (retries, timeouts, circuit breakers)."
+    ],
+    "sampleAnswerVi": "Tạo và dispose new HttpClient() mỗi request dễ gây cạn kiệt socket (TIME_WAIT), còn giữ static HttpClient vô thời hạn lại dễ bỏ lỡ thay đổi DNS. IHttpClientFactory pool và xoay vòng HttpMessageHandler định kỳ (mặc định 2 phút) để giải quyết cả hai vấn đề.",
+    "sampleAnswerEn": "Creating and disposing HttpClient per request risks TIME_WAIT socket exhaustion, while an unconfigured static HttpClient can miss DNS updates. IHttpClientFactory pools and rotates HttpMessageHandlers (default 2 min), solving both and enabling typed clients."
+  },
+  {
+    "slug": "v2-csharp-fresher-10",
+    "skillSlug": "csharp-dotnet",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Global Exception Handling & ProblemDetails",
+    "promptVi": "Cách xử lý ngoại lệ tập trung (Global Exception Handling) đúng chuẩn trong ASP.NET Core là gì và định dạng ProblemDetails mang lại lợi ích gì cho API?",
+    "promptEn": "What is the recommended approach for global exception handling in ASP.NET Core, and how does ProblemDetails benefit API consumers?",
+    "hintVi": "Nhắc tới UseExceptionHandler / IExceptionHandler (.NET 8), ẩn stack trace ở production và chuẩn RFC 9457.",
+    "hintEn": "Think about UseExceptionHandler / IExceptionHandler (.NET 8), hiding production stack traces, and RFC 9457.",
+    "keyPointsVi": [
+      "Thay vì lặp try-catch ở từng controller, hãy xử lý lỗi tập trung qua middleware UseExceptionHandler hoặc IExceptionHandler (từ .NET 8).",
+      "Ghi log đầy đủ ngữ cảnh và Correlation/TraceId ở server, nhưng tuyệt đối không trả stack trace hay chi tiết nội bộ ra client ở môi trường Production.",
+      "Chuẩn hóa phản hồi lỗi theo RFC 9457 ProblemDetails (type, title, status, detail, traceId) bằng AddProblemDetails() để frontend/client xử lý đồng nhất.",
+      "Ánh xạ rõ ràng các lỗi nghiệp vụ/validation sang mã 4xx phù hợp, còn lỗi ngoài dự kiến trả về 500."
+    ],
+    "keyPointsEn": [
+      "Instead of duplicating try-catch blocks in every controller, centralize handling with UseExceptionHandler or IExceptionHandler (.NET 8+).",
+      "Log full exception details and TraceId server-side while never leaking stack traces or internal errors to clients in Production.",
+      "Standardize error payloads using RFC 9457 ProblemDetails (AddProblemDetails()) so API clients parse errors consistently.",
+      "Map domain and validation errors to accurate 4xx status codes and reserve 500 for unexpected server failures."
+    ],
+    "sampleAnswerVi": "Nên xử lý lỗi tập trung bằng UseExceptionHandler hoặc IExceptionHandler (.NET 8) thay vì lặp try-catch ở mọi controller. Server log đầy đủ kèm TraceId, ẩn stack trace ở Production và trả JSON chuẩn RFC 9457 ProblemDetails để mọi client xử lý đồng nhất.",
+    "sampleAnswerEn": "Centralize error handling via UseExceptionHandler or .NET 8's IExceptionHandler instead of per-controller try-catch. Log full details with TraceId server-side, hide stack traces in Production, and return standardized RFC 9457 ProblemDetails JSON."
+  },
+  {
+    "slug": "v2-python-intern-01",
+    "skillSlug": "python",
+    "role": "backend",
+    "level": "intern",
+    "topic": "Mutable vs Immutable & Default Args",
+    "promptVi": "Phân biệt kiểu dữ liệu mutable và immutable trong Python. Giải thích bẫy 'def add(x, items=[])' và cách viết đúng.",
+    "promptEn": "Distinguish mutable from immutable types in Python. Explain the 'def add(x, items=[])' pitfall and the right way to fix it.",
+    "hintVi": "Chú ý thời điểm Python đánh giá biểu thức giá trị mặc định của tham số hàm.",
+    "hintEn": "Pay attention to when Python evaluates default parameter expressions.",
+    "keyPointsVi": [
+      "Kiểu immutable (int, float, str, tuple, frozenset) không thể sửa tại chỗ; kiểu mutable (list, dict, set) cho phép thay đổi nội dung trực tiếp.",
+      "Trong Python, giá trị mặc định của tham số được đánh giá ĐÚNG MỘT LẦN tại thời điểm định nghĩa hàm (def), không phải mỗi lần gọi.",
+      "Vì vậy nếu dùng items=[] làm mặc định, cùng một đối tượng list sẽ bị dùng chung và tích lũy phần tử qua nhiều lần gọi hàm.",
+      "Cách viết chuẩn là đặt items=None rồi khởi tạo mới bên trong thân hàm: if items is None: items = []."
+    ],
+    "keyPointsEn": [
+      "Immutable types (int, float, str, tuple, frozenset) cannot be modified in place, whereas mutable types (list, dict, set) can.",
+      "Python evaluates default parameter values ONCE at function definition time, not on each function invocation.",
+      "Using items=[] shares the exact same list object across calls, causing state to leak between invocations.",
+      "Fix it by defaulting to items=None and creating a fresh list inside the body: if items is None: items = []."
+    ],
+    "sampleAnswerVi": "Immutable (int, str, tuple) không sửa tại chỗ được còn mutable (list, dict, set) thì có. Python chỉ đánh giá tham số mặc định một lần lúc định nghĩa hàm, nên items=[] sẽ bị dùng chung giữa các lần gọi. Cách đúng là dùng items=None và gán list mới trong hàm.",
+    "sampleAnswerEn": "Immutable types (int, str, tuple) cannot change in place while mutable ones (list, dict, set) can. Because Python evaluates default arguments once at def time, items=[] is shared across calls; always default to None and initialize a fresh list inside."
+  },
+  {
+    "slug": "v2-python-intern-02",
+    "skillSlug": "python",
+    "role": "backend",
+    "level": "intern",
+    "topic": "list, tuple, dict & set Complexity",
+    "promptVi": "So sánh list, tuple, dict và set trong Python về tính thay đổi được, độ phức tạp tra cứu (in) và trường hợp sử dụng phù hợp.",
+    "promptEn": "Compare Python's list, tuple, dict, and set in terms of mutability, membership lookup complexity, and ideal use cases.",
+    "hintVi": "Đối chiếu mảng động tuần tự với bảng băm (hash table) và yêu cầu hashable của key.",
+    "hintEn": "Contrast sequential dynamic arrays with hash tables and key hashability requirements.",
+    "keyPointsVi": [
+      "list là mảng động mutable: truy cập theo index và append() đạt O(1), nhưng kiểm tra 'x in list' hoặc chèn/xóa đầu tốn O(n).",
+      "tuple là chuỗi immutable, tiết kiệm bộ nhớ hơn một chút và dùng được làm key của dict nếu mọi phần tử bên trong đều hashable.",
+      "dict và set xây trên hash table nên tra cứu 'in', thêm và xóa đạt O(1) trung bình (yêu cầu key/phần tử phải hashable).",
+      "Từ Python 3.7 trở đi, dict đảm bảo giữ nguyên thứ tự chèn (insertion order) theo chuẩn ngôn ngữ."
+    ],
+    "keyPointsEn": [
+      "list is a mutable dynamic array: O(1) indexing and append(), but O(n) membership checks ('in') and front insertions/deletions.",
+      "tuple is immutable, slightly lighter in memory, and usable as a dict key when all its elements are hashable.",
+      "dict and set are hash tables providing average O(1) lookup, insertion, and deletion (requiring hashable keys/elements).",
+      "Since Python 3.7, dict is guaranteed by the language specification to preserve insertion order."
+    ],
+    "sampleAnswerVi": "list là mảng động mutable, truy cập index O(1) nhưng tìm kiếm 'in' tốn O(n). tuple là bất biến và dùng làm dict key được nếu phần tử hashable. dict và set dùng bảng băm cho tra cứu/thêm/xóa trung bình O(1), trong đó dict giữ thứ tự chèn từ Python 3.7.",
+    "sampleAnswerEn": "list is a mutable array with O(1) indexing but O(n) 'in' checks; tuple is immutable and hashable (if elements are), making it valid as a dict key. dict and set use hash tables for average O(1) lookups, and dict preserves insertion order since Python 3.7."
+  },
+  {
+    "slug": "v2-python-intern-03",
+    "skillSlug": "python",
+    "role": "backend",
+    "level": "intern",
+    "topic": "== vs is Operators",
+    "promptVi": "Sự khác biệt giữa '==' và 'is' trong Python là gì? Tại sao luôn viết 'if x is None' nhưng không bao giờ dùng 'is' để so sánh số nguyên hay chuỗi?",
+    "promptEn": "What is the difference between '==' and 'is' in Python? Why should you always write 'if x is None' but never use 'is' for integers or strings?",
+    "hintVi": "Phân biệt bằng nhau về giá trị với cùng đối tượng bộ nhớ (id), và lưu ý cơ chế cache số nguyên nhỏ của CPython.",
+    "hintEn": "Distinguish value equality from object identity (id), and recall CPython's small-integer caching.",
+    "keyPointsVi": [
+      "'==' kiểm tra bằng nhau về giá trị (gọi phương thức __eq__), còn 'is' kiểm tra hai biến có trỏ tới cùng một đối tượng trong bộ nhớ (id(a) == id(b)).",
+      "None là singleton duy nhất trong Python nên dùng 'is None' / 'is not None' vừa nhanh vừa chính xác (không bị ảnh hưởng nếu class override __eq__).",
+      "CPython cache sẵn số nguyên nhỏ (-5 đến 256) và intern một số chuỗi ngắn, nên 'is' có thể tình cờ trả True với 100 nhưng False với 1000.",
+      "Vì caching là chi tiết cài đặt của CPython, luôn dùng '==' khi so sánh giá trị số hoặc chuỗi."
+    ],
+    "keyPointsEn": [
+      "'==' checks value equality (invoking __eq__), whereas 'is' checks object identity (whether both references share the same id() in memory).",
+      "None is a singleton, so 'is None' / 'is not None' is fast, idiomatic, and immune to custom __eq__ implementations.",
+      "CPython caches small integers (-5 to 256) and interns certain strings, making 'is' accidentally True for 100 yet False for 1000.",
+      "Because caching is an implementation detail, always use '==' for comparing numbers and strings."
+    ],
+    "sampleAnswerVi": "'==' so sánh giá trị (__eq__), còn 'is' so sánh cùng địa chỉ đối tượng trong bộ nhớ (id). Luôn dùng 'is None' vì None là singleton và tránh bị override __eq__. Không dùng 'is' cho số hay chuỗi vì CPython chỉ cache số nhỏ (-5..256), dễ gây bug khó đoán.",
+    "sampleAnswerEn": "'==' checks value equality (__eq__) while 'is' checks memory identity (id). Always use 'is None' because None is a singleton and avoids custom __eq__ issues. Never use 'is' on numbers/strings since CPython's -5..256 cache is an implementation detail."
+  },
+  {
+    "slug": "v2-python-intern-04",
+    "skillSlug": "python",
+    "role": "backend",
+    "level": "intern",
+    "topic": "Shallow Copy vs Deep Copy",
+    "promptVi": "Phân biệt gán biến (b = a), shallow copy và deep copy trong Python. Khi nào shallow copy gây ra lỗi thay đổi dữ liệu ngoài ý muốn?",
+    "promptEn": "Compare assignment (b = a), shallow copy, and deep copy in Python. When does a shallow copy cause unintended side-effect mutations?",
+    "hintVi": "Thử tưởng tượng một danh sách lồng nhau (list of lists) khi bạn dùng copy.copy() hoặc a[:] rồi sửa phần tử bên trong.",
+    "hintEn": "Picture a nested structure (like a list of lists) after copy.copy() or slicing a[:] when modifying an inner list.",
+    "keyPointsVi": [
+      "Phép gán b = a không sao chép dữ liệu mà chỉ tạo thêm một tên biến trỏ tới cùng một đối tượng gốc.",
+      "Shallow copy (copy.copy(), list.copy(), a[:]) tạo container mới ở lớp ngoài nhưng vẫn giữ nguyên tham chiếu tới các đối tượng con bên trong.",
+      "Khi cấu trúc có phần tử lồng nhau dạng mutable (như list chứa list/dict), sửa phần tử lồng ở bản shallow copy sẽ làm thay đổi cả bản gốc.",
+      "copy.deepcopy() sao chép đệ quy mọi đối tượng lồng nhau nên hoàn toàn độc lập, đổi lại tốn CPU và bộ nhớ hơn."
+    ],
+    "keyPointsEn": [
+      "Assignment (b = a) creates no copy at all; both names bind to the exact same object.",
+      "Shallow copy (copy.copy(), list.copy(), a[:]) creates a new outer container but keeps references to the same inner objects.",
+      "With nested mutable items (e.g., list of lists or dicts), mutating an inner item in a shallow copy also mutates the original.",
+      "copy.deepcopy() recursively clones nested objects for full independence, at higher CPU and memory cost."
+    ],
+    "sampleAnswerVi": "Gán b = a chỉ tạo thêm tham chiếu tới cùng object. Shallow copy (copy.copy, a[:]) tạo container ngoài mới nhưng dùng chung tham chiếu tới phần tử lồng bên trong, nên sửa list/dict con sẽ đổi bản gốc. copy.deepcopy() nhân bản đệ quy hoàn toàn độc lập.",
+    "sampleAnswerEn": "Assignment (b = a) binds another reference to the same object. Shallow copy (copy.copy, a[:]) makes a new outer container but shares nested references, so mutating inner lists/dicts changes the original. copy.deepcopy() clones recursively for isolation."
+  },
+  {
+    "slug": "v2-python-intern-05",
+    "skillSlug": "python",
+    "role": "backend",
+    "level": "intern",
+    "topic": "List Comprehensions & Generators",
+    "promptVi": "So sánh List Comprehension và Generator Expression trong Python. Khi nào nên ưu tiên Generator Expression thay vì List Comprehension?",
+    "promptEn": "Compare List Comprehensions and Generator Expressions in Python. When should you prefer a Generator Expression over a List Comprehension?",
+    "hintVi": "Xét dấu ngoặc vuông [] so với ngoặc tròn (), lượng bộ nhớ sử dụng và khả năng duyệt qua dữ liệu lớn.",
+    "hintEn": "Consider square brackets [] vs parentheses (), memory footprint, and streaming large datasets.",
+    "keyPointsVi": [
+      "List comprehension [expr for x in iterable if cond] xây dựng và lưu toàn bộ danh sách kết quả vào RAM ngay lập tức (eager).",
+      "Generator expression (expr for x in iterable if cond) trả về một generator sinh từng phần tử theo yêu cầu (lazy) với bộ nhớ O(1).",
+      "Nên dùng generator expression khi xử lý tập dữ liệu rất lớn hoặc truyền thẳng vào hàm tổng hợp như sum(), any(), all(), max().",
+      "List comprehension phù hợp khi cần truy cập theo index, gọi len() hoặc duyệt kết quả nhiều lần (vì generator chỉ duyệt được 1 lần)."
+    ],
+    "keyPointsEn": [
+      "A list comprehension [expr for x in iterable if cond] eagerly builds and stores the entire resulting list in memory.",
+      "A generator expression (expr for x in iterable if cond) lazily yields items on demand using O(1) memory.",
+      "Prefer generator expressions for large data streams or when feeding directly into functions like sum(), any(), all(), or max().",
+      "Use list comprehensions when you need indexing, len(), or multiple iterations, since a generator exhausts after one pass."
+    ],
+    "sampleAnswerVi": "List comprehension [] tạo và giữ toàn bộ danh sách trong RAM ngay lập tức, thích hợp khi cần index, len() hoặc duyệt nhiều lần. Generator expression () sinh từng phần tử lazy với bộ nhớ O(1), rất tối ưu cho dữ liệu lớn hoặc truyền vào sum()/any().",
+    "sampleAnswerEn": "List comprehensions [] eagerly allocate the full list in memory, ideal for indexing, len(), or reuse. Generator expressions () yield items lazily in O(1) memory, making them much better for large datasets or feeding directly into sum() and any()."
+  },
+  {
+    "slug": "v2-python-intern-06",
+    "skillSlug": "python",
+    "role": "backend",
+    "level": "intern",
+    "topic": "*args & **kwargs",
+    "promptVi": "Giải thích cách hoạt động của *args và **kwargs trong định nghĩa hàm và lời gọi hàm Python. Kiểu dữ liệu thực tế của args và kwargs bên trong hàm là gì?",
+    "promptEn": "Explain how *args and **kwargs work in Python function definitions and function calls. What types do args and kwargs have inside the function?",
+    "hintVi": "Phân biệt đóng gói (packing) khi định nghĩa hàm với bung phần tử (unpacking) lúc gọi hàm.",
+    "hintEn": "Distinguish argument packing in function definitions from iterable/dict unpacking in function calls.",
+    "keyPointsVi": [
+      "Trong định nghĩa hàm, *args gom mọi đối số vị trí (positional) dư vào một tuple; **kwargs gom mọi đối số từ khóa (keyword) dư vào một dict.",
+      "Tên args và kwargs chỉ là quy ước cộng đồng; dấu * và ** mới là cú pháp thực hiện packing/unpacking.",
+      "Trong lời gọi hàm, *iterable bung phần tử thành positional arguments, còn **mapping bung cặp key-value thành keyword arguments.",
+      "Rất hữu ích khi viết decorator tổng quát, hàm wrapper hoặc chuyển tiếp tham số lên super().__init__()."
+    ],
+    "keyPointsEn": [
+      "In function definitions, *args collects extra positional arguments into a tuple, while **kwargs collects extra keyword arguments into a dict.",
+      "The names args and kwargs are convention only; the * and ** operators perform the actual packing and unpacking.",
+      "In function calls, *iterable unpacks items as positional arguments and **mapping unpacks key-value pairs as keyword arguments.",
+      "They are widely used in generic decorators, wrapper functions, and forwarding arguments to super().__init__()."
+    ],
+    "sampleAnswerVi": "Khi định nghĩa hàm, *args gom các đối số vị trí dư thành tuple, còn **kwargs gom các đối số từ khóa dư thành dict. Lúc gọi hàm, dấu * và ** làm nhiệm vụ ngược lại là bung iterable/dict thành đối số, rất hữu dụng cho decorator và hàm wrapper.",
+    "sampleAnswerEn": "In definitions, *args packs extra positional arguments into a tuple and **kwargs packs extra keyword arguments into a dict. In calls, * and ** unpack iterables and dicts into arguments—essential for generic decorators, wrappers, and forwarding to super()."
+  },
+  {
+    "slug": "v2-python-intern-07",
+    "skillSlug": "python",
+    "role": "backend",
+    "level": "intern",
+    "topic": "Context Managers & with Statement",
+    "promptVi": "Câu lệnh 'with' (Context Manager) trong Python hoạt động qua những magic method nào? Nêu 2 cách phổ biến để tự viết một Context Manager.",
+    "promptEn": "Which magic methods power Python's 'with' statement (Context Manager)? Describe two common ways to implement a custom Context Manager.",
+    "hintVi": "Nhắc tới giao diện __enter__ / __exit__ và decorator contextmanager trong thư viện chuẩn contextlib.",
+    "hintEn": "Think about the __enter__ / __exit__ protocol and the contextlib.contextmanager decorator.",
+    "keyPointsVi": [
+      "Giao thức Context Manager gồm __enter__() chạy lúc vào khối with (trả về tài nguyên gán sau 'as') và __exit__(exc_type, exc_val, exc_tb) luôn chạy lúc thoát khối.",
+      "__exit__() đảm bảo dọn dẹp tài nguyên (đóng file, nhả lock, đóng kết nối DB) kể cả khi thân khối with ném ngoại lệ.",
+      "Cách 1: viết một class cài đặt trực tiếp __enter__ và __exit__.",
+      "Cách 2: dùng @contextlib.contextmanager trên generator function với yield đặt trong try/finally (và @asynccontextmanager cho async with)."
+    ],
+    "keyPointsEn": [
+      "The Context Manager protocol uses __enter__() on block entry (returning the 'as' target) and __exit__(exc_type, exc_val, exc_tb) on exit.",
+      "__exit__() guarantees cleanup (closing files, releasing locks, closing DB sessions) even when an exception occurs inside the block.",
+      "Way 1: define a class implementing __enter__ and __exit__ directly.",
+      "Way 2: decorate a generator function with @contextlib.contextmanager using try/finally around yield (or @asynccontextmanager for async with)."
+    ],
+    "sampleAnswerVi": "Câu lệnh with dựa trên __enter__() lúc vào khối và __exit__() luôn chạy khi thoát để đóng file, nhả lock hay kết nối kể cả khi có lỗi. Có thể tự viết bằng class cài __enter__/__exit__ hoặc @contextlib.contextmanager với try/finally quanh yield.",
+    "sampleAnswerEn": "The with statement calls __enter__() on entry and __exit__() on exit to guarantee cleanup of files, locks, or connections even on exceptions. Build custom ones via a class with __enter__/__exit__ or a try/finally generator using @contextlib.contextmanager."
+  },
+  {
+    "slug": "v2-python-intern-08",
+    "skillSlug": "python",
+    "role": "backend",
+    "level": "intern",
+    "topic": "Virtual Environments & Dependencies",
+    "promptVi": "Virtual environment (venv) trong Python dùng để giải quyết vấn đề gì? Trình bày quy trình chuẩn để cô lập và tái lập thư viện cho một dự án nhóm.",
+    "promptEn": "What problem do Python virtual environments (venv) solve? Describe the standard workflow for isolating and reproducing dependencies in a team project.",
+    "hintVi": "Nghĩ tới xung đột phiên bản gói giữa nhiều dự án trên cùng máy và tệp khai báo phiên bản cố định.",
+    "hintEn": "Think about package version conflicts across projects on the same machine and pinned dependency manifests.",
+    "keyPointsVi": [
+      "Virtual environment tạo thư mục site-packages và liên kết trình thông dịch riêng cho từng dự án, tránh xung đột phiên bản giữa các dự án hoặc làm hỏng Python của hệ điều hành.",
+      "Tạo môi trường bằng 'python -m venv .venv', kích hoạt rồi mới cài gói bằng pip để không cài nhầm ra global.",
+      "Khai báo và khóa phiên bản thư viện rõ ràng qua pyproject.toml / lockfile hoặc requirements.txt để đồng đội và CI cài giống hệt nhau.",
+      "Không commit thư mục .venv vào Git (thêm vào .gitignore) vì nó phụ thuộc OS và chứa hàng nghìn file thư viện."
+    ],
+    "keyPointsEn": [
+      "A virtual environment isolates a project's interpreter and site-packages, preventing package version conflicts across projects or with system Python.",
+      "Create it via 'python -m venv .venv' and activate it before running pip so packages install locally rather than globally.",
+      "Declare and pin dependency versions in pyproject.toml/lockfiles or requirements.txt so teammates and CI reproduce the exact environment.",
+      "Never commit the .venv directory to Git (add it to .gitignore) since it is OS-specific and bloated."
+    ],
+    "sampleAnswerVi": "Virtual environment cô lập site-packages riêng cho từng dự án, tránh xung đột phiên bản với dự án khác và Python hệ thống. Quy trình chuẩn: tạo bằng python -m venv .venv, thêm .venv vào .gitignore và khóa phiên bản trong pyproject.toml/requirements.txt.",
+    "sampleAnswerEn": "Virtual environments isolate per-project site-packages to prevent version conflicts across projects or system Python. Standard practice: create .venv via 'python -m venv .venv', ignore .venv in Git, and pin versions in pyproject.toml/requirements.txt."
+  },
+  {
+    "slug": "v2-python-intern-09",
+    "skillSlug": "python",
+    "role": "backend",
+    "level": "intern",
+    "topic": "Exception Handling Best Practices",
+    "promptVi": "Vai trò của các khối else và finally trong cấu trúc try/except của Python là gì? Tại sao không nên viết 'except:' trần (bare except)?",
+    "promptEn": "What are the roles of else and finally in Python's try/except structure? Why should you avoid a bare 'except:' clause?",
+    "hintVi": "Xét thời điểm khối else được thực thi và các ngoại lệ hệ thống như KeyboardInterrupt kế thừa từ BaseException.",
+    "hintEn": "Consider when 'else' executes and system-exiting exceptions like KeyboardInterrupt inheriting from BaseException.",
+    "keyPointsVi": [
+      "Khối else chỉ chạy khi khối try kết thúc thành công mà KHÔNG có ngoại lệ, giúp giữ phần try gọn và chỉ bao quanh dòng có thể phát sinh lỗi.",
+      "Khối finally luôn chạy bất kể try thành công hay có lỗi, dùng cho thao tác dọn dẹp chắc chắn phải thực hiện.",
+      "Bare 'except:' bắt mọi BaseException bao gồm KeyboardInterrupt (Ctrl+C) và SystemExit, khiến chương trình khó dừng và che giấu lỗi lập trình.",
+      "Luôn bắt ngoại lệ cụ thể (như ValueError, KeyError) và dùng 'raise CustomError(...) from err' khi muốn bọc lỗi mà vẫn giữ nguyên traceback gốc."
+    ],
+    "keyPointsEn": [
+      "The else block runs only if try succeeds with NO exception, keeping the try block focused strictly on code that might fail.",
+      "The finally block always executes regardless of exceptions, ensuring cleanup runs.",
+      "A bare 'except:' catches BaseException including KeyboardInterrupt and SystemExit, preventing clean termination and masking bugs.",
+      "Always catch specific exceptions (e.g., ValueError, KeyError) and chain with 'raise CustomError(...) from err' to preserve original tracebacks."
+    ],
+    "sampleAnswerVi": "Trong try/except, khối else chỉ chạy khi try không ném lỗi còn finally luôn chạy để dọn dẹp. Tuyệt đối tránh bare 'except:' vì nó bắt cả KeyboardInterrupt và SystemExit, che giấu bug; hãy bắt exception cụ thể và dùng 'raise ... from err' để giữ traceback.",
+    "sampleAnswerEn": "In try/except, else runs only when try raises no error, while finally always runs for cleanup. Avoid bare 'except:' because it catches KeyboardInterrupt and SystemExit and hides bugs; catch specific exceptions and chain with 'raise ... from err'."
+  },
+  {
+    "slug": "v2-python-intern-10",
+    "skillSlug": "python",
+    "role": "backend",
+    "level": "intern",
+    "topic": "Type Hints & Runtime Behavior",
+    "promptVi": "Python có tự động ép kiểu hay báo lỗi ở runtime khi truyền sai kiểu so với Type Hints không? Vậy Type Hints mang lại giá trị gì trong dự án backend?",
+    "promptEn": "Does Python automatically enforce type hints or raise runtime errors on type mismatches? What value do type hints bring to backend projects?",
+    "hintVi": "Phân biệt kiểm tra tĩnh (mypy/pyright) với kiểm tra dữ liệu đầu vào runtime bằng thư viện như Pydantic.",
+    "hintEn": "Distinguish static type checkers (mypy/pyright) from runtime validation libraries like Pydantic.",
+    "keyPointsVi": [
+      "Trình thông dịch Python KHÔNG tự kiểm tra hay cưỡng chế Type Hints tại runtime; gọi hàm sai kiểu vẫn chạy cho đến khi gặp lỗi thực tế.",
+      "Type Hints (như list[int], str | None từ Python 3.10+) giúp công cụ phân tích tĩnh (mypy, pyright) và IDE phát hiện bug trước khi chạy và hỗ trợ refactor an toàn.",
+      "Chú thích kiểu làm tài liệu tự mô tả ngay trong mã nguồn, giúp thành viên mới đọc hiểu hợp đồng dữ liệu nhanh hơn.",
+      "Khi cần kiểm tra kiểu ở runtime (như JSON request trong API), các thư viện như Pydantic/FastAPI sẽ đọc metadata từ type annotations để validate."
+    ],
+    "keyPointsEn": [
+      "The Python interpreter does NOT enforce type hints at runtime; passing a mismatched type still runs until an actual runtime error occurs.",
+      "Type hints (e.g., list[int], str | None in Python 3.10+) let static checkers (mypy, pyright) and IDEs catch bugs early and refactor safely.",
+      "Annotations serve as living documentation of function contracts, improving team readability.",
+      "For runtime validation of untrusted payloads, frameworks like Pydantic and FastAPI inspect type annotations to validate and coerce data."
+    ],
+    "sampleAnswerVi": "Python không kiểm tra Type Hints tại runtime. Giá trị của chúng là giúp mypy/pyright và IDE phát hiện bug sớm, làm tài liệu sống và hỗ trợ refactor an toàn. Để validate API payload tại runtime, Pydantic/FastAPI đọc trực tiếp các type hints này.",
+    "sampleAnswerEn": "Python does not enforce type hints at runtime. Their value lies in static checking (mypy/pyright), IDE support, living documentation, and safer refactoring—while libraries like Pydantic and FastAPI inspect them to validate payloads at runtime."
+  },
+  {
+    "slug": "v2-python-fresher-01",
+    "skillSlug": "python",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Decorators & functools.wraps",
+    "promptVi": "Decorator trong Python hoạt động như thế nào? Tại sao khi viết decorator cần gắn @functools.wraps(func) cho hàm wrapper bên trong?",
+    "promptEn": "How do decorators work in Python? Why should you apply @functools.wraps(func) to the inner wrapper function?",
+    "hintVi": "Nhắc tới hàm bậc cao (first-class functions), closure và các thuộc tính metadata như __name__ và __doc__.",
+    "hintEn": "Think about first-class functions, closures, and function metadata such as __name__ and __doc__.",
+    "keyPointsVi": [
+      "Decorator là hàm (hoặc callable) nhận vào một hàm gốc và trả về một hàm wrapper đã mở rộng hành vi (cú pháp @dec tương đương f = dec(f)).",
+      "Decorator thường dùng cho các mối quan tâm cắt ngang như logging, đo thời gian, kiểm tra quyền, retry hoặc caching (@functools.lru_cache).",
+      "Nếu thiếu @functools.wraps(func), hàm được bọc sẽ mất metadata gốc (__name__ trở thành 'wrapper', mất __doc__ và chữ ký introspection).",
+      "@functools.wraps sao chép metadata và gắn __wrapped__, giúp debugging, logging, pytest và FastAPI đọc đúng chữ ký hàm gốc."
+    ],
+    "keyPointsEn": [
+      "A decorator is a callable taking a function and returning an enhanced wrapper callable (@dec is syntactic sugar for f = dec(f)).",
+      "Common uses include cross-cutting concerns like logging, timing, authorization checks, retries, and caching (@functools.lru_cache).",
+      "Without @functools.wraps(func), the decorated function loses its original __name__, __doc__, and introspection signature (appearing as 'wrapper').",
+      "@functools.wraps copies metadata and sets __wrapped__, preserving debugging clarity and framework signature inspection (e.g., FastAPI/pytest)."
+    ],
+    "sampleAnswerVi": "Decorator là hàm bậc cao nhận hàm gốc và trả về hàm wrapper để thêm logic như logging, auth hay cache (@dec tương đương f = dec(f)). Luôn gắn @functools.wraps(func) cho wrapper để giữ nguyên __name__, __doc__ và __wrapped__ phục vụ debug và introspection.",
+    "sampleAnswerEn": "A decorator wraps a function to add cross-cutting logic like logging, auth, or caching (@dec equals f = dec(f)). Always apply @functools.wraps(func) to the inner wrapper so __name__, __doc__, and __wrapped__ stay intact for debugging and introspection."
+  },
+  {
+    "slug": "v2-python-fresher-02",
+    "skillSlug": "python",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Generators, yield & Iterator Protocol",
+    "promptVi": "Hàm Generator sử dụng từ khóa yield hoạt động khác hàm return thông thường ra sao? Nêu ví dụ bài toán backend nơi generator tối ưu bộ nhớ rõ rệt.",
+    "promptEn": "How does a generator function using yield differ from a normal return function? Give a backend scenario where generators significantly optimize memory.",
+    "hintVi": "Nghĩ tới việc tạm dừng trạng thái frame thực thi giữa các lần gọi next() và bài toán stream tệp log/CSV hàng GB.",
+    "hintEn": "Consider suspending execution frame state between next() calls and streaming multi-gigabyte log or CSV files.",
+    "keyPointsVi": [
+      "Gọi hàm chứa yield không chạy thân hàm ngay mà trả về một generator object triển khai giao thức iterator (__iter__ và __next__).",
+      "Mỗi lần gọi next(), hàm chạy đến yield, trả ra một giá trị và tạm dừng (suspend) giữ nguyên trạng thái biến cục bộ cho lần gọi tiếp theo.",
+      "Khi hết dữ liệu, generator tự ném StopIteration; mỗi generator chỉ duyệt được một lần duy nhất.",
+      "Trong backend, generator giúp đọc/stream file CSV/log hàng GB hoặc kết quả query phân trang từng dòng với bộ nhớ O(1) thay vì nạp toàn bộ vào list."
+    ],
+    "keyPointsEn": [
+      "Calling a function with yield returns a generator object implementing the iterator protocol (__iter__ and __next__) without running the body immediately.",
+      "Each next() resumes execution until yield, emits one value, and suspends local state until the next call.",
+      "When finished, it raises StopIteration automatically; a generator can only be iterated once.",
+      "In backends, generators stream multi-GB CSV/log files or paginated DB rows in O(1) memory instead of loading everything into a list."
+    ],
+    "sampleAnswerVi": "Hàm có yield trả về generator object thay vì kết thúc ngay như return; mỗi lần next() chạy tới yield rồi tạm dừng giữ biến cục bộ. Nhờ sinh từng phần tử, backend có thể stream file CSV/log hàng GB với bộ nhớ O(1) thay vì nạp cả file vào list.",
+    "sampleAnswerEn": "A function with yield returns a generator object that pauses execution and preserves local state between next() calls instead of terminating like return. This lets backends stream multi-GB CSV/log files or paginated queries in O(1) memory."
+  },
+  {
+    "slug": "v2-python-fresher-03",
+    "skillSlug": "python",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "GIL, Threading, Multiprocessing & asyncio",
+    "promptVi": "GIL (Global Interpreter Lock) trong CPython là gì? Dựa vào GIL, bạn chọn threading, multiprocessing hay asyncio cho tác vụ CPU-bound và I/O-bound?",
+    "promptEn": "What is the GIL (Global Interpreter Lock) in CPython? Given the GIL, how do you choose between threading, multiprocessing, and asyncio for CPU-bound vs I/O-bound tasks?",
+    "hintVi": "Xét cơ chế một luồng thực thi Python bytecode tại một thời điểm và việc nhả GIL khi chờ I/O.",
+    "hintEn": "Consider one thread executing Python bytecode at a time and the GIL being released during blocking I/O.",
+    "keyPointsVi": [
+      "GIL là khóa mutex trong CPython đảm bảo tại một thời điểm chỉ có một thread thực thi Python bytecode nhằm bảo vệ cấu trúc reference counting.",
+      "Vì GIL, threading trong Python KHÔNG tận dụng được nhiều nhân CPU cho tác vụ CPU-bound viết bằng Python thuần.",
+      "Với I/O-bound (HTTP, DB, file), CPython nhả GIL khi chờ I/O nên threading hoặc asyncio (event loop đơn luồng chịu tải kết nối lớn) đều hiệu quả.",
+      "Với CPU-bound (xử lý ảnh, tính toán nặng), dùng multiprocessing (nhiều tiến trình với không gian bộ nhớ và GIL riêng) hoặc thư viện C/Rust như NumPy."
+    ],
+    "keyPointsEn": [
+      "The GIL is a CPython mutex allowing only one thread to execute Python bytecode at a time, protecting reference counting internals.",
+      "Because of the GIL, Python threading cannot parallelize pure-Python CPU-bound work across multiple CPU cores.",
+      "For I/O-bound tasks (HTTP, DB, files), CPython releases the GIL during blocking I/O, making threading or asyncio (high-concurrency event loop) effective.",
+      "For CPU-bound workloads, use multiprocessing (separate processes with independent GILs) or C/Rust extensions like NumPy."
+    ],
+    "sampleAnswerVi": "GIL trong CPython chỉ cho một thread chạy Python bytecode tại một thời điểm, nên threading không tăng tốc CPU-bound thuần Python. Với I/O-bound (GIL được nhả khi chờ I/O) dùng asyncio/threading; CPU-bound dùng multiprocessing hoặc thư viện C.",
+    "sampleAnswerEn": "CPython's GIL allows only one thread to run Python bytecode at a time, preventing pure-Python CPU parallelism with threads. For I/O-bound work (where the GIL is released), use asyncio or threading; for CPU-bound work, use multiprocessing or C extensions."
+  },
+  {
+    "slug": "v2-python-fresher-04",
+    "skillSlug": "python",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "asyncio Event Loop & Blocking Pitfall",
+    "promptVi": "Event loop của asyncio hoạt động như thế nào? Điều gì xảy ra nếu bạn vô tình gọi time.sleep() hoặc requests.get() bên trong một hàm async def, và cách xử lý đúng?",
+    "promptEn": "How does Python's asyncio event loop work? What happens if you accidentally call time.sleep() or requests.get() inside an async def coroutine, and how do you fix it?",
+    "hintVi": "Nhớ lại tính đa nhiệm hợp tác trên một luồng duy nhất và hàm asyncio.to_thread() của Python 3.9+.",
+    "hintEn": "Recall single-threaded cooperative multitasking and Python's asyncio.to_thread() helper.",
+    "keyPointsVi": [
+      "asyncio vận hành theo mô hình đa nhiệm hợp tác trên một luồng duy nhất: event loop chỉ chuyển sang task khác tại các điểm await.",
+      "Gọi hàm đồng bộ chặn như time.sleep(), requests.get() hay driver DB đồng bộ bên trong async def sẽ đóng băng toàn bộ event loop, chặn mọi request khác.",
+      "Cách sửa ưu tiên là dùng thư viện bất đồng bộ tương ứng: asyncio.sleep(), httpx.AsyncClient, asyncpg hoặc SQLAlchemy async.",
+      "Nếu bắt buộc gọi thư viện đồng bộ không có bản async, hãy đẩy sang worker thread bằng await asyncio.to_thread(blocking_fn, ...)."
+    ],
+    "keyPointsEn": [
+      "asyncio uses single-threaded cooperative multitasking: the event loop switches between coroutines only at await points.",
+      "Calling blocking synchronous functions like time.sleep(), requests.get(), or sync DB drivers inside async def freezes the entire event loop for all requests.",
+      "Prefer native async libraries such as asyncio.sleep(), httpx.AsyncClient, asyncpg, or async SQLAlchemy.",
+      "When a blocking library has no async equivalent, offload it off the event loop via await asyncio.to_thread(blocking_fn, ...)."
+    ],
+    "sampleAnswerVi": "Event loop của asyncio chạy hợp tác trên một luồng và chỉ chuyển task tại await. Gọi time.sleep() hay requests.get() trong async def sẽ chặn cả loop. Hãy dùng asyncio.sleep()/httpx async, hoặc đẩy hàm chặn ra thread phụ qua asyncio.to_thread().",
+    "sampleAnswerEn": "asyncio's event loop runs cooperatively on one thread, switching only at await points. Calling blocking time.sleep() or requests.get() inside async def freezes the whole loop. Use async libraries (asyncio.sleep, httpx) or offload via asyncio.to_thread()."
+  },
+  {
+    "slug": "v2-python-fresher-05",
+    "skillSlug": "python",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "FastAPI: Pydantic, Depends & Sync/Async",
+    "promptVi": "FastAPI sử dụng Pydantic và Depends() như thế nào trong xây dựng API? Điểm khác biệt khi định nghĩa endpoint bằng 'async def' so với 'def' thường trong FastAPI là gì?",
+    "promptEn": "How does FastAPI use Pydantic and Depends() when building APIs? How does FastAPI execute 'async def' endpoints differently from plain 'def' endpoints?",
+    "hintVi": "Liên hệ validate tự động + OpenAPI, yield dependency cho DB session và cách FastAPI chạy hàm def trên threadpool.",
+    "hintEn": "Think about automatic validation/OpenAPI, yield dependencies for DB sessions, and FastAPI running plain def handlers in a threadpool.",
+    "keyPointsVi": [
+      "FastAPI đọc type hints kết hợp Pydantic để tự động kiểm tra, chuyển đổi dữ liệu đầu vào/ra (trả 422 khi sai) và sinh tài liệu OpenAPI.",
+      "Depends() cung cấp cơ chế Dependency Injection cho xác thực, phân trang và quản lý tài nguyên (dùng yield trong dependency để tự đóng DB session sau request).",
+      "Endpoint khai báo 'async def' chạy trực tiếp trên event loop, nên chỉ dùng khi bên trong gọi các thao tác async không chặn.",
+      "Endpoint khai báo 'def' thường được FastAPI tự động chạy trên external threadpool để các lời gọi đồng bộ (như SQLAlchemy sync) không làm treo event loop."
+    ],
+    "keyPointsEn": [
+      "FastAPI combines type hints with Pydantic for automatic request/response validation (returning 422 on invalid input), serialization, and OpenAPI docs.",
+      "Depends() provides Dependency Injection for auth, config, and resource lifecycles (yield dependencies cleanly close DB sessions after each request).",
+      "Endpoints declared with 'async def' run directly on the event loop, so they must avoid blocking synchronous calls.",
+      "Plain 'def' endpoints are automatically executed in an external threadpool so synchronous DB/I/O code does not block the event loop."
+    ],
+    "sampleAnswerVi": "FastAPI dùng Pydantic theo type hints để validate payload và sinh OpenAPI, còn Depends() tiêm auth hay DB session (hỗ trợ yield dọn dẹp). Endpoint 'async def' chạy trên event loop, còn 'def' thường chạy trên threadpool để không chặn loop.",
+    "sampleAnswerEn": "FastAPI uses Pydantic with type hints for validation and OpenAPI generation, and Depends() for DI like auth or yield-based DB sessions. 'async def' routes run directly on the event loop, whereas plain 'def' routes run in a threadpool so sync code won't block."
+  },
+  {
+    "slug": "v2-python-fresher-06",
+    "skillSlug": "python",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Django ORM: Lazy QuerySets & N+1",
+    "promptVi": "Django ORM thực thi QuerySet theo cơ chế lazy như thế nào? Phân biệt select_related() và prefetch_related() khi xử lý lỗi truy vấn N+1.",
+    "promptEn": "How does Django ORM evaluate QuerySets lazily? Differentiate select_related() from prefetch_related() when solving N+1 queries.",
+    "hintVi": "So sánh SQL JOIN cho quan hệ một-một/nhiều-một với truy vấn phụ + ghép trong Python cho quan hệ nhiều-nhiều.",
+    "hintEn": "Contrast SQL JOINs for single-valued relations with separate queries + Python joining for many-valued relations.",
+    "keyPointsVi": [
+      "QuerySet của Django là lazy: các phép nối .filter(), .exclude(), .order_by() chưa gọi DB cho đến khi bị đánh giá (duyệt for, list(), slice, count(), exists()).",
+      "select_related() dùng SQL JOIN trong 1 câu truy vấn duy nhất, phù hợp cho quan hệ đơn giá trị như ForeignKey và OneToOneField.",
+      "prefetch_related() chạy một truy vấn SQL riêng cho bảng liên quan rồi ghép kết quả trong Python, phù hợp cho ManyToManyField và reverse ForeignKey.",
+      "Sử dụng đúng hai phương thức này (kèm only()/defer() khi cần) giúp loại bỏ N+1 query trong các trang danh sách Django."
+    ],
+    "keyPointsEn": [
+      "Django QuerySets are lazy: chaining .filter(), .exclude(), and .order_by() does not hit the DB until evaluated (iteration, list(), slicing, count(), exists()).",
+      "select_related() uses a single SQL JOIN and is meant for single-valued relationships: ForeignKey and OneToOneField.",
+      "prefetch_related() executes a separate query per relation and joins rows in Python, suited for ManyToManyField and reverse ForeignKey relations.",
+      "Applying these appropriately eliminates N+1 queries on list endpoints and templates."
+    ],
+    "sampleAnswerVi": "Django QuerySet là lazy, chỉ gọi DB khi duyệt hoặc list()/count(). Để tránh N+1, dùng select_related() (SQL JOIN) cho ForeignKey/OneToOneField, và prefetch_related() (query riêng rồi ghép bằng Python) cho ManyToManyField hoặc reverse ForeignKey.",
+    "sampleAnswerEn": "Django QuerySets are lazy and hit the DB only when evaluated (iteration, list(), count()). Fix N+1 with select_related() (SQL JOIN) for ForeignKey/OneToOneField, and prefetch_related() (separate query + Python join) for ManyToMany or reverse ForeignKey."
+  },
+  {
+    "slug": "v2-python-fresher-07",
+    "skillSlug": "python",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Memory Management & Cyclic GC",
+    "promptVi": "CPython quản lý bộ nhớ bằng cơ chế chính nào? Tại sao chỉ đếm tham chiếu (reference counting) là chưa đủ và bộ thu gom rác theo thế hệ (gc) giải quyết điều gì?",
+    "promptEn": "What is CPython's primary memory management mechanism? Why is reference counting alone insufficient, and what does the generational garbage collector solve?",
+    "hintVi": "Thử vẽ hai đối tượng a và b tham chiếu vòng lẫn nhau rồi xóa cả hai biến bên ngoài.",
+    "hintEn": "Picture two objects referencing each other in a cycle after external variables are deleted.",
+    "keyPointsVi": [
+      "Cơ chế chính của CPython là reference counting: mỗi đối tượng lưu số tham chiếu trỏ tới nó và được giải phóng ngay lập tức khi số đếm về 0.",
+      "Reference counting không thể thu hồi các vòng tham chiếu (reference cycles, ví dụ a.ref = b và b.ref = a) vì số đếm của chúng luôn >= 1 dù không còn truy cập được.",
+      "CPython bổ sung bộ cyclic Garbage Collector (module gc) chia 3 thế hệ (0, 1, 2) để định kỳ phát hiện và dọn các cụm đối tượng container bị cô lập theo vòng.",
+      "Có thể dùng weakref để phá vòng tham chiếu khi viết cache hoặc quan hệ cha-con trong bộ nhớ."
+    ],
+    "keyPointsEn": [
+      "CPython's primary mechanism is reference counting, immediately deallocating an object the moment its reference count drops to zero.",
+      "Reference counting alone cannot reclaim reference cycles (e.g., a.ref = b and b.ref = a) because their refcounts stay >= 1 even when unreachable.",
+      "CPython adds a generational cyclic Garbage Collector (gc module, generations 0, 1, 2) to detect and collect unreachable container cycles.",
+      "Using weakref helps avoid reference cycles in caches or parent-child object graphs."
+    ],
+    "sampleAnswerVi": "CPython chủ yếu dùng reference counting để giải phóng ngay đối tượng khi số tham chiếu về 0. Tuy nhiên nó không dọn được vòng tham chiếu (a trỏ b, b trỏ a), nên CPython có thêm cyclic GC phân 3 thế hệ (module gc) để phát hiện và thu hồi các vòng cô lập này.",
+    "sampleAnswerEn": "CPython primarily relies on reference counting to free objects immediately when their count hits zero. Because refcounting cannot reclaim reference cycles (a -> b -> a), CPython pairs it with a 3-generation cyclic GC (gc module) to collect unreachable cycles."
+  },
+  {
+    "slug": "v2-python-fresher-08",
+    "skillSlug": "python",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Closures & Late Binding Pitfall",
+    "promptVi": "Closure trong Python là gì? Giải thích vì sao '[lambda: i for i in range(3)]' khiến cả 3 hàm đều trả về 2 (late binding) và cách khắc phục.",
+    "promptEn": "What is a closure in Python? Explain why '[lambda: i for i in range(3)]' makes all three functions return 2 (late binding) and how to fix it.",
+    "hintVi": "Chú ý thời điểm biến vòng lặp 'i' được tra cứu giá trị: lúc định nghĩa lambda hay lúc gọi lambda?",
+    "hintEn": "Consider when the loop variable 'i' is looked up: at lambda creation time or at call time?",
+    "keyPointsVi": [
+      "Closure là hàm lồng bên trong ghi nhớ và truy cập được các biến tự do từ phạm vi bao ngoài (enclosing scope) ngay cả khi hàm ngoài đã kết thúc.",
+      "Biến trong closure được ràng buộc muộn (late binding): Python tra cứu giá trị của 'i' tại thời điểm hàm được GỌI chứ không phải lúc tạo.",
+      "Sau khi vòng lặp range(3) kết thúc, biến 'i' giữ giá trị cuối là 2 nên cả 3 lambda đều đọc chung biến 'i' và trả về 2.",
+      "Khắc phục bằng cách chụp giá trị ngay lúc tạo qua tham số mặc định 'lambda i=i: i' hoặc dùng functools.partial."
+    ],
+    "keyPointsEn": [
+      "A closure is a nested function that captures and remembers free variables from its enclosing scope even after the outer function exits.",
+      "Python closures use late binding: the variable 'i' is looked up when the inner function is CALLED, not when it is defined.",
+      "Once the loop finishes, 'i' equals 2, so all three lambdas look up the same 'i' and return 2.",
+      "Fix it by capturing the current value via a default argument ('lambda i=i: i') or using functools.partial."
+    ],
+    "sampleAnswerVi": "Closure là hàm lồng giữ tham chiếu biến ở scope ngoài. Do Python dùng late binding, các lambda chỉ tra cứu 'i' lúc gọi (khi vòng lặp đã xong với i = 2) nên đều trả 2. Sửa bằng default arg 'lambda i=i: i' hoặc functools.partial.",
+    "sampleAnswerEn": "A closure captures variables from its enclosing scope. Due to late binding, lambdas look up 'i' at call time—after the loop ends at 2—so all return 2. Fix by capturing the value via a default arg ('lambda i=i: i') or functools.partial."
+  },
+  {
+    "slug": "v2-python-fresher-09",
+    "skillSlug": "python",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Dataclasses & __slots__",
+    "promptVi": "Decorator @dataclass trong thư viện chuẩn Python giúp ích gì, và làm sao khai báo trường mutable an toàn trong dataclass? Tác dụng của slots=True (__slots__) là gì?",
+    "promptEn": "What does Python's stdlib @dataclass provide, and how do you safely declare mutable default fields in it? What does slots=True (__slots__) optimize?",
+    "hintVi": "Nhắc tới field(default_factory=...), frozen=True và việc loại bỏ __dict__ trên từng instance.",
+    "hintEn": "Think about field(default_factory=...), frozen=True, and eliminating per-instance __dict__ dictionaries.",
+    "keyPointsVi": [
+      "@dataclass tự động sinh __init__, __repr__ và __eq__ dựa trên type annotations, giúp giảm code lặp cho các lớp dữ liệu; hỗ trợ frozen=True để tạo đối tượng bất biến.",
+      "Dataclass cấm gán trực tiếp mutable default như items: list[str] = []; phải khai báo bằng field(default_factory=list) để mỗi instance có list riêng.",
+      "Mặc định mỗi object Python chứa một từ điển __dict__ động tốn khá nhiều RAM.",
+      "Khai báo slots=True (Python 3.10+) hoặc __slots__ thay __dict__ bằng cấu trúc cố định, giảm đáng kể bộ nhớ khi tạo hàng triệu instance và tăng tốc truy cập thuộc tính."
+    ],
+    "keyPointsEn": [
+      "@dataclass auto-generates __init__, __repr__, and __eq__ from type annotations and supports frozen=True for immutability.",
+      "It rejects direct mutable defaults like list=[]; use field(default_factory=list) so every instance receives a fresh container.",
+      "By default, every Python object maintains a dynamic __dict__ hash table, which adds substantial per-instance memory overhead.",
+      "Setting slots=True (Python 3.10+) or defining __slots__ replaces __dict__ with fixed slots, cutting RAM usage and speeding up attribute access."
+    ],
+    "sampleAnswerVi": "@dataclass tự sinh __init__, __repr__, __eq__ và hỗ trợ frozen=True; trường mutable cần field(default_factory=list) để tránh dùng chung. Thêm slots=True (__slots__) loại bỏ __dict__ ở mỗi instance, giảm RAM và tăng tốc đọc thuộc tính.",
+    "sampleAnswerEn": "@dataclass generates __init__, __repr__, and __eq__ (plus frozen=True); declare mutable defaults safely via field(default_factory=list). Setting slots=True (__slots__) drops per-instance __dict__, cutting RAM and speeding up attribute access."
+  },
+  {
+    "slug": "v2-python-fresher-10",
+    "skillSlug": "python",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "MRO & Cooperative super()",
+    "promptVi": "MRO (Method Resolution Order) trong đa kế thừa Python hoạt động theo thuật toán gì? Tại sao nói super() không đơn thuần chỉ gọi 'lớp cha trực tiếp'?",
+    "promptEn": "What algorithm governs Python's MRO (Method Resolution Order) in multiple inheritance? Why is super() more than just calling the 'direct parent class'?",
+    "hintVi": "Nghĩ tới bài toán kế thừa hình thoi (diamond inheritance) và thứ tự tuyến tính hóa C3 (__mro__).",
+    "hintEn": "Think about the diamond inheritance problem and C3 linearization (__mro__).",
+    "keyPointsVi": [
+      "Python dùng thuật toán C3 Linearization để tính thứ tự tra cứu phương thức (xem qua ClassName.__mro__), đảm bảo lớp con đứng trước lớp cha và giữ đúng thứ tự khai báo.",
+      "super() không cố định gọi trực tiếp lớp cha được viết trong định nghĩa class, mà ủy quyền tới lớp TIẾP THEO trong MRO của kiểu thực tế tại runtime.",
+      "Trong kế thừa hình thoi (A -> B, C -> D), dùng super() hợp tác giúp phương thức của lớp gốc A chỉ được gọi ĐÚNG MỘT LẦN thay vì bị gọi trùng hai lần.",
+      "Gọi cứng Parent.__init__(self) trong đa kế thừa dễ bỏ sót nhánh anh em hoặc chạy trùng khởi tạo lớp gốc."
+    ],
+    "keyPointsEn": [
+      "Python computes MRO via C3 Linearization (inspectable via ClassName.__mro__), ensuring subclasses precede bases and preserving declared base order.",
+      "super() delegates to the NEXT class in the runtime instance's MRO rather than hardcoding a direct parent class.",
+      "In diamond inheritance (A -> B, C -> D), cooperative super() ensures the shared base A's method runs ONCE instead of twice.",
+      "Hardcoding Parent.__init__(self) in multiple inheritance risks skipping sibling classes or executing shared base initialization twice."
+    ],
+    "sampleAnswerVi": "Python tính MRO theo thuật toán C3 Linearization (__mro__) để đảm bảo thứ tự tra cứu nhất quán. super() gọi lớp tiếp theo trong MRO tại runtime chứ không gọi cứng lớp cha trực tiếp, nhờ đó giải quyết kế thừa hình thoi và tránh gọi trùng lớp gốc hai lần.",
+    "sampleAnswerEn": "Python computes MRO via C3 Linearization (__mro__) for deterministic lookup. Rather than calling a hardcoded direct parent, super() delegates to the next class in the runtime MRO, ensuring diamond base classes run once in cooperative inheritance."
+  }
+]

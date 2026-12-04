@@ -1,0 +1,1502 @@
+[
+  {
+    "slug": "v2-cpp-intern-01",
+    "skillSlug": "cpp",
+    "role": "backend",
+    "level": "intern",
+    "topic": "Pointers vs References",
+    "promptVi": "So sánh pointer (con trỏ) và reference (tham chiếu) trong C++. Khi nào nên dùng reference thay vì pointer?",
+    "promptEn": "Compare pointers and references in C++. When should you prefer a reference over a pointer?",
+    "hintVi": "Hãy nghĩ về khả năng nhận giá trị null, việc gắn lại sang đối tượng khác và yêu cầu khởi tạo ban đầu.",
+    "hintEn": "Think about nullability, rebinding to another object, and initialization requirements.",
+    "keyPointsVi": [
+      "Reference phải được khởi tạo ngay khi khai báo và không thể gắn lại (rebind) sang đối tượng khác.",
+      "Pointer có thể mang giá trị nullptr, có thể gán lại địa chỉ khác và hỗ trợ phép toán con trỏ.",
+      "Trong C++ hợp lệ không có null reference; dereference pointer rỗng gây Undefined Behavior.",
+      "Ưu tiên reference (đặc biệt const T&) khi đối tượng luôn tồn tại; dùng pointer khi giá trị có thể vắng mặt (nullable)."
+    ],
+    "keyPointsEn": [
+      "A reference must be initialized upon declaration and cannot be rebound to another object.",
+      "A pointer can hold nullptr, be reassigned to another address, and supports pointer arithmetic.",
+      "Well-defined C++ has no null reference; dereferencing a null pointer causes Undefined Behavior.",
+      "Prefer references (especially const T&) when an object must exist; use pointers when absence (null) is valid."
+    ],
+    "sampleAnswerVi": "Reference là bí danh phải khởi tạo ngay, không thể null hay gắn lại đối tượng khác. Pointer lưu địa chỉ, có thể nhận nullptr và đổi đích trỏ. Ưu tiên reference khi đối tượng luôn tồn tại, chỉ dùng pointer khi cần nullable hoặc đổi đích.",
+    "sampleAnswerEn": "A reference is an alias that must be initialized immediately and cannot be null or rebound. A pointer stores an address, can be nullptr, and can be reassigned. Prefer references when objects always exist; use pointers when nullability is needed."
+  },
+  {
+    "slug": "v2-cpp-intern-02",
+    "skillSlug": "cpp",
+    "role": "backend",
+    "level": "intern",
+    "topic": "Stack vs Heap Memory & Leaks",
+    "promptVi": "Phân biệt vùng nhớ Stack và Heap trong C++. Memory leak xảy ra như thế nào và cần lưu ý gì khi dùng new/delete?",
+    "promptEn": "Differentiate between Stack and Heap memory in C++. How do memory leaks occur, and what must you watch out for with new/delete?",
+    "hintVi": "So sánh cách cấp phát, thời gian sống của biến và sự khớp cặp giữa các toán tử cấp phát/giải phóng.",
+    "hintEn": "Compare allocation speed, object lifetime, and matching allocation/deallocation operators.",
+    "keyPointsVi": [
+      "Stack quản lý biến tự động (LIFO), cấp phát rất nhanh nhưng kích thước giới hạn (dễ stack overflow).",
+      "Heap cấp phát động (new/new[]), tồn tại cho đến khi giải phóng tường minh và phù hợp dữ liệu lớn hoặc sống qua nhiều scope.",
+      "Memory leak xảy ra khi mất toàn bộ con trỏ tới vùng nhớ Heap trước khi gọi delete, khiến bộ nhớ không thể thu hồi.",
+      "Phải khớp cặp new với delete và new[] với delete[]; dùng sai cặp dẫn tới Undefined Behavior."
+    ],
+    "keyPointsEn": [
+      "Stack holds automatic variables (LIFO), allocates very fast, and has limited size (risk of stack overflow).",
+      "Heap allocates dynamically (new/new[]), persists until explicitly freed, and suits large or longer-lived data.",
+      "A memory leak happens when all pointers to heap memory are lost before deallocation, preventing reclamation.",
+      "Always pair new with delete and new[] with delete[]; mismatching them causes Undefined Behavior."
+    ],
+    "sampleAnswerVi": "Stack lưu biến cục bộ LIFO, nhanh, tự giải phóng nhưng dung lượng nhỏ. Heap cấp phát động (new/new[]) tới khi giải phóng khớp cặp (delete/delete[]). Leak xảy ra khi mất con trỏ trước khi free; nên ưu tiên RAII/smart pointer.",
+    "sampleAnswerEn": "Stack stores local LIFO variables with fast automatic cleanup but limited size. Heap uses dynamic allocation (new/new[]) until matched with delete/delete[]. Leaks happen when pointers are lost before freeing; prefer RAII or smart pointers."
+  },
+  {
+    "slug": "v2-cpp-intern-03",
+    "skillSlug": "cpp",
+    "role": "backend",
+    "level": "intern",
+    "topic": "Const Correctness",
+    "promptVi": "Giải thích ý nghĩa của const correctness trong C++, phân biệt const int* và int* const, cũng như hàm thành viên const.",
+    "promptEn": "Explain const correctness in C++, distinguishing between const int* and int* const, as well as const member functions.",
+    "hintVi": "Đọc khai báo con trỏ từ phải sang trái và xem từ khóa const đặt sau dấu ngoặc hàm ảnh hưởng thế nào tới con trỏ this.",
+    "hintEn": "Read pointer declarations right-to-left and consider how trailing const affects the implicit this pointer.",
+    "keyPointsVi": [
+      "const int* (pointer to const int) không cho sửa giá trị đích nhưng cho phép đổi địa chỉ con trỏ.",
+      "int* const (const pointer to int) cố định địa chỉ con trỏ nhưng vẫn sửa được giá trị tại địa chỉ đó.",
+      "Hàm thành viên có const phía sau biến con trỏ this thành const T*, cấm sửa thuộc tính không phải mutable.",
+      "Const correctness giúp compiler phát hiện sớm thao tác ghi ngoài ý muốn và cho phép gọi hàm trên đối tượng const."
+    ],
+    "keyPointsEn": [
+      "const int* (pointer to const int) forbids modifying the pointed value while allowing pointer reassignment.",
+      "int* const (const pointer to int) fixes the pointer address while still allowing mutation of the target value.",
+      "A trailing const member function makes this a const T*, preventing edits to non-mutable data members.",
+      "Const correctness catches unintended mutations at compile time and allows calling methods on const objects."
+    ],
+    "sampleAnswerVi": "const int* không cho sửa giá trị đích nhưng đổi được con trỏ; int* const cố định con trỏ nhưng sửa được giá trị. Hàm thành viên const (this là const T*) cam kết không đổi trạng thái đối tượng, cho phép gọi trên đối tượng const.",
+    "sampleAnswerEn": "const int* forbids editing the pointed value but can rebind; int* const fixes the pointer but allows editing the value. A const member function makes this const T*, preventing state changes and allowing calls on const objects."
+  },
+  {
+    "slug": "v2-cpp-intern-04",
+    "skillSlug": "cpp",
+    "role": "backend",
+    "level": "intern",
+    "topic": "Pass by Value vs Reference vs Const Reference",
+    "promptVi": "Khi truyền tham số vào hàm trong C++, khi nào nên truyền theo value, theo reference (T&) và theo const reference (const T&)?",
+    "promptEn": "When passing parameters to a function in C++, when should you pass by value, by reference (T&), or by const reference (const T&)?",
+    "hintVi": "Cân nhắc chi phí sao chép của kiểu dữ liệu, nhu cầu thay đổi biến gốc và khả năng truyền giá trị tạm (rvalue).",
+    "hintEn": "Consider copy cost of the type, whether mutation is needed, and whether temporaries (rvalues) can bind.",
+    "keyPointsVi": [
+      "Truyền by value phù hợp kiểu nhỏ, rẻ khi sao chép (int, double, pointer) hoặc khi hàm cần bản sao riêng.",
+      "Truyền by non-const reference (T&) khi hàm cần thay đổi trực tiếp đối tượng của nơi gọi.",
+      "Truyền by const reference (const T&) tránh sao chép tốn kém (std::string, std::vector) mà vẫn bảo vệ dữ liệu.",
+      "const T& có thể gắn với cả lvalue lẫn giá trị tạm (rvalue), còn T& chỉ gắn được với lvalue không const."
+    ],
+    "keyPointsEn": [
+      "Pass by value for small, cheaply copied types (int, double, pointers) or when the function needs its own copy.",
+      "Pass by non-const reference (T&) when the function intentionally mutates the caller's object.",
+      "Pass by const reference (const T&) avoids expensive copies (std::string, std::vector) while preventing mutation.",
+      "const T& binds to both lvalues and temporaries (rvalues), whereas T& only binds to modifiable lvalues."
+    ],
+    "sampleAnswerVi": "Truyền by value cho kiểu nhỏ rẻ như int, double. Dùng T& khi hàm cần sửa trực tiếp biến gốc. Dùng const T& cho đối tượng lớn (std::string, std::vector) để tránh copy tốn kém, ngăn sửa nhầm và nhận được cả rvalue tạm.",
+    "sampleAnswerEn": "Pass small scalar types like int or double by value. Use T& only when the function must mutate the caller's variable. Use const T& for larger objects like std::string or std::vector to avoid costly copies, prevent mutation, and accept rvalues."
+  },
+  {
+    "slug": "v2-cpp-intern-05",
+    "skillSlug": "cpp",
+    "role": "backend",
+    "level": "intern",
+    "topic": "Virtual Functions & Virtual Destructor",
+    "promptVi": "Hàm virtual hoạt động thế nào để hỗ trợ đa hình động? Tại sao lớp cha đa hình cần khai báo virtual destructor?",
+    "promptEn": "How do virtual functions enable runtime polymorphism? Why must a polymorphic base class declare a virtual destructor?",
+    "hintVi": "Nhớ lại cơ chế dynamic dispatch (thường cài qua vtable/vptr) và chuyện gì xảy ra khi delete con trỏ lớp cha.",
+    "hintEn": "Recall dynamic dispatch (typically via vtable/vptr) and what happens when deleting through a base pointer.",
+    "keyPointsVi": [
+      "Hàm virtual cho phép dynamic dispatch: gọi đúng bản override của lớp con thông qua con trỏ hoặc tham chiếu lớp cha.",
+      "Trình biên dịch thường cài đặt đa hình động bằng bảng vtable cho mỗi lớp và con trỏ vptr trong mỗi đối tượng.",
+      "Nếu delete đối tượng lớp con qua con trỏ lớp cha mà destructor không virtual, kết quả là Undefined Behavior.",
+      "Khai báo virtual ~Base() đảm bảo destructor của lớp con chạy trước rồi mới đến lớp cha, tránh rò rỉ tài nguyên."
+    ],
+    "keyPointsEn": [
+      "Virtual functions enable dynamic dispatch, invoking the derived override through a base pointer or reference.",
+      "Compilers typically implement dynamic dispatch using a per-class vtable and a per-object vptr.",
+      "Deleting a derived object through a base pointer without a virtual destructor causes Undefined Behavior.",
+      "Declaring virtual ~Base() ensures the derived destructor runs before the base destructor, preventing resource leaks."
+    ],
+    "sampleAnswerVi": "Hàm virtual dùng dynamic dispatch (thường qua vtable/vptr) để gọi đúng hàm lớp con qua con trỏ/tham chiếu lớp cha. Lớp cha đa hình bắt buộc có virtual destructor, nếu không delete đối tượng con qua con trỏ cha sẽ gây Undefined Behavior và rò rỉ tài nguyên.",
+    "sampleAnswerEn": "Virtual functions enable dynamic dispatch (typically via vtable/vptr) to call derived overrides through base pointers or references. A polymorphic base needs a virtual destructor; otherwise deleting a derived object via a base pointer is Undefined Behavior."
+  },
+  {
+    "slug": "v2-cpp-intern-06",
+    "skillSlug": "cpp",
+    "role": "backend",
+    "level": "intern",
+    "topic": "std::vector Size vs Capacity",
+    "promptVi": "Phân biệt size() và capacity() trong std::vector. Sự khác nhau giữa reserve() và resize() là gì?",
+    "promptEn": "Explain the difference between size() and capacity() in std::vector. How does reserve() differ from resize()?",
+    "hintVi": "Phân biệt số phần tử đang tồn tại thực tế với dung lượng bộ nhớ đã cấp phát trước cho mảng động.",
+    "hintEn": "Distinguish between the count of constructed elements and the pre-allocated memory buffer size.",
+    "keyPointsVi": [
+      "size() là số phần tử đang có; capacity() là số phần tử tối đa chứa được trước khi cần cấp phát lại vùng nhớ mới.",
+      "Khi push_back vượt capacity(), vector cấp phát bộ nhớ lớn hơn theo cấp số nhân, di chuyển/copy phần tử (amortized O(1)).",
+      "reserve(n) chỉ tăng capacity lên ít nhất n để tránh nhiều lần reallocation, không làm thay đổi size().",
+      "resize(n) thay đổi size() thực tế: khởi tạo thêm phần tử mới nếu n > size() hoặc hủy bớt phần tử cuối nếu n < size()."
+    ],
+    "keyPointsEn": [
+      "size() is the current element count; capacity() is how many elements fit before reallocation is triggered.",
+      "When push_back exceeds capacity(), vector allocates a larger buffer geometrically and moves/copies elements (amortized O(1)).",
+      "reserve(n) pre-allocates capacity to at least n to avoid repeated reallocations without changing size().",
+      "resize(n) changes size(), value-initializing new elements when growing or destroying trailing elements when shrinking."
+    ],
+    "sampleAnswerVi": "size() là số phần tử hiện có, còn capacity() là sức chứa bộ nhớ đã cấp phát trước khi cần reallocation. reserve(n) chỉ tăng capacity trước để tránh cấp phát lại nhiều lần (không đổi size), còn resize(n) thay đổi trực tiếp số phần tử size().",
+    "sampleAnswerEn": "size() is the number of constructed elements, while capacity() is allocated storage before reallocation. reserve(n) pre-allocates capacity without changing size(), whereas resize(n) directly changes size() by adding or removing elements."
+  },
+  {
+    "slug": "v2-cpp-intern-07",
+    "skillSlug": "cpp",
+    "role": "backend",
+    "level": "intern",
+    "topic": "struct vs class in C++",
+    "promptVi": "Trong C++, sự khác nhau thực sự về mặt ngôn ngữ giữa struct và class là gì? Thường quy ước sử dụng chúng ra sao?",
+    "promptEn": "What is the actual language-level difference between struct and class in C++, and how are they conventionally used?",
+    "hintVi": "Kiểm tra mức truy cập mặc định của thành viên và quyền kế thừa mặc định giữa hai từ khóa này.",
+    "hintEn": "Check the default member access specifier and default inheritance visibility for both keywords.",
+    "keyPointsVi": [
+      "Khác biệt duy nhất ở mức ngôn ngữ là quyền truy cập mặc định: struct mặc định public, còn class mặc định private.",
+      "Tương tự với kế thừa: kế thừa mặc định của struct là public, còn của class là private.",
+      "Cả struct và class đều hỗ trợ đầy đủ constructor, destructor, hàm virtual, template và đóng gói.",
+      "Theo quy ước, struct dùng cho dữ liệu thụ động (POD/aggregate ít invariant), còn class dùng khi cần đóng gói invariant."
+    ],
+    "keyPointsEn": [
+      "The only language difference is default visibility: struct members default to public, while class members default to private.",
+      "The same applies to inheritance: struct defaults to public inheritance, whereas class defaults to private inheritance.",
+      "Both struct and class equally support constructors, destructors, virtual methods, templates, and encapsulation.",
+      "By convention, struct is used for passive data aggregates, while class is used for types enforcing private invariants."
+    ],
+    "sampleAnswerVi": "Về ngôn ngữ C++, struct và class chỉ khác quyền truy cập mặc định: struct mặc định public (thành viên và kế thừa), class mặc định private. Cả hai có đủ tính năng OOP; quy ước dùng struct cho dữ liệu đơn giản và class cho đối tượng có invariant.",
+    "sampleAnswerEn": "In C++, the only language difference is default access: struct defaults to public members and inheritance, while class defaults to private. Both have identical OOP features; by convention, struct holds plain data and class encapsulates invariants."
+  },
+  {
+    "slug": "v2-cpp-intern-08",
+    "skillSlug": "cpp",
+    "role": "backend",
+    "level": "intern",
+    "topic": "std::string vs const char* vs std::string_view",
+    "promptVi": "So sánh std::string, chuỗi kiểu C (const char*) và std::string_view (C++17). Lưu ý rủi ro gì khi dùng std::string_view?",
+    "promptEn": "Compare std::string, C-style strings (const char*), and std::string_view (C++17). What risk comes with std::string_view?",
+    "hintVi": "So sánh quyền sở hữu bộ nhớ, chi phí lấy độ dài chuỗi và thời gian sống của vùng nhớ nền.",
+    "hintEn": "Compare memory ownership, string length lookup cost, and lifetime of the underlying character buffer.",
+    "keyPointsVi": [
+      "std::string sở hữu bộ nhớ, tự quản lý cấp phát/giải phóng, lưu sẵn độ dài O(1) và thường tối ưu chuỗi ngắn (SSO).",
+      "const char* chỉ là con trỏ thô tới chuỗi kết thúc bằng '\\0', tìm độ dài mất O(n) và dễ lỗi tràn bộ đệm nếu tự thao tác.",
+      "std::string_view (C++17) là view chỉ đọc không sở hữu (con trỏ + độ dài), giúp cắt chuỗi/truyền tham số không tốn copy.",
+      "Rủi ro của std::string_view là dangling view nếu chuỗi gốc bị hủy sớm, và không đảm bảo luôn kết thúc bằng '\\0'."
+    ],
+    "keyPointsEn": [
+      "std::string owns its buffer, manages memory automatically, tracks length in O(1), and typically uses SSO.",
+      "const char* is a raw null-terminated pointer requiring O(n) strlen and error-prone manual buffer management.",
+      "std::string_view (C++17) is a non-owning read-only view (pointer + length) that avoids copies when slicing or passing text.",
+      "std::string_view risks dangling if the source string dies first, and is not guaranteed to be null-terminated."
+    ],
+    "sampleAnswerVi": "std::string sở hữu bộ nhớ và biết độ dài O(1); const char* là con trỏ thô kết thúc bằng null. std::string_view (C++17) là view chỉ đọc không sở hữu giúp tránh copy, nhưng có nguy cơ dangling nếu chuỗi gốc bị hủy và không chắc có '\\0' cuối.",
+    "sampleAnswerEn": "std::string owns its buffer with O(1) length, while const char* is a raw null-terminated pointer. std::string_view (C++17) is a cheap non-owning read-only view avoiding copies, but can dangle if its source expires and may not be null-terminated."
+  },
+  {
+    "slug": "v2-cpp-intern-09",
+    "skillSlug": "cpp",
+    "role": "backend",
+    "level": "intern",
+    "topic": "Dangling Pointers & Undefined Behavior",
+    "promptVi": "Dangling pointer là gì? Hãy nêu ít nhất 2 tình huống phổ biến tạo ra dangling pointer và cách phòng tránh trong C++.",
+    "promptEn": "What is a dangling pointer? Give at least two common scenarios that create one and how to prevent it in C++.",
+    "hintVi": "Nghĩ tới việc dùng con trỏ sau khi giải phóng vùng nhớ hoặc trả về địa chỉ của biến cục bộ trên stack.",
+    "hintEn": "Think about using a pointer after freeing heap memory or returning the address of a local stack variable.",
+    "keyPointsVi": [
+      "Dangling pointer là con trỏ vẫn giữ địa chỉ của vùng nhớ đã bị giải phóng hoặc đã hết vòng đời.",
+      "Tình huống 1: Truy cập con trỏ sau khi gọi delete (use-after-free) hoặc khi một bản sao con trỏ khác đã delete.",
+      "Tình huống 2: Trả về con trỏ hoặc tham chiếu tới biến cục bộ (stack) sau khi hàm đã kết thúc.",
+      "Phòng tránh bằng RAII/smart pointers, gán nullptr sau delete nếu buộc dùng raw pointer, và trả về by value thay vì địa chỉ biến cục bộ."
+    ],
+    "keyPointsEn": [
+      "A dangling pointer still holds the address of memory that has already been freed or gone out of scope.",
+      "Scenario 1: Accessing memory after delete (use-after-free) or after another alias freed the same object.",
+      "Scenario 2: Returning a pointer or reference to a local stack variable after the function exits.",
+      "Prevent it with RAII/smart pointers, resetting raw pointers to nullptr after delete, and returning locals by value."
+    ],
+    "sampleAnswerVi": "Dangling pointer trỏ vào vùng nhớ đã giải phóng hoặc hết scope (dereference gây UB). Hai lỗi hay gặp là use-after-free sau delete và trả về địa chỉ biến cục bộ trên stack. Tránh bằng smart pointer, gán nullptr sau delete và trả về by value.",
+    "sampleAnswerEn": "A dangling pointer points to freed or out-of-scope memory; dereferencing it is UB. Common causes are use-after-free after delete and returning addresses of local stack variables. Prevent it with smart pointers, nulling freed pointers, and returning values."
+  },
+  {
+    "slug": "v2-cpp-intern-10",
+    "skillSlug": "cpp",
+    "role": "backend",
+    "level": "intern",
+    "topic": "std::array vs C-style Array vs std::vector",
+    "promptVi": "So sánh mảng kiểu C (int a[N]), std::array<int, N> và std::vector<int>. Tại sao nên ưu tiên std::array thay cho mảng kiểu C?",
+    "promptEn": "Compare C-style arrays (int a[N]), std::array<int, N>, and std::vector<int>. Why prefer std::array over C-style arrays?",
+    "hintVi": "Chú ý hiện tượng array-to-pointer decay khi truyền hàm, cách biết kích thước mảng và nơi cấp phát bộ nhớ.",
+    "hintEn": "Consider array-to-pointer decay when passing to functions, size awareness, and where elements are stored.",
+    "keyPointsVi": [
+      "Mảng kiểu C tự suy biến thành con trỏ (pointer decay) khi truyền vào hàm, làm mất thông tin kích thước.",
+      "std::array<T, N> có kích thước cố định lúc biên dịch, không overhead, không tự decay và cung cấp .size(), .at() kiểm tra biên.",
+      "std::vector<T> cấp phát trên Heap và thay đổi kích thước động lúc chạy, phù hợp khi chưa biết trước số phần tử.",
+      "std::array tương thích hoàn toàn với STL algorithms và có thể sao chép hoặc trả về trực tiếp từ hàm."
+    ],
+    "keyPointsEn": [
+      "C-style arrays implicitly decay to pointers when passed to functions, losing their size information.",
+      "std::array<T, N> has a compile-time fixed size with zero overhead, does not implicitly decay, and offers .size() and bounds-checked .at().",
+      "std::vector<T> allocates dynamically on the heap and grows at runtime when the size is not known at compile time.",
+      "std::array integrates cleanly with STL algorithms and can be copied or returned directly from functions."
+    ],
+    "sampleAnswerVi": "Mảng kiểu C tự decay thành con trỏ khi truyền hàm và mất kích thước. std::array<T, N> có kích thước cố định không overhead, giữ được .size(), hỗ trợ .at() kiểm tra biên và dùng tốt với STL. Còn std::vector dùng khi cần đổi kích thước động trên Heap.",
+    "sampleAnswerEn": "C-style arrays decay to pointers in calls and lose size info. std::array<T, N> matches their zero-overhead fixed layout while keeping .size(), bounds-checked .at(), and STL compatibility. Use std::vector when runtime heap resizing is needed."
+  },
+  {
+    "slug": "v2-cpp-fresher-01",
+    "skillSlug": "cpp",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "RAII & Exception Safety",
+    "promptVi": "Nguyên lý RAII trong C++ là gì? Tại sao RAII giúp đảm bảo an toàn tài nguyên ngay cả khi xảy ra exception?",
+    "promptEn": "What is the RAII idiom in C++? Why does it guarantee resource safety even when exceptions are thrown?",
+    "hintVi": "Liên kết vòng đời tài nguyên với constructor/destructor và quá trình stack unwinding khi ném ngoại lệ.",
+    "hintEn": "Connect resource lifetime to constructors/destructors and stack unwinding during exception propagation.",
+    "keyPointsVi": [
+      "RAII (Resource Acquisition Is Initialization) gắn vòng đời tài nguyên (bộ nhớ, file, mutex, socket) với vòng đời đối tượng.",
+      "Tài nguyên được cấp phát trong constructor và giải phóng tự động trong destructor khi đối tượng rời scope.",
+      "Khi exception xảy ra, cơ chế stack unwinding tự động gọi destructor của mọi đối tượng đã khởi tạo xong trên stack.",
+      "Các ví dụ chuẩn: std::unique_ptr, std::lock_guard/std::scoped_lock, std::fstream giúp bỏ nhu cầu dọn dẹp thủ công."
+    ],
+    "keyPointsEn": [
+      "RAII (Resource Acquisition Is Initialization) binds resource lifetime (memory, files, mutexes, sockets) to an object's lifetime.",
+      "Resources are acquired in the constructor and deterministically released in the destructor upon leaving scope.",
+      "When an exception is thrown, stack unwinding automatically invokes destructors of all fully constructed stack objects.",
+      "Standard examples like std::unique_ptr, std::lock_guard/scoped_lock, and std::fstream eliminate manual cleanup bugs."
+    ],
+    "sampleAnswerVi": "RAII gắn vòng đời tài nguyên vào đối tượng: xin trong constructor và giải phóng trong destructor. Nhờ stack unwinding, dù hàm return sớm hay ném exception, destructor vẫn tự động chạy. Các lớp như unique_ptr, lock_guard, fstream ngăn rò rỉ tài nguyên.",
+    "sampleAnswerEn": "RAII binds resource ownership to object lifetime: acquire in the constructor, release in the destructor. Stack unwinding guarantees destructors run on early returns or exceptions, so unique_ptr, lock_guard, and fstream prevent resource leaks."
+  },
+  {
+    "slug": "v2-cpp-fresher-02",
+    "skillSlug": "cpp",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Smart Pointers (unique_ptr, shared_ptr, weak_ptr)",
+    "promptVi": "So sánh std::unique_ptr, std::shared_ptr và std::weak_ptr. Tại sao nên dùng std::make_unique / std::make_shared?",
+    "promptEn": "Compare std::unique_ptr, std::shared_ptr, and std::weak_ptr. Why should you prefer std::make_unique and std::make_shared?",
+    "hintVi": "Phân biệt mô hình sở hữu, reference count, vòng tham chiếu (cycle) và số lần cấp phát bộ nhớ trên Heap.",
+    "hintEn": "Compare ownership semantics, reference counting, cyclic references, and heap allocation counts.",
+    "keyPointsVi": [
+      "unique_ptr sở hữu độc quyền, không thể copy (chỉ std::move), chi phí gần như bằng raw pointer với deleter mặc định.",
+      "shared_ptr chia sẻ quyền sở hữu bằng control block đếm tham chiếu (atomic); đối tượng bị hủy khi strong count về 0.",
+      "weak_ptr quan sát không sở hữu, dùng để phá vỡ vòng tham chiếu (cyclic reference) và gọi .lock() để truy cập an toàn.",
+      "make_unique/make_shared giúp an toàn ngoại lệ hơn, tránh raw new và make_shared gộp đối tượng + control block vào 1 lần cấp phát."
+    ],
+    "keyPointsEn": [
+      "unique_ptr models exclusive ownership, is move-only, and has zero size overhead with the default deleter.",
+      "shared_ptr shares ownership via an atomically reference-counted control block, destroying the object when strong count hits zero.",
+      "weak_ptr is a non-owning observer that breaks cyclic references and safely obtains a shared_ptr via .lock().",
+      "make_unique/make_shared improve exception safety, avoid raw new, and make_shared merges object and control block into one allocation."
+    ],
+    "sampleAnswerVi": "unique_ptr sở hữu độc quyền (chỉ move, không overhead); shared_ptr chia sẻ sở hữu qua reference count; weak_ptr quan sát không sở hữu giúp phá vòng tham chiếu qua lock(). make_unique/make_shared an toàn ngoại lệ và gộp cấp phát control block.",
+    "sampleAnswerEn": "unique_ptr enforces move-only exclusive ownership with zero overhead; shared_ptr uses reference counting; weak_ptr breaks cycles safely via lock(). make_unique/make_shared improve exception safety and coalesce shared_ptr allocations."
+  },
+  {
+    "slug": "v2-cpp-fresher-03",
+    "skillSlug": "cpp",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Rule of Three, Five, and Zero",
+    "promptVi": "Trình bày Rule of Three, Rule of Five và Rule of Zero trong C++ hiện đại. Điều gì xảy ra nếu chỉ tự viết destructor?",
+    "promptEn": "Explain the Rule of Three, Rule of Five, and Rule of Zero in modern C++. What happens if you only define a custom destructor?",
+    "hintVi": "Xem xét 5 special member functions và tác động khi người dùng tự khai báo destructor tới copy/move mặc định.",
+    "hintEn": "Consider the five special member functions and how a user-declared destructor affects implicit copy/move operations.",
+    "keyPointsVi": [
+      "Rule of Three: nếu lớp tự quản lý tài nguyên và cần định nghĩa 1 trong 3 (destructor, copy constructor, copy assignment), thường phải định nghĩa cả 3.",
+      "Rule of Five (C++11+): bổ sung thêm move constructor và move assignment để tối ưu chuyển tài nguyên thay vì deep copy.",
+      "Nếu tự khai báo destructor, compiler không tự sinh move operations và copy mặc định dễ gây double-free với raw pointer.",
+      "Rule of Zero khuyến nghị tách việc quản lý tài nguyên sang các thành viên RAII (string, vector, smart pointer) để không phải tự viết 5 hàm trên."
+    ],
+    "keyPointsEn": [
+      "Rule of Three: if a class manages a resource and defines a destructor, copy constructor, or copy assignment, it likely needs all three.",
+      "Rule of Five (C++11+): adds move constructor and move assignment to transfer resources efficiently instead of deep copying.",
+      "A user-declared destructor suppresses implicit move operations, and default shallow copy on raw pointers risks double-free.",
+      "Rule of Zero advises delegating ownership to RAII members (string, vector, smart pointers) so compiler-generated defaults suffice."
+    ],
+    "sampleAnswerVi": "Rule of Three/Five đòi hỏi lớp tự quản lý tài nguyên phải định nghĩa đồng bộ destructor, copy và move ops. Tự viết mỗi destructor sẽ chặn sinh move mặc định và shallow copy dễ gây double-free. Rule of Zero khuyên dùng thành viên RAII để khỏi tự viết 5 hàm này.",
+    "sampleAnswerEn": "Rule of Three/Five requires classes managing resources to define destructor, copy, and move ops together. A custom destructor alone disables implicit moves and risks double-free from shallow copies. Rule of Zero favors RAII members so defaults suffice."
+  },
+  {
+    "slug": "v2-cpp-fresher-04",
+    "skillSlug": "cpp",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Move Semantics & std::move",
+    "promptVi": "Move semantics trong C++ giải quyết vấn đề gì? Thực chất std::move() làm gì lúc chạy và trạng thái của đối tượng sau khi bị move ra sao?",
+    "promptEn": "What problem does move semantics solve in C++? What does std::move() actually do at runtime, and what is the state of a moved-from object?",
+    "hintVi": "Phân biệt hành động ép kiểu rvalue reference của std::move với hành động chuyển tài nguyên trong move constructor.",
+    "hintEn": "Distinguish the rvalue-reference cast performed by std::move from the actual resource transfer in a move constructor.",
+    "keyPointsVi": [
+      "Move semantics cho phép chuyển quyền sở hữu tài nguyên (như buffer Heap) trong O(1) thay vì sao chép sâu (deep copy) tốn kém.",
+      "std::move không hề di chuyển dữ liệu lúc chạy; nó chỉ ép kiểu vô điều kiện thành rvalue reference (T&&) để chọn overload move.",
+      "Nếu kiểu dữ liệu không có move constructor (hoặc là const), lời gọi std::move sẽ lặng lẽ rơi về copy constructor.",
+      "Đối tượng chuẩn sau khi bị move ở trạng thái hợp lệ nhưng không xác định (valid but unspecified): hủy hoặc gán mới an toàn."
+    ],
+    "keyPointsEn": [
+      "Move semantics transfers resource ownership (such as heap buffers) in O(1) instead of performing expensive deep copies.",
+      "std::move moves nothing at runtime; it unconditionally casts to an rvalue reference (T&&) to enable move overload resolution.",
+      "If the type lacks a move constructor (or is const), std::move silently falls back to the copy constructor.",
+      "Moved-from standard objects remain in a valid but unspecified state, safe to destroy or reassign."
+    ],
+    "sampleAnswerVi": "Move semantics chuyển giao tài nguyên trong O(1) thay vì deep copy. Bản thân std::move không di chuyển gì mà chỉ ép kiểu sang rvalue reference (T&&) để chọn move constructor/assignment. Đối tượng chuẩn sau khi bị move ở trạng thái hợp lệ nhưng không xác định.",
+    "sampleAnswerEn": "Move semantics transfers resources in O(1) instead of deep copying. std::move moves nothing at runtime; it only casts to an rvalue reference (T&&) so move overloads are chosen. Moved-from standard objects stay in a valid but unspecified state."
+  },
+  {
+    "slug": "v2-cpp-fresher-05",
+    "skillSlug": "cpp",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "std::map vs std::unordered_map",
+    "promptVi": "So sánh cấu trúc dữ liệu bên dưới, độ phức tạp thời gian và trường hợp sử dụng của std::map so với std::unordered_map.",
+    "promptEn": "Compare the underlying data structures, time complexities, and use cases of std::map versus std::unordered_map.",
+    "hintVi": "Nghĩ về cây tìm kiếm cân bằng so với bảng băm, yêu cầu đối với key và nhu cầu truy vấn theo khoảng.",
+    "hintEn": "Compare balanced binary search trees with hash tables, key requirements, and range query support.",
+    "keyPointsVi": [
+      "std::map thường cài bằng cây đỏ-đen (Red-Black Tree), giữ key có thứ tự, tra cứu/chèn/xóa đảm bảo O(log n).",
+      "std::unordered_map cài bằng bảng băm (hash table), tra cứu/chèn/xóa trung bình O(1) nhưng xấu nhất O(n) khi đụng độ hash.",
+      "std::map cần phép so sánh thứ tự (operator<), hỗ trợ truy vấn khoảng như lower_bound/upper_bound và duyệt có thứ tự.",
+      "std::unordered_map cần hàm băm (std::hash) và operator==, không có thứ tự key, có thể tốn rehash khi vượt load factor."
+    ],
+    "keyPointsEn": [
+      "std::map is typically a Red-Black Tree keeping keys sorted with guaranteed O(log n) lookup, insertion, and erasure.",
+      "std::unordered_map is a hash table offering O(1) average lookup/insert/erase but O(n) worst-case under hash collisions.",
+      "std::map requires key ordering (operator<) and supports ordered traversal plus range queries via lower_bound/upper_bound.",
+      "std::unordered_map requires std::hash and operator==, provides no key order, and may rehash when load factor grows."
+    ],
+    "sampleAnswerVi": "std::map dùng cây đỏ-đen giữ key có thứ tự, thao tác đảm bảo O(log n) và hỗ trợ lower_bound. std::unordered_map dùng hash table cho trung bình O(1) (xấu nhất O(n) khi collision), không có thứ tự và cần hàm hash kèm operator==.",
+    "sampleAnswerEn": "std::map uses a Red-Black Tree with sorted keys, guaranteed O(log n) operations, and range queries like lower_bound. std::unordered_map uses a hash table with O(1) average (O(n) worst-case) lookups, no ordering, and requires std::hash plus operator==."
+  },
+  {
+    "slug": "v2-cpp-fresher-06",
+    "skillSlug": "cpp",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Object Slicing & override/final",
+    "promptVi": "Hiện tượng Object Slicing trong C++ là gì và xảy ra khi nào? Từ khóa override giúp tránh lỗi gì khi làm việc với kế thừa?",
+    "promptEn": "What is Object Slicing in C++ and when does it happen? What bugs does the override keyword prevent in inheritance?",
+    "hintVi": "Xét việc truyền hoặc gán đối tượng lớp con theo giá trị (by value) vào biến kiểu lớp cha.",
+    "hintEn": "Consider passing or assigning a derived object by value to a base class variable.",
+    "keyPointsVi": [
+      "Object Slicing xảy ra khi gán hoặc truyền đối tượng lớp con theo giá trị (by value) vào biến/tham số kiểu lớp cha.",
+      "Khi bị slice, chỉ phần subobject của lớp cha được sao chép; thuộc tính riêng và hành vi đa hình của lớp con bị mất.",
+      "Cách tránh: truyền và lưu đối tượng đa hình qua tham chiếu (Base&/const Base&) hoặc smart pointer (std::unique_ptr<Base>).",
+      "Từ khóa override buộc compiler kiểm tra chữ ký hàm thực sự ghi đè một hàm virtual lớp cha, bắt lỗi sai const hoặc kiểu tham số."
+    ],
+    "keyPointsEn": [
+      "Object Slicing occurs when a derived object is copied or passed by value into a base class object or parameter.",
+      "Slicing copies only the base subobject, discarding derived members and breaking polymorphic dispatch.",
+      "Avoid it by passing or storing polymorphic objects via references (Base&) or smart pointers (std::unique_ptr<Base>).",
+      "The override specifier asks the compiler to verify a virtual base signature is actually overridden, catching const or parameter mismatches."
+    ],
+    "sampleAnswerVi": "Object Slicing xảy ra khi truyền/gán đối tượng lớp con by value vào kiểu lớp cha, làm mất dữ liệu riêng và đa hình của lớp con; tránh bằng tham chiếu hoặc smart pointer. Từ khóa override giúp compiler báo lỗi nếu chữ ký không khớp hàm virtual lớp cha.",
+    "sampleAnswerEn": "Object Slicing occurs when passing or assigning a derived object by value to a base type, stripping derived members and polymorphism; avoid it with references or smart pointers. override makes the compiler catch mismatched base virtual signatures."
+  },
+  {
+    "slug": "v2-cpp-fresher-07",
+    "skillSlug": "cpp",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Vector Iterator Invalidation & emplace_back",
+    "promptVi": "Iterator của std::vector bị vô hiệu hóa (invalidated) khi nào? Khác biệt giữa emplace_back() và push_back() là gì?",
+    "promptEn": "When are std::vector iterators invalidated? What is the difference between emplace_back() and push_back()?",
+    "hintVi": "Xem xét thời điểm vector phải reallocation và cách đối tượng mới được khởi tạo tại chỗ hay qua bản tạm.",
+    "hintEn": "Think about when vector reallocates its buffer and whether elements are constructed in-place or from a temporary.",
+    "keyPointsVi": [
+      "Nếu chèn làm vượt capacity() (reallocation), toàn bộ iterator, pointer và reference tới phần tử vector đều bị vô hiệu hóa.",
+      "Nếu không reallocation, chèn/xóa chỉ làm vô hiệu hóa iterator từ vị trí thay đổi trở về cuối vector.",
+      "push_back nhận đối tượng đã khởi tạo sẵn (rồi copy hoặc move vào cuối vector).",
+      "emplace_back chuyển tiếp tham số (perfect forwarding) để khởi tạo đối tượng trực tiếp tại chỗ (in-place), tránh tạo biến tạm."
+    ],
+    "keyPointsEn": [
+      "If insertion triggers reallocation (exceeding capacity()), all iterators, pointers, and references to vector elements are invalidated.",
+      "Without reallocation, insertion or erasure invalidates iterators only at and after the point of modification.",
+      "push_back takes an already constructed object and copies or moves it into the vector.",
+      "emplace_back forwards constructor arguments to construct the element directly in-place inside vector storage, avoiding a temporary."
+    ],
+    "sampleAnswerVi": "Nếu thêm phần tử vượt capacity gây reallocation, toàn bộ iterator/pointer/reference đều vô hiệu; ngược lại chỉ từ điểm chèn/xóa về cuối bị ảnh hưởng. emplace_back dựng phần tử trực tiếp tại chỗ từ tham số, còn push_back copy/move đối tượng có sẵn.",
+    "sampleAnswerEn": "Reallocation invalidates all vector iterators, pointers, and references; otherwise only those at or after the modified position invalidate. emplace_back constructs elements in-place from forwarded arguments, while push_back copies or moves an existing object."
+  },
+  {
+    "slug": "v2-cpp-fresher-08",
+    "skillSlug": "cpp",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Concurrency, Mutex & Lock Wrappers",
+    "promptVi": "Data race trong C++ đa luồng là gì? Phân biệt std::lock_guard, std::unique_lock và std::scoped_lock (C++17).",
+    "promptEn": "What is a data race in multithreaded C++? Compare std::lock_guard, std::unique_lock, and std::scoped_lock (C++17).",
+    "hintVi": "Xem điều kiện xảy ra data race và mức độ linh hoạt khi khóa một hay nhiều mutex bằng RAII.",
+    "hintEn": "Consider the conditions for a data race and the flexibility of RAII lock wrappers for single vs multiple mutexes.",
+    "keyPointsVi": [
+      "Data race xảy ra khi nhiều thread truy cập đồng thời cùng vùng nhớ không đồng bộ và ít nhất 1 thread ghi — đây là Undefined Behavior.",
+      "std::lock_guard là wrapper RAII gọn nhẹ, khóa ngay trong constructor và mở trong destructor, không thể unlock sớm hay move.",
+      "std::unique_lock linh hoạt hơn: hỗ trợ defer_lock, unlock/relock thủ công, di chuyển được và bắt buộc khi dùng std::condition_variable.",
+      "std::scoped_lock (C++17) có thể khóa đồng thời nhiều mutex bằng thuật toán tránh deadlock."
+    ],
+    "keyPointsEn": [
+      "A data race occurs when concurrent threads access the same memory unsynchronized with at least one write, causing Undefined Behavior.",
+      "std::lock_guard is a lightweight non-movable RAII wrapper that locks on construction and unlocks on scope exit.",
+      "std::unique_lock adds deferred locking, manual unlock/relock, movability, and is required by std::condition_variable.",
+      "std::scoped_lock (C++17) locks one or multiple mutexes simultaneously using a deadlock-avoidance algorithm."
+    ],
+    "sampleAnswerVi": "Data race là truy cập đồng thời không đồng bộ vào cùng ô nhớ với ít nhất 1 ghi (gây UB). lock_guard khóa RAII gọn nhẹ 1 mutex; unique_lock cho unlock thủ công và dùng với condition_variable; scoped_lock (C++17) khóa nhiều mutex tránh deadlock.",
+    "sampleAnswerEn": "A data race is unsynchronized concurrent access to the same memory with at least one write (UB). lock_guard is a minimal single-mutex RAII lock; unique_lock supports manual unlocking and condition variables; scoped_lock (C++17) locks multiple mutexes safely."
+  },
+  {
+    "slug": "v2-cpp-fresher-09",
+    "skillSlug": "cpp",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "C++ Named Casts",
+    "promptVi": "So sánh 4 toán tử ép kiểu trong C++ (static_cast, dynamic_cast, const_cast, reinterpret_cast). Tại sao nên tránh ép kiểu kiểu C?",
+    "promptEn": "Compare the four C++ named casts (static_cast, dynamic_cast, const_cast, reinterpret_cast). Why avoid C-style casts?",
+    "hintVi": "Nghĩ về việc kiểm tra lúc biên dịch so với kiểm tra RTTI lúc chạy và mức độ rõ ràng của ý định ép kiểu.",
+    "hintEn": "Think about compile-time checks versus runtime RTTI checks and how clearly intent is communicated.",
+    "keyPointsVi": [
+      "static_cast ép kiểu hợp lệ lúc biên dịch (số học, upcast/downcast không kiểm tra lúc chạy), không bỏ được const.",
+      "dynamic_cast dùng RTTI kiểm tra downcast an toàn trên lớp đa hình: trả về nullptr (con trỏ) hoặc ném std::bad_cast (tham chiếu) nếu sai.",
+      "const_cast chỉ thêm/bỏ const hoặc volatile; ghi vào đối tượng vốn khai báo const ban đầu là Undefined Behavior.",
+      "reinterpret_cast diễn giải lại bit thô giữa các kiểu con trỏ không liên quan (rủi ro cao); tránh C-style cast vì khó tìm và dễ trộn nhiều loại ép kiểu nguy hiểm."
+    ],
+    "keyPointsEn": [
+      "static_cast handles well-defined compile-time conversions (numeric, unchecked downcasts) and cannot remove const.",
+      "dynamic_cast uses runtime RTTI for safe polymorphic downcasts, returning nullptr (pointers) or throwing std::bad_cast (references) on failure.",
+      "const_cast only adds or removes const/volatile; mutating an originally const object remains Undefined Behavior.",
+      "reinterpret_cast reinterprets low-level bit patterns across unrelated pointer types; avoid C-style casts as they hide dangerous conversions."
+    ],
+    "sampleAnswerVi": "static_cast ép kiểu lúc biên dịch; dynamic_cast kiểm tra RTTI cho lớp đa hình; const_cast đổi const/volatile; reinterpret_cast đọc lại bit thô rủi ro cao. Tránh C-style cast vì khó rà soát và dễ âm thầm kết hợp các ép kiểu nguy hiểm.",
+    "sampleAnswerEn": "static_cast does compile-time conversions; dynamic_cast checks polymorphic downcasts via RTTI; const_cast toggles const/volatile; reinterpret_cast reinterprets raw bits unsafely. Avoid C-style casts since they hide dangerous conversions."
+  },
+  {
+    "slug": "v2-cpp-fresher-10",
+    "skillSlug": "cpp",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Undefined Behavior & Sanitizers",
+    "promptVi": "Undefined Behavior (UB) trong C++ nguy hiểm thế nào với trình biên dịch tối ưu hóa? Bạn dùng công cụ nào để phát hiện UB và lỗi bộ nhớ?",
+    "promptEn": "Why is Undefined Behavior (UB) dangerous under optimizing compilers in C++? Which tools do you use to detect UB and memory bugs?",
+    "hintVi": "Cân nhắc giả định của trình biên dịch về UB khi tối ưu hóa và các sanitizer tích hợp sẵn trong GCC/Clang.",
+    "hintEn": "Consider what assumptions an optimizer makes about UB and the built-in sanitizers in GCC/Clang.",
+    "keyPointsVi": [
+      "Chuẩn C++ không ràng buộc hành vi của UB (tràn số nguyên có dấu, đọc ngoài biên mảng, use-after-free, đọc biến chưa khởi tạo).",
+      "Trình biên dịch giả định UB không bao giờ xảy ra nên có thể xóa bỏ nhánh kiểm tra hoặc tối ưu gây lỗi khó đoán ở bản Release.",
+      "Dùng AddressSanitizer (ASan) để bắt lỗi tràn mảng, use-after-free và memory leak lúc chạy kiểm thử.",
+      "Dùng UndefinedBehaviorSanitizer (UBSan), ThreadSanitizer (TSan) hoặc Valgrind kết hợp bật cảnh báo compiler (-Wall -Wextra)."
+    ],
+    "keyPointsEn": [
+      "The C++ standard imposes no requirements on UB (signed integer overflow, out-of-bounds access, use-after-free, uninitialized reads).",
+      "Optimizing compilers assume UB never occurs and may delete safety checks or produce unpredictable behavior in Release builds.",
+      "Use AddressSanitizer (ASan) during testing to catch buffer overflows, use-after-free, and memory leaks.",
+      "Use UndefinedBehaviorSanitizer (UBSan), ThreadSanitizer (TSan), or Valgrind alongside strict compiler warnings (-Wall -Wextra)."
+    ],
+    "sampleAnswerVi": "UB (tràn số có dấu, đọc ngoài biên, use-after-free) nguy hiểm vì trình biên dịch giả định UB không tồn tại và có thể tối ưu xóa mất nhánh kiểm tra. Nên bật -Wall -Wextra cùng AddressSanitizer, UBSan, TSan hoặc Valgrind trong quá trình test và CI.",
+    "sampleAnswerEn": "UB (signed overflow, out-of-bounds, use-after-free) is dangerous because optimizing compilers assume it never happens and may eliminate checks. Enable strict warnings plus AddressSanitizer, UBSan, TSan, or Valgrind in tests and CI to catch bugs early."
+  },
+  {
+    "slug": "v2-sql-intern-01",
+    "skillSlug": "sql-db",
+    "role": "backend",
+    "level": "intern",
+    "topic": "Primary Key, Foreign Key & Unique Constraints",
+    "promptVi": "Phân biệt PRIMARY KEY, UNIQUE và FOREIGN KEY trong cơ sở dữ liệu quan hệ. Trong PostgreSQL, cột UNIQUE có cho phép nhiều giá trị NULL không?",
+    "promptEn": "Differentiate between PRIMARY KEY, UNIQUE, and FOREIGN KEY in a relational database. In PostgreSQL, does a UNIQUE column allow multiple NULLs?",
+    "hintVi": "Xét quy tắc không được NULL, số lượng khóa trên mỗi bảng và cách SQL đối xử với hai giá trị NULL.",
+    "hintEn": "Consider NOT NULL enforcement, how many constraints a table can have, and how SQL compares two NULL values.",
+    "keyPointsVi": [
+      "PRIMARY KEY định danh duy nhất từng bản ghi (tự động UNIQUE + NOT NULL) và mỗi bảng chỉ có tối đa một PRIMARY KEY.",
+      "UNIQUE đảm bảo không trùng giá trị nhưng cho phép NULL; trong PostgreSQL mặc định nhiều NULL được coi là khác nhau (trừ khi khai báo NULLS NOT DISTINCT từ PG 15+).",
+      "FOREIGN KEY đảm bảo toàn vẹn tham chiếu (referential integrity), trỏ tới cột PRIMARY KEY hoặc UNIQUE ở bảng cha.",
+      "FOREIGN KEY hỗ trợ hành động khi xóa/sửa bản ghi cha như RESTRICT, CASCADE hoặc SET NULL."
+    ],
+    "keyPointsEn": [
+      "PRIMARY KEY uniquely identifies each row (enforcing UNIQUE + NOT NULL) and a table can have at most one.",
+      "UNIQUE enforces uniqueness while allowing NULLs; in PostgreSQL, multiple NULLs are distinct by default (unless NULLS NOT DISTINCT is set in PG 15+).",
+      "FOREIGN KEY enforces referential integrity by referencing a PRIMARY KEY or UNIQUE column in a parent table.",
+      "FOREIGN KEY supports referential actions on parent updates/deletes such as RESTRICT, CASCADE, or SET NULL."
+    ],
+    "sampleAnswerVi": "PRIMARY KEY định danh duy nhất mỗi dòng (UNIQUE + NOT NULL, tối đa 1/bảng). UNIQUE chống trùng nhưng PostgreSQL mặc định cho phép nhiều NULL (coi là khác nhau). FOREIGN KEY tham chiếu PK/UNIQUE bảng cha để giữ toàn vẹn dữ liệu.",
+    "sampleAnswerEn": "PRIMARY KEY uniquely identifies each row (UNIQUE + NOT NULL, one per table). UNIQUE blocks duplicates while PostgreSQL allows multiple NULLs by default as distinct values. FOREIGN KEY references a parent PK/UNIQUE key for referential integrity."
+  },
+  {
+    "slug": "v2-sql-intern-02",
+    "skillSlug": "sql-db",
+    "role": "backend",
+    "level": "intern",
+    "topic": "Database Normalization (1NF-3NF)",
+    "promptVi": "Chuẩn hóa cơ sở dữ liệu là gì? Giải thích ngắn gọn các dạng chuẩn 1NF, 2NF và 3NF cùng lợi ích của chúng.",
+    "promptEn": "What is database normalization? Briefly explain 1NF, 2NF, and 3NF along with their benefits.",
+    "hintVi": "Đi lần lượt từ tính nguyên tử của cột, phụ thuộc bộ phận vào khóa chính ghép đến phụ thuộc bắc cầu.",
+    "hintEn": "Progress from atomic column values, to partial dependencies on composite keys, to transitive dependencies.",
+    "keyPointsVi": [
+      "1NF yêu cầu mỗi ô chỉ chứa giá trị nguyên tử (atomic), không có mảng lặp lại hay nhóm cột lặp trong cùng hàng.",
+      "2NF (đạt 1NF) loại bỏ phụ thuộc hàm bộ phận: mọi cột không khóa phải phụ thuộc toàn bộ khóa chính (quan trọng với khóa ghép).",
+      "3NF (đạt 2NF) loại bỏ phụ thuộc bắc cầu: cột không khóa không được phụ thuộc vào một cột không khóa khác.",
+      "Chuẩn hóa giảm dư thừa dữ liệu và tránh dị thường cập nhật/thêm/xóa (update, insert, delete anomalies)."
+    ],
+    "keyPointsEn": [
+      "1NF requires atomic column values with no repeating groups or multi-valued cells.",
+      "2NF (already in 1NF) removes partial dependencies so non-key columns depend on the entire composite primary key.",
+      "3NF (already in 2NF) removes transitive dependencies so non-key columns depend only on the key, not other non-key columns.",
+      "Normalization reduces data redundancy and prevents insert, update, and delete anomalies."
+    ],
+    "sampleAnswerVi": "Chuẩn hóa giúp giảm dư thừa và tránh dị thường thêm/sửa/xóa. 1NF đòi hỏi giá trị nguyên tử; 2NF loại phụ thuộc bộ phận vào khóa chính ghép; 3NF loại phụ thuộc bắc cầu giữa các cột không khóa. Hệ thống đọc nhiều có thể phi chuẩn hóa có kiểm soát.",
+    "sampleAnswerEn": "Normalization minimizes redundancy and prevents insert/update/delete anomalies. 1NF enforces atomic values; 2NF removes partial dependencies on composite keys; 3NF eliminates transitive dependencies among non-key columns."
+  },
+  {
+    "slug": "v2-sql-intern-03",
+    "skillSlug": "sql-db",
+    "role": "backend",
+    "level": "intern",
+    "topic": "INNER JOIN vs LEFT JOIN",
+    "promptVi": "Phân biệt INNER JOIN và LEFT JOIN trong SQL. Điều gì xảy ra nếu bạn đặt điều kiện lọc bảng bên phải vào mệnh đề WHERE thay vì ON trong LEFT JOIN?",
+    "promptEn": "Differentiate between INNER JOIN and LEFT JOIN in SQL. What happens if you filter the right table in the WHERE clause instead of ON during a LEFT JOIN?",
+    "hintVi": "Nhớ lại thứ tự thực thi giữa bước ghép bảng (ON) và bước lọc kết quả sau khi ghép (WHERE) với các giá trị NULL.",
+    "hintEn": "Remember the evaluation order between matching rows in ON and filtering NULL-padded rows afterwards in WHERE.",
+    "keyPointsVi": [
+      "INNER JOIN chỉ trả về các cặp dòng khớp điều kiện nối ở cả hai bảng.",
+      "LEFT JOIN giữ toàn bộ dòng của bảng trái; nếu bảng phải không có dòng khớp thì các cột bảng phải nhận giá trị NULL.",
+      "Nếu lọc cột bảng phải trong WHERE (ví dụ r.status = 'active'), các dòng có NULL sẽ bị loại bỏ, biến LEFT JOIN thành INNER JOIN.",
+      "Muốn giữ đủ dòng bảng trái khi lọc bảng phải thì đặt điều kiện vào mệnh đề ON (trừ trường hợp chủ đích lọc r.id IS NULL)."
+    ],
+    "keyPointsEn": [
+      "INNER JOIN returns only rows that have matching records in both tables.",
+      "LEFT JOIN preserves all rows from the left table and fills unmatched right-table columns with NULL.",
+      "Filtering right-table columns in WHERE (e.g., r.status = 'active') discards NULL-padded rows, turning LEFT JOIN into INNER JOIN.",
+      "Put right-table filter conditions in the ON clause to keep unmatched left rows (unless intentionally checking r.id IS NULL)."
+    ],
+    "sampleAnswerVi": "INNER JOIN chỉ trả dòng khớp ở cả 2 bảng, còn LEFT JOIN giữ toàn bộ bảng trái và điền NULL cho phần không khớp bên phải. Lọc cột bảng phải trong WHERE sẽ loại mất dòng NULL, biến LEFT JOIN thành INNER JOIN; cần đặt điều kiện lọc đó trong ON.",
+    "sampleAnswerEn": "INNER JOIN keeps only matched pairs, while LEFT JOIN keeps all left rows with NULLs for unmatched right columns. Filtering right-table columns in WHERE drops those NULL rows, turning it into an INNER JOIN; place such filters in ON instead."
+  },
+  {
+    "slug": "v2-sql-intern-04",
+    "skillSlug": "sql-db",
+    "role": "backend",
+    "level": "intern",
+    "topic": "WHERE vs HAVING & Query Execution Order",
+    "promptVi": "So sánh WHERE và HAVING trong SQL. Trình bày thứ tự thực thi logic của các mệnh đề chính trong một câu truy vấn SELECT.",
+    "promptEn": "Compare WHERE and HAVING in SQL. Outline the logical execution order of the main clauses in a SELECT query.",
+    "hintVi": "Phân biệt thời điểm lọc trước hay sau GROUP BY và vị trí của SELECT so với WHERE, ORDER BY.",
+    "hintEn": "Distinguish filtering before versus after GROUP BY, and where SELECT sits relative to WHERE and ORDER BY.",
+    "keyPointsVi": [
+      "WHERE lọc từng dòng dữ liệu trước khi gom nhóm (GROUP BY) và không thể dùng hàm tổng hợp như COUNT(), SUM().",
+      "HAVING lọc các nhóm sau khi GROUP BY đã hoàn tất và cho phép dùng hàm tổng hợp.",
+      "Thứ tự logic: FROM/JOIN -> WHERE -> GROUP BY -> HAVING -> SELECT -> DISTINCT -> ORDER BY -> LIMIT/OFFSET.",
+      "Lọc sớm điều kiện từng dòng ở WHERE giúp giảm dữ liệu cần gom nhóm, hiệu năng tốt hơn để ở HAVING."
+    ],
+    "keyPointsEn": [
+      "WHERE filters individual rows before GROUP BY and cannot reference aggregate functions like COUNT() or SUM().",
+      "HAVING filters grouped results after GROUP BY and supports aggregate expressions.",
+      "Logical order: FROM/JOIN -> WHERE -> GROUP BY -> HAVING -> SELECT -> DISTINCT -> ORDER BY -> LIMIT/OFFSET.",
+      "Filtering row-level predicates in WHERE reduces rows entering aggregation, improving performance over HAVING."
+    ],
+    "sampleAnswerVi": "WHERE lọc từng dòng trước GROUP BY (không dùng hàm tổng hợp), còn HAVING lọc nhóm sau GROUP BY. Thứ tự logic: FROM/JOIN -> WHERE -> GROUP BY -> HAVING -> SELECT -> DISTINCT -> ORDER BY -> LIMIT. Luôn lọc cấp dòng ở WHERE để tối ưu.",
+    "sampleAnswerEn": "WHERE filters rows before GROUP BY without aggregates, whereas HAVING filters groups after aggregation. Logical order: FROM/JOIN -> WHERE -> GROUP BY -> HAVING -> SELECT -> DISTINCT -> ORDER BY -> LIMIT. Push row filters into WHERE."
+  },
+  {
+    "slug": "v2-sql-intern-05",
+    "skillSlug": "sql-db",
+    "role": "backend",
+    "level": "intern",
+    "topic": "GROUP BY & Aggregate Functions",
+    "promptVi": "Phân biệt COUNT(*), COUNT(column) và COUNT(DISTINCT column) trong SQL. Quy tắc chọn cột trong SELECT khi có GROUP BY là gì?",
+    "promptEn": "Explain the difference between COUNT(*), COUNT(column), and COUNT(DISTINCT column) in SQL. What rule governs SELECT columns with GROUP BY?",
+    "hintVi": "Chú ý cách từng dạng COUNT xử lý giá trị NULL và các dòng trùng lặp.",
+    "hintEn": "Pay attention to how each COUNT variant treats NULL values and duplicate values.",
+    "keyPointsVi": [
+      "COUNT(*) đếm tất cả các dòng trong kết quả/nhóm, bao gồm cả dòng có cột mang giá trị NULL.",
+      "COUNT(column) chỉ đếm số dòng mà cột đó khác NULL.",
+      "COUNT(DISTINCT column) đếm số giá trị phân biệt khác NULL trong cột đó.",
+      "Trong PostgreSQL/SQL chuẩn, mọi cột trong SELECT không nằm trong hàm tổng hợp phải xuất hiện ở GROUP BY (hoặc phụ thuộc hàm vào khóa chính trong GROUP BY)."
+    ],
+    "keyPointsEn": [
+      "COUNT(*) counts all rows in the result or group, including rows containing NULLs.",
+      "COUNT(column) counts only rows where that specific column is not NULL.",
+      "COUNT(DISTINCT column) counts unique non-NULL values in that column.",
+      "In standard SQL/PostgreSQL, non-aggregated SELECT columns must appear in GROUP BY (or be functionally dependent on a grouped primary key)."
+    ],
+    "sampleAnswerVi": "COUNT(*) đếm mọi dòng gồm cả NULL; COUNT(col) bỏ qua NULL; COUNT(DISTINCT col) đếm giá trị khác NULL không trùng. Với GROUP BY trong PostgreSQL, mọi cột ở SELECT không nằm trong hàm tổng hợp phải có mặt trong GROUP BY (hoặc phụ thuộc PK được group).",
+    "sampleAnswerEn": "COUNT(*) counts all rows including NULLs; COUNT(col) ignores NULLs; COUNT(DISTINCT col) counts unique non-NULL values. With GROUP BY in PostgreSQL, unaggregated SELECT columns must appear in GROUP BY (or depend on a grouped primary key)."
+  },
+  {
+    "slug": "v2-sql-intern-06",
+    "skillSlug": "sql-db",
+    "role": "backend",
+    "level": "intern",
+    "topic": "NULL Semantics & Three-Valued Logic",
+    "promptVi": "Tại sao trong SQL điều kiện WHERE col = NULL không trả về dòng nào? Làm sao xử lý NULL an toàn với COALESCE và NOT EXISTS?",
+    "promptEn": "Why does WHERE col = NULL return zero rows in SQL? How do you handle NULL safely using COALESCE and NOT EXISTS?",
+    "hintVi": "Nghĩ về logic ba giá trị (TRUE, FALSE, UNKNOWN) và cái bẫy khi dùng NOT IN với subquery có thể chứa NULL.",
+    "hintEn": "Think about three-valued logic (TRUE, FALSE, UNKNOWN) and the pitfall of NOT IN when a subquery yields NULL.",
+    "keyPointsVi": [
+      "NULL biểu thị giá trị chưa biết chứ không phải 0 hay chuỗi rỗng; mọi phép so sánh = hay != với NULL đều ra UNKNOWN.",
+      "Mệnh đề WHERE chỉ giữ lại dòng có biểu thức đánh giá là TRUE, nên phải dùng IS NULL hoặc IS NOT NULL.",
+      "COALESCE(a, b, ...) trả về giá trị đầu tiên khác NULL, tiện gán giá trị mặc định.",
+      "NOT IN (subquery) sẽ trả về rỗng nếu subquery có bất kỳ NULL nào; nên dùng NOT EXISTS hoặc lọc IS NOT NULL trong subquery."
+    ],
+    "keyPointsEn": [
+      "NULL represents an unknown value, not zero or empty string; comparing with = or != NULL evaluates to UNKNOWN.",
+      "WHERE keeps only rows evaluating to TRUE, so NULL checks must use IS NULL or IS NOT NULL.",
+      "COALESCE(a, b, ...) returns the first non-NULL argument, useful for fallback defaults.",
+      "NOT IN (subquery) returns zero rows if the subquery contains any NULL; prefer NOT EXISTS or filter out NULLs."
+    ],
+    "sampleAnswerVi": "NULL là giá trị chưa biết nên col = NULL trả về UNKNOWN và bị WHERE loại; cần dùng IS NULL / IS NOT NULL. Dùng COALESCE để gán giá trị thay thế, và tránh NOT IN trên subquery có thể chứa NULL bằng cách dùng NOT EXISTS.",
+    "sampleAnswerEn": "NULL means unknown, so col = NULL yields UNKNOWN and fails WHERE; use IS NULL or IS NOT NULL. Use COALESCE for fallback defaults, and prefer NOT EXISTS over NOT IN when a subquery can return NULL."
+  },
+  {
+    "slug": "v2-sql-intern-07",
+    "skillSlug": "sql-db",
+    "role": "backend",
+    "level": "intern",
+    "topic": "UNION vs UNION ALL",
+    "promptVi": "So sánh UNION và UNION ALL trong SQL về kết quả trả về và hiệu năng. Điều kiện để ghép hai câu SELECT bằng UNION là gì?",
+    "promptEn": "Compare UNION and UNION ALL in SQL regarding result sets and performance. What conditions must two SELECT queries satisfy to be unioned?",
+    "hintVi": "Xét chi phí loại bỏ bản ghi trùng lặp (sort/hash) và sự tương thích của các cột giữa hai truy vấn.",
+    "hintEn": "Consider the deduplication cost (sorting/hashing) and column compatibility between the combined queries.",
+    "keyPointsVi": [
+      "Hai câu SELECT phải có cùng số lượng cột và kiểu dữ liệu tương thích theo đúng thứ tự vị trí.",
+      "UNION tự động loại bỏ các dòng trùng lặp, đòi hỏi thêm thao tác sort hoặc hash aggregate nên tốn CPU/bộ nhớ hơn.",
+      "UNION ALL giữ nguyên toàn bộ dòng kể cả trùng lặp, thực thi nhanh hơn đáng kể.",
+      "Nên mặc định dùng UNION ALL khi chắc chắn hai tập rời nhau hoặc không cần khử trùng."
+    ],
+    "keyPointsEn": [
+      "Combined SELECT queries must return the same number of columns with compatible data types in matching positions.",
+      "UNION removes duplicate rows, incurring extra sort or hash aggregation cost in CPU and memory.",
+      "UNION ALL preserves all rows including duplicates, making it significantly faster.",
+      "Default to UNION ALL whenever results are already disjoint or duplicate elimination is unnecessary."
+    ],
+    "sampleAnswerVi": "Cả hai gộp kết quả các câu SELECT có cùng số cột và kiểu tương thích. UNION khử dòng trùng nên tốn thêm bước sort/hash, còn UNION ALL giữ nguyên mọi dòng nên nhanh hơn. Hãy ưu tiên UNION ALL khi không cần khử trùng.",
+    "sampleAnswerEn": "Both combine SELECT results with matching column counts and compatible types. UNION deduplicates via extra sorting or hashing, while UNION ALL keeps all rows and runs faster. Prefer UNION ALL when deduplication is unnecessary."
+  },
+  {
+    "slug": "v2-sql-intern-08",
+    "skillSlug": "sql-db",
+    "role": "backend",
+    "level": "intern",
+    "topic": "DELETE vs TRUNCATE vs DROP",
+    "promptVi": "Phân biệt DELETE, TRUNCATE và DROP TABLE trong PostgreSQL về phạm vi tác động, tốc độ, trigger và khả năng rollback.",
+    "promptEn": "Differentiate between DELETE, TRUNCATE, and DROP TABLE in PostgreSQL regarding scope, speed, triggers, and rollback behavior.",
+    "hintVi": "Phân biệt lệnh DML với DDL, cách giải phóng trang dữ liệu và điểm đặc biệt của transaction trong PostgreSQL.",
+    "hintEn": "Distinguish DML from DDL, row-by-row deletion vs page deallocation, and PostgreSQL's transactional DDL support.",
+    "keyPointsVi": [
+      "DELETE là lệnh DML, hỗ trợ WHERE để xóa có chọn lọc, kích hoạt row-level trigger và đánh dấu dòng chết (cần VACUUM thu hồi).",
+      "TRUNCATE xóa nhanh toàn bộ dữ liệu bảng bằng cách giải phóng file dữ liệu, không chạy ON DELETE row trigger nhưng cần khóa ACCESS EXCLUSIVE.",
+      "DROP TABLE xóa hoàn toàn cấu trúc bảng, dữ liệu, index và ràng buộc liên quan.",
+      "Trong PostgreSQL, cả DELETE, TRUNCATE lẫn DROP TABLE đều có thể ROLLBACK nếu nằm trong một transaction chưa commit."
+    ],
+    "keyPointsEn": [
+      "DELETE is DML supporting WHERE filters, fires ON DELETE row triggers, and leaves dead tuples reclaimed later by VACUUM.",
+      "TRUNCATE quickly empties a table by deallocating storage without firing row triggers, acquiring an ACCESS EXCLUSIVE lock.",
+      "DROP TABLE permanently removes the table schema, data, indexes, and constraints.",
+      "In PostgreSQL, DELETE, TRUNCATE, and even DROP TABLE are transactional and can be rolled back before COMMIT."
+    ],
+    "sampleAnswerVi": "DELETE xóa từng dòng theo WHERE, chạy row trigger nhưng chậm trên bảng lớn. TRUNCATE xóa sạch bảng rất nhanh, bỏ qua row trigger và khóa ACCESS EXCLUSIVE. DROP xóa luôn cấu trúc bảng. Trong PostgreSQL, cả 3 đều rollback được trong transaction.",
+    "sampleAnswerEn": "DELETE removes filtered rows and fires row triggers, but is slower on large tables. TRUNCATE empties storage quickly without row triggers under an ACCESS EXCLUSIVE lock. DROP removes table and schema. PostgreSQL can roll back all three inside a transaction."
+  },
+  {
+    "slug": "v2-sql-intern-09",
+    "skillSlug": "sql-db",
+    "role": "backend",
+    "level": "intern",
+    "topic": "B-Tree Index Basics & Trade-offs",
+    "promptVi": "B-tree Index trong CSDL hoạt động ở mức khái niệm như thế nào? Tại sao không nên tạo index cho mọi cột trong bảng?",
+    "promptEn": "Conceptually, how does a B-tree index work in a database? Why shouldn't you index every column in a table?",
+    "hintVi": "Liên tưởng đến mục lục sách đã sắp xếp và cân nhắc cái giá phải trả mỗi khi INSERT, UPDATE, DELETE.",
+    "hintEn": "Compare it to a sorted book index and think about the overhead paid on every INSERT, UPDATE, and DELETE.",
+    "keyPointsVi": [
+      "B-tree là index mặc định trong PostgreSQL, lưu giá trị cột theo cây cân bằng đã sắp xếp kèm con trỏ tới vị trí bản ghi.",
+      "Giúp tăng tốc độ tìm kiếm (O(log n)) cho các phép so sánh =, <, >, BETWEEN, ORDER BY và tiền tố LIKE 'abc%'.",
+      "Đánh đổi hiệu năng ghi: mỗi lệnh INSERT, UPDATE cột được index hay DELETE đều phải cập nhật lại mọi index liên quan.",
+      "Tạo thừa index làm tốn dung lượng đĩa, tốn RAM/shared_buffers và khiến query planner mất thêm chi phí chọn kế hoạch."
+    ],
+    "keyPointsEn": [
+      "B-tree is PostgreSQL's default index, storing sorted keys in a balanced tree pointing to table row locations.",
+      "It accelerates lookups (O(log n)) for =, <, >, BETWEEN, ORDER BY, and prefix LIKE 'abc%' queries.",
+      "Write trade-off: every INSERT, DELETE, or UPDATE to indexed columns must also update every affected index.",
+      "Over-indexing wastes disk space and RAM cache and adds overhead to query planning."
+    ],
+    "sampleAnswerVi": "B-tree index lưu khóa theo cây cân bằng có thứ tự giúp tìm kiếm =, phạm vi và ORDER BY nhanh O(log n) thay vì quét toàn bảng. Không nên index mọi cột vì mỗi lệnh INSERT/UPDATE/DELETE đều phải cập nhật index, làm chậm ghi và tốn đĩa/RAM.",
+    "sampleAnswerEn": "A B-tree index stores sorted keys in a balanced tree, accelerating equality, range, and ORDER BY queries to O(log n). Avoid indexing every column because INSERT, UPDATE, and DELETE must update every index, slowing writes and using disk/RAM."
+  },
+  {
+    "slug": "v2-sql-intern-10",
+    "skillSlug": "sql-db",
+    "role": "backend",
+    "level": "intern",
+    "topic": "SQL Injection & Parameterized Queries",
+    "promptVi": "SQL Injection là gì? Giải thích vì sao Parameterized Queries (Prepared Statements) ngăn chặn được lỗ hổng này.",
+    "promptEn": "What is SQL Injection? Explain why Parameterized Queries (Prepared Statements) prevent this vulnerability.",
+    "hintVi": "Phân biệt dữ liệu đầu vào với cấu trúc câu lệnh SQL khi database phân tích cú pháp (parse).",
+    "hintEn": "Distinguish user data from SQL syntax at the time the database parses the query.",
+    "keyPointsVi": [
+      "SQL Injection xảy ra khi nối trực tiếp chuỗi đầu vào người dùng vào câu SQL, cho phép kẻ tấn công chèn thêm lệnh/điều kiện trái phép.",
+      "Parameterized Queries dùng placeholder ($1, $2 trong PostgreSQL) để tách biệt hoàn toàn cấu trúc SQL với dữ liệu truyền vào.",
+      "Database parse và biên dịch cấu trúc câu lệnh trước, sau đó gắn tham số thuần túy như giá trị dữ liệu nên không thể đổi cú pháp SQL.",
+      "Với tên bảng/cột động (không bind parameter được), bắt buộc phải kiểm tra theo danh sách cho phép (allowlist) chặt chẽ."
+    ],
+    "keyPointsEn": [
+      "SQL Injection occurs when untrusted input is concatenated into SQL strings, letting attackers alter query logic or execute commands.",
+      "Parameterized queries use placeholders ($1, $2 in PostgreSQL) to strictly separate SQL code from input data.",
+      "The database parses the query structure first and binds parameters strictly as literal values, preventing syntax injection.",
+      "For dynamic identifiers like table or column names that cannot be parameterized, enforce a strict server-side allowlist."
+    ],
+    "sampleAnswerVi": "SQL Injection xảy ra khi nối input người dùng vào chuỗi SQL làm thay đổi cú pháp truy vấn. Parameterized Queries dùng placeholder ($1, $2) tách mã SQL khỏi dữ liệu; DB parse câu lệnh trước rồi mới bind giá trị. Tên bảng/cột động cần kiểm tra allowlist.",
+    "sampleAnswerEn": "SQL Injection happens when untrusted input is concatenated into SQL strings, altering query logic. Parameterized queries use placeholders ($1, $2) so the DB parses SQL structure before binding input purely as data. Dynamic identifiers require an allowlist."
+  },
+  {
+    "slug": "v2-sql-fresher-01",
+    "skillSlug": "sql-db",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Composite B-Tree Index & Leftmost Prefix",
+    "promptVi": "Khi tạo composite B-tree index trên (user_id, status, created_at), những kiểu truy vấn nào tận dụng được index tốt và nguyên tắc sắp thứ tự cột là gì?",
+    "promptEn": "Given a composite B-tree index on (user_id, status, created_at), which queries use it effectively and how should you order the columns?",
+    "hintVi": "Áp dụng quy tắc tiền tố bên trái (leftmost prefix) và phân biệt cột lọc bằng (=) với cột lọc theo khoảng (> / <).",
+    "hintEn": "Apply the leftmost prefix rule and distinguish equality predicates (=) from range predicates (> / <).",
+    "keyPointsVi": [
+      "Theo quy tắc leftmost prefix, index hiệu quả nhất cho truy vấn lọc theo (user_id), (user_id, status) hoặc cả 3 cột.",
+      "Truy vấn chỉ lọc theo status hoặc created_at mà thiếu user_id thường không tận dụng tốt B-tree index này.",
+      "Nguyên tắc chọn thứ tự cột (Equality-Range): đặt các cột so sánh bằng (=) trước, cột so sánh khoảng (<, >, BETWEEN) hoặc ORDER BY ở sau.",
+      "Khi đã gặp điều kiện khoảng ở cột trước, các cột đứng sau nó trong composite index thường không dùng để thu hẹp phạm vi tìm kiếm thêm."
+    ],
+    "keyPointsEn": [
+      "Under the leftmost prefix rule, the index works best for queries filtering on (user_id), (user_id, status), or all three columns.",
+      "Queries filtering only on status or created_at without user_id generally cannot use this B-tree index efficiently.",
+      "Follow equality-before-range ordering: place equality (=) columns first, then range (<, >, BETWEEN) or ORDER BY columns.",
+      "Once a range condition appears on a column, subsequent columns in the composite index typically cannot narrow the tree traversal."
+    ],
+    "sampleAnswerVi": "Index (user_id, status, created_at) hiệu quả cho các tiền tố bên trái: (user_id), (user_id, status), hoặc cả 3 cột. Lọc mỗi status hay created_at sẽ khó dùng index. Nguyên tắc sắp xếp: đặt cột bằng (=) trước rồi mới đến cột khoảng (<, >) hay ORDER BY.",
+    "sampleAnswerEn": "An index on (user_id, status, created_at) serves leftmost prefixes: user_id, (user_id, status), or all three with a created_at range. Filtering only status or created_at won't use it well. Place equality (=) columns before range (<, >) or ORDER BY columns."
+  },
+  {
+    "slug": "v2-sql-fresher-02",
+    "skillSlug": "sql-db",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "EXPLAIN ANALYZE & Scan Types",
+    "promptVi": "Phân biệt EXPLAIN và EXPLAIN ANALYZE trong PostgreSQL. So sánh Seq Scan, Index Scan và Index-Only Scan; khi nào Seq Scan lại nhanh hơn?",
+    "promptEn": "Differentiate EXPLAIN and EXPLAIN ANALYZE in PostgreSQL. Compare Seq Scan, Index Scan, and Index-Only Scan; when is Seq Scan faster?",
+    "hintVi": "Lưu ý EXPLAIN ANALYZE có thực thi thật không, và chi phí đọc ngẫu nhiên (random I/O) khi lấy tỷ lệ dòng lớn.",
+    "hintEn": "Consider whether EXPLAIN ANALYZE actually executes the query, and random I/O cost when fetching a large share of rows.",
+    "keyPointsVi": [
+      "EXPLAIN chỉ ước lượng kế hoạch và cost mà không chạy query; EXPLAIN ANALYZE thực thi thật để đo thời gian và số dòng thực tế (bọc DML trong BEGIN/ROLLBACK).",
+      "Seq Scan đọc tuần tự toàn bộ trang bảng; Index Scan tra cây index rồi nhảy về heap đọc bản ghi đầy đủ.",
+      "Index-Only Scan trả kết quả ngay từ index (nhờ visibility map và có thể thêm cột INCLUDE) mà không cần truy cập heap.",
+      "Seq Scan nhanh hơn Index Scan khi bảng rất nhỏ hoặc truy vấn lấy tỷ lệ lớn số dòng, tránh chi phí random I/O nhảy qua lại heap."
+    ],
+    "keyPointsEn": [
+      "EXPLAIN only shows estimated plans/costs; EXPLAIN ANALYZE executes the query for real timings and row counts (wrap DML in BEGIN/ROLLBACK).",
+      "Seq Scan reads table pages sequentially; Index Scan traverses the index then fetches matching rows from the table heap.",
+      "Index-Only Scan satisfies the query directly from the index (using the visibility map and optional INCLUDE columns) without heap fetches.",
+      "Seq Scan beats Index Scan on tiny tables or when returning a large fraction of rows, avoiding costly random I/O to the heap."
+    ],
+    "sampleAnswerVi": "EXPLAIN chỉ ước lượng plan, còn EXPLAIN ANALYZE chạy thật để đo thời gian/số dòng (cần rollback với DML). Index Scan đọc index rồi tra heap; Index-Only Scan bỏ qua heap nhờ visibility map. Seq Scan nhanh hơn trên bảng nhỏ hoặc khi lấy tỷ lệ dòng lớn.",
+    "sampleAnswerEn": "EXPLAIN estimates plans, while EXPLAIN ANALYZE runs the query for real timings and row counts (rollback DML). Index Scan fetches heap rows; Index-Only Scan skips the heap via the visibility map. Seq Scan wins on small tables or high-percentage reads."
+  },
+  {
+    "slug": "v2-sql-fresher-03",
+    "skillSlug": "sql-db",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "SARGability & Unused Indexes",
+    "promptVi": "Tại sao một cột đã được đánh B-tree index nhưng truy vấn vẫn bị Seq Scan? Nêu các nguyên nhân phổ biến và cách khắc phục.",
+    "promptEn": "Why might PostgreSQL choose a Seq Scan even when a column has a B-tree index? List common causes and fixes.",
+    "hintVi": "Kiểm tra việc bọc hàm lên cột trong WHERE, ký tự đại diện ở đầu LIKE, ép kiểu ngầm và thống kê bảng.",
+    "hintEn": "Check functions wrapping indexed columns, leading wildcards in LIKE, implicit type casts, and stale statistics.",
+    "keyPointsVi": [
+      "Bọc hàm hoặc phép toán lên cột được index (ví dụ LOWER(email) = ... hoặc EXTRACT(YEAR FROM created_at)) làm mất tính SARGable.",
+      "Khắc phục bằng viết lại thành điều kiện khoảng (created_at >= '2026-01-01' AND created_at < '2027-01-01') hoặc tạo expression index.",
+      "Dùng LIKE '%abc' (wildcard ở đầu) không tra được B-tree thường (cần pg_trgm GIN/GiST index nếu tìm chuỗi con).",
+      "Các nguyên nhân khác: sai kiểu dữ liệu gây ép kiểu ngầm, độ chọn lọc thấp (trả về quá nhiều dòng) hoặc thống kê bảng cũ (cần chạy ANALYZE)."
+    ],
+    "keyPointsEn": [
+      "Wrapping an indexed column in a function or expression (e.g., LOWER(email) = ...) makes the predicate non-SARGable.",
+      "Fix by rewriting as a range predicate (created_at >= ... AND created_at < ...) or creating an expression index.",
+      "A leading wildcard like LIKE '%abc' cannot use a standard B-tree index (use a pg_trgm GIN/GiST index for substring search).",
+      "Other causes include implicit type mismatches, low selectivity returning many rows, or stale planner statistics (run ANALYZE)."
+    ],
+    "sampleAnswerVi": "B-tree index bị bỏ qua khi bọc hàm lên cột (LOWER(email)), dùng LIKE '%abc', lệch kiểu dữ liệu, độ chọn lọc thấp hoặc thống kê cũ. Sửa bằng điều kiện khoảng SARGable, expression index, pg_trgm cho tìm chuỗi con, khớp kiểu và chạy ANALYZE.",
+    "sampleAnswerEn": "B-tree indexes are skipped on function-wrapped columns (LOWER(email)), leading wildcards (LIKE '%abc'), type mismatches, low selectivity, or stale stats. Fix with SARGable ranges, expression indexes, pg_trgm, matching types, and ANALYZE."
+  },
+  {
+    "slug": "v2-sql-fresher-04",
+    "skillSlug": "sql-db",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "ACID Transactions",
+    "promptVi": "Giải thích 4 thuộc tính ACID trong giao dịch cơ sở dữ liệu và nêu ví dụ chuyển tiền giữa hai tài khoản để minh họa.",
+    "promptEn": "Explain the four ACID properties of database transactions using a bank transfer between two accounts as an example.",
+    "hintVi": "Liên kết từng chữ cái A-C-I-D với commit/rollback, ràng buộc dữ liệu, giao dịch đồng thời và nhật ký WAL khi mất điện.",
+    "hintEn": "Map each letter A-C-I-D to commit/rollback, schema constraints, concurrency, and crash durability via WAL.",
+    "keyPointsVi": [
+      "Atomicity (Nguyên tử): mọi lệnh trong giao dịch (trừ tiền A, cộng tiền B) hoặc thành công hết hoặc rollback toàn bộ.",
+      "Consistency (Nhất quán): giao dịch đưa DB từ trạng thái hợp lệ này sang trạng thái hợp lệ khác, thỏa mọi ràng buộc PK/FK/CHECK.",
+      "Isolation (Cô lập): các giao dịch chạy đồng thời không làm nhiễu lẫn nhau theo mức cô lập đã cấu hình.",
+      "Durability (Bền vững): khi đã COMMIT, dữ liệu được ghi bền vững (qua Write-Ahead Logging - WAL) không mất dù máy chủ sập nguồn."
+    ],
+    "keyPointsEn": [
+      "Atomicity: all operations in a transaction (debit A, credit B) either succeed together or roll back completely.",
+      "Consistency: a transaction moves the database from one valid state to another, preserving all PK/FK/CHECK constraints.",
+      "Isolation: concurrent transactions do not corrupt each other, governed by the chosen isolation level.",
+      "Durability: once committed, changes persist across crashes via Write-Ahead Logging (WAL) flushed to durable storage."
+    ],
+    "sampleAnswerVi": "Với chuyển tiền A sang B: Atomicity đảm bảo trừ A và cộng B cùng xong hoặc rollback hết; Consistency giữ mọi ràng buộc (số dư >= 0); Isolation ngăn giao dịch đồng thời gây sai lệch; Durability giữ dữ liệu sau COMMIT nhờ WAL dù mất điện.",
+    "sampleAnswerEn": "For transferring money A to B: Atomicity ensures debit and credit succeed together or roll back; Consistency preserves constraints (balance >= 0); Isolation stops concurrent interference; Durability persists committed writes across crashes via WAL."
+  },
+  {
+    "slug": "v2-sql-fresher-05",
+    "skillSlug": "sql-db",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Transaction Isolation Levels & Read Phenomena",
+    "promptVi": "Phân biệt Dirty Read, Non-Repeatable Read và Phantom Read. Các mức cô lập (Isolation Levels) trong PostgreSQL xử lý chúng như thế nào?",
+    "promptEn": "Differentiate Dirty Read, Non-Repeatable Read, and Phantom Read. How do PostgreSQL's isolation levels handle them?",
+    "hintVi": "Nhớ mức mặc định của PostgreSQL và hành vi đặc trưng của Read Committed, Repeatable Read và Serializable.",
+    "hintEn": "Recall PostgreSQL's default level and the specific guarantees of Read Committed, Repeatable Read, and Serializable.",
+    "keyPointsVi": [
+      "Dirty Read là đọc dữ liệu chưa commit; Non-Repeatable Read là đọc lại cùng dòng nhưng giá trị đã đổi; Phantom Read là truy vấn phạm vi xuất hiện thêm dòng mới.",
+      "PostgreSQL không bao giờ cho phép Dirty Read (Read Uncommitted hoạt động như Read Committed).",
+      "Read Committed (mặc định PG): mỗi câu lệnh thấy snapshot dữ liệu đã commit mới nhất; vẫn có thể gặp Non-Repeatable và Phantom Read.",
+      "Repeatable Read dùng 1 snapshot cố định suốt giao dịch (PG chặn cả Non-Repeatable lẫn Phantom Read); Serializable (SSI) chặn thêm bất thường tuần tự hóa và ứng dụng cần retry khi gặp lỗi 40001."
+    ],
+    "keyPointsEn": [
+      "Dirty Read reads uncommitted data; Non-Repeatable Read sees a re-read row change; Phantom Read sees new rows appear in a range query.",
+      "PostgreSQL never permits Dirty Reads (its Read Uncommitted behaves identically to Read Committed).",
+      "Read Committed (PG default) takes a fresh committed snapshot per statement, allowing Non-Repeatable and Phantom Reads.",
+      "Repeatable Read holds one transaction snapshot (preventing both Non-Repeatable and Phantom Reads in PG); Serializable (SSI) prevents serialization anomalies and requires retrying error 40001."
+    ],
+    "sampleAnswerVi": "Dirty Read đọc dữ liệu chưa commit; Non-Repeatable Read thấy cùng dòng đổi giá trị; Phantom Read thấy dòng mới khớp khoảng. PG mặc định Read Committed (không bao giờ Dirty Read); Repeatable Read chặn cả Phantom; Serializable cần retry lỗi 40001.",
+    "sampleAnswerEn": "Dirty Read sees uncommitted data, Non-Repeatable Read sees a row change on re-read, and Phantom Read sees new range rows. PG defaults to Read Committed (no Dirty Reads); Repeatable Read blocks phantoms too; Serializable needs retries on 40001."
+  },
+  {
+    "slug": "v2-sql-fresher-06",
+    "skillSlug": "sql-db",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "MVCC & VACUUM in PostgreSQL",
+    "promptVi": "MVCC trong PostgreSQL hoạt động như thế nào để cho phép đọc và ghi đồng thời? Vai trò của VACUUM/Autovacuum là gì?",
+    "promptEn": "How does MVCC in PostgreSQL allow concurrent reads and writes? What is the role of VACUUM and Autovacuum?",
+    "hintVi": "Nghĩ về việc PostgreSQL lưu nhiều phiên bản bản ghi (tuple) khi UPDATE/DELETE và hậu quả của dead tuples.",
+    "hintEn": "Think about how PostgreSQL stores multiple row versions (tuples) on UPDATE/DELETE and what dead tuples cause.",
+    "keyPointsVi": [
+      "MVCC lưu nhiều phiên bản (tuple) của cùng bản ghi gắn nhãn transaction ID (xmin/xmax) để mỗi giao dịch thấy snapshot phù hợp.",
+      "Nhờ MVCC, người đọc không khóa người ghi và người ghi không khóa người đọc, nâng cao thông lượng đồng thời.",
+      "Khi UPDATE hoặc DELETE, PostgreSQL không ghi đè tại chỗ mà tạo phiên bản mới và để lại bản ghi cũ thành dead tuple.",
+      "VACUUM/Autovacuum dọn dẹp dead tuples để tái sử dụng chỗ trống, cập nhật visibility map và ngăn lỗi tràn XID (transaction ID wraparound)."
+    ],
+    "keyPointsEn": [
+      "MVCC stores multiple row versions (tuples) tagged with transaction IDs (xmin/xmax) so each transaction sees a consistent snapshot.",
+      "Readers never block writers and writers never block readers, boosting read/write concurrency.",
+      "UPDATE and DELETE do not overwrite in place; they create new tuple versions and leave old versions as dead tuples.",
+      "VACUUM/Autovacuum reclaims dead tuple space for reuse, updates the visibility map, and prevents transaction ID (XID) wraparound."
+    ],
+    "sampleAnswerVi": "MVCC giữ nhiều phiên bản bản ghi kèm transaction ID để mỗi giao dịch đọc snapshot nhất quán, nhờ đó đọc và ghi không khóa nhau. Vì UPDATE/DELETE tạo dead tuple gây phình bảng, VACUUM/Autovacuum thu hồi chỗ trống, cập nhật visibility map và chống tràn XID.",
+    "sampleAnswerEn": "PostgreSQL MVCC keeps versioned tuples tagged with transaction IDs so readers and writers never block each other. Because updates/deletes leave dead tuples, VACUUM/Autovacuum reclaims space, updates the visibility map, and prevents XID wraparound."
+  },
+  {
+    "slug": "v2-sql-fresher-07",
+    "skillSlug": "sql-db",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "N+1 Query Problem",
+    "promptVi": "Lỗi N+1 Query là gì? Hãy lấy ví dụ thực tế khi truy vấn dữ liệu cha-con và nêu các cách xử lý triệt để.",
+    "promptEn": "What is the N+1 Query Problem? Give a real-world parent-child example and explain how to fix it properly.",
+    "hintVi": "Đếm tổng số lượt gọi DB khi tải danh sách N bản ghi rồi lặp gọi thêm chi tiết cho từng bản ghi.",
+    "hintEn": "Count the total database round-trips when loading N parent rows and querying details inside a loop.",
+    "keyPointsVi": [
+      "N+1 xảy ra khi chạy 1 câu query lấy N bản ghi cha (ví dụ 50 bài viết), rồi trong vòng lặp chạy thêm N câu query lấy dữ liệu con (tác giả/bình luận).",
+      "Hậu quả là tạo N+1 network round-trips tới DB, làm tăng độ trễ và cạn kết nối khi N lớn.",
+      "Cách 1: Dùng JOIN để lấy dữ liệu cha-con trong một truy vấn duy nhất (lưu ý tránh nhân bản dữ liệu quá mức với quan hệ 1-nhiều sâu).",
+      "Cách 2: Gom batch (eager loading) bằng 1 truy vấn thứ 2 dùng WHERE parent_id = ANY($1) hoặc IN (...), rồi ghép ở tầng ứng dụng."
+    ],
+    "keyPointsEn": [
+      "N+1 occurs when 1 query fetches N parent rows (e.g., 50 posts) followed by N loop queries to load child records (authors/comments).",
+      "It triggers N+1 database round-trips, causing high latency and connection pool exhaustion as N grows.",
+      "Fix 1: Use a JOIN to fetch parent and child rows in a single query (mindful of row multiplication on deep 1-to-many joins).",
+      "Fix 2: Batch-load children in a second query using WHERE parent_id = ANY($1) or IN (...), then map them in application code."
+    ],
+    "sampleAnswerVi": "N+1 xảy ra khi chạy 1 query lấy N bài viết rồi lặp N query riêng lấy tác giả từng bài, gây N+1 lượt gọi DB chậm chạp. Khắc phục bằng JOIN một lần hoặc eager loading: chạy thêm đúng 1 query gom batch với WHERE id = ANY($1) rồi ghép trong code.",
+    "sampleAnswerEn": "The N+1 problem runs 1 query for N posts and then N separate loop queries for each author, causing severe round-trip latency. Fix it with a JOIN or eager-loading children in one batched query using WHERE id = ANY($1) and mapping in memory."
+  },
+  {
+    "slug": "v2-sql-fresher-08",
+    "skillSlug": "sql-db",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Deadlocks & Row-Level Locking",
+    "promptVi": "Deadlock trong cơ sở dữ liệu xảy ra như thế nào? Làm sao phòng tránh deadlock và khi nào nên dùng SELECT ... FOR UPDATE SKIP LOCKED?",
+    "promptEn": "How does a database deadlock occur? How do you prevent deadlocks, and when is SELECT ... FOR UPDATE SKIP LOCKED useful?",
+    "hintVi": "Hình dung hai giao dịch khóa ngược thứ tự nhau trên cùng hai bản ghi, và bài toán nhiều worker cùng lấy job từ hàng đợi.",
+    "hintEn": "Picture two transactions locking the same two rows in opposite order, and multiple workers pulling jobs from a queue table.",
+    "keyPointsVi": [
+      "Deadlock xảy ra khi giao dịch A giữ khóa dòng 1 chờ dòng 2, còn giao dịch B giữ dòng 2 chờ dòng 1 (chờ vòng tròn).",
+      "PostgreSQL tự phát hiện deadlock sau deadlock_timeout và hủy 1 giao dịch với mã lỗi 40P01 để giao dịch kia tiếp tục.",
+      "Phòng tránh: luôn khóa các bản ghi theo cùng một thứ tự cố định (ví dụ ORDER BY id), giữ giao dịch ngắn và xử lý retry khi gặp 40P01.",
+      "SELECT ... FOR UPDATE SKIP LOCKED cho phép bỏ qua dòng đang bị worker khác khóa, rất phù hợp để xây dựng hàng đợi công việc (job queue)."
+    ],
+    "keyPointsEn": [
+      "A deadlock occurs when Transaction A locks row 1 waiting for row 2 while Transaction B locks row 2 waiting for row 1.",
+      "PostgreSQL detects deadlocks after deadlock_timeout and aborts one transaction with error 40P01 so the other proceeds.",
+      "Prevent deadlocks by locking rows in a consistent order (e.g., ORDER BY id), keeping transactions short, and retrying on 40P01.",
+      "SELECT ... FOR UPDATE SKIP LOCKED skips rows locked by other workers, making it ideal for database-backed job queues."
+    ],
+    "sampleAnswerVi": "Deadlock xảy ra khi hai giao dịch giữ khóa chéo tạo vòng chờ; PG tự phát hiện và hủy 1 bên (40P01). Tránh bằng cách khóa dòng theo thứ tự cố định, giữ giao dịch ngắn và retry. FOR UPDATE SKIP LOCKED giúp nhiều worker lấy job không chờ nhau.",
+    "sampleAnswerEn": "A deadlock happens when transactions wait on each other's locks in a cycle; PG aborts one with 40P01. Prevent it by locking rows in a consistent order, keeping transactions short, and retrying. FOR UPDATE SKIP LOCKED lets queue workers skip locked jobs."
+  },
+  {
+    "slug": "v2-sql-fresher-09",
+    "skillSlug": "sql-db",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Window Functions (ROW_NUMBER, RANK, DENSE_RANK)",
+    "promptVi": "Window Function trong SQL khác gì với GROUP BY? So sánh ROW_NUMBER(), RANK() và DENSE_RANK() khi có các giá trị bằng nhau.",
+    "promptEn": "How do SQL Window Functions differ from GROUP BY? Compare ROW_NUMBER(), RANK(), and DENSE_RANK() when ties occur.",
+    "hintVi": "Chú ý số lượng dòng đầu ra được giữ nguyên hay bị gộp, và cách đánh số thứ hạng sau một cặp điểm hòa.",
+    "hintEn": "Note whether the row count is preserved or collapsed, and how numbering continues after tied values.",
+    "keyPointsVi": [
+      "GROUP BY gộp nhiều dòng thành 1 dòng cho mỗi nhóm, còn Window Function (OVER PARTITION BY ... ORDER BY ...) tính toán trên cửa sổ nhưng giữ nguyên từng dòng gốc.",
+      "ROW_NUMBER() đánh số liên tiếp duy nhất (1, 2, 3, 4) ngay cả khi giá trị sắp xếp bằng nhau.",
+      "RANK() gán cùng hạng cho giá trị bằng nhau và nhảy cách hạng kế tiếp (1, 2, 2, 4).",
+      "DENSE_RANK() gán cùng hạng cho giá trị bằng nhau nhưng không nhảy cách (1, 2, 2, 3); rất tiện cho bài toán lấy Top-N mỗi nhóm."
+    ],
+    "keyPointsEn": [
+      "GROUP BY collapses rows into one per group, whereas Window Functions (OVER PARTITION BY ... ORDER BY ...) compute across frames while preserving every row.",
+      "ROW_NUMBER() assigns strictly sequential unique numbers (1, 2, 3, 4) even for tied values.",
+      "RANK() gives ties the same rank and leaves gaps for the next rank (1, 2, 2, 4).",
+      "DENSE_RANK() gives ties the same rank without gaps (1, 2, 2, 3); window functions excel at top-N-per-group queries."
+    ],
+    "sampleAnswerVi": "Khác GROUP BY làm gộp dòng, Window Function tính trên phân vùng OVER (PARTITION BY ... ORDER BY ...) mà vẫn giữ nguyên từng dòng. Khi hòa giá trị: ROW_NUMBER cho 1,2,3,4; RANK cho 1,2,2,4 (nhảy bậc); DENSE_RANK cho 1,2,2,3 (không nhảy bậc).",
+    "sampleAnswerEn": "Unlike GROUP BY which collapses rows, Window Functions compute over OVER (PARTITION BY ... ORDER BY ...) partitions while keeping every row. On ties: ROW_NUMBER gives 1,2,3,4; RANK gives 1,2,2,4 with gaps; DENSE_RANK gives 1,2,2,3 without gaps."
+  },
+  {
+    "slug": "v2-sql-fresher-10",
+    "skillSlug": "sql-db",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Offset vs Keyset (Cursor) Pagination in SQL",
+    "promptVi": "Tại sao phân trang bằng OFFSET/LIMIT bị chậm ở các trang sâu? Keyset (cursor) pagination khắc phục vấn đề này bằng SQL như thế nào?",
+    "promptEn": "Why does OFFSET/LIMIT pagination degrade on deep pages? How does keyset (cursor) pagination solve this in SQL?",
+    "hintVi": "Xét số dòng DB phải đọc rồi vứt bỏ khi OFFSET lớn và tác động của bản ghi mới chèn xen vào giữa lúc phân trang.",
+    "hintEn": "Consider how many rows the database scans and discards for large OFFSETs, plus row shifting from concurrent inserts.",
+    "keyPointsVi": [
+      "Với OFFSET N LIMIT K, DB vẫn phải quét và bỏ đi N dòng đầu trước khi trả K dòng, khiến chi phí tăng tuyến tính O(N) ở trang sâu.",
+      "Nếu có dữ liệu mới chèn/xóa giữa lúc người dùng lật trang, OFFSET dễ gây lặp hoặc bỏ sót bản ghi.",
+      "Keyset pagination lọc trực tiếp từ khóa bản ghi cuối trang trước: WHERE (created_at, id) < ($1, $2) ORDER BY created_at DESC, id DESC LIMIT K.",
+      "Nhờ index trên (created_at, id), keyset tìm thẳng điểm bắt đầu trong O(log n) và ổn định dữ liệu, nhưng đổi lại không nhảy trực tiếp tới trang số bất kỳ."
+    ],
+    "keyPointsEn": [
+      "OFFSET N LIMIT K forces the database to scan and discard N rows before returning K, degrading linearly to O(N) on deep pages.",
+      "Concurrent inserts or deletes while paginating with OFFSET can cause duplicate or skipped items.",
+      "Keyset pagination seeks directly from the last seen row: WHERE (created_at, id) < ($1, $2) ORDER BY created_at DESC, id DESC LIMIT K.",
+      "Backed by an index on (created_at, id), keyset runs in O(log n) with stable results, trading off arbitrary page-number jumps."
+    ],
+    "sampleAnswerVi": "OFFSET/LIMIT chậm ở trang sâu vì DB phải quét bỏ N dòng đầu và dễ lặp/sót khi có ghi đồng thời. Keyset pagination lọc theo khóa dòng cuối trang trước WHERE (created_at, id) < ($1, $2) kèm index để seek O(log n) và ổn định, dù không nhảy trang tùy ý.",
+    "sampleAnswerEn": "OFFSET/LIMIT slows on deep pages by scanning and discarding N rows and drifts under concurrent writes. Keyset pagination uses WHERE (created_at, id) < ($1, $2) with an index for O(log n) seeks and stable feeds, trading off arbitrary page jumps."
+  },
+  {
+    "slug": "v2-node-api-intern-01",
+    "skillSlug": "nodejs-rest-api",
+    "role": "backend",
+    "level": "intern",
+    "topic": "Event Loop & Non-Blocking I/O",
+    "promptVi": "Node.js chạy JavaScript đơn luồng (single-threaded) nhưng tại sao vẫn xử lý được hàng nghìn kết nối đồng thời? Điều gì có thể làm nghẽn (block) Event Loop?",
+    "promptEn": "Node.js runs JavaScript on a single thread, yet handles thousands of concurrent connections. How does this work, and what blocks the Event Loop?",
+    "hintVi": "Liên hệ giữa non-blocking I/O ở hệ điều hành, thread pool của libuv và các tác vụ tính toán đồng bộ nặng CPU.",
+    "hintEn": "Connect OS non-blocking I/O, libuv's thread pool, and heavy synchronous CPU-bound computations.",
+    "keyPointsVi": [
+      "JS chạy trên 1 luồng chính nhưng các thao tác I/O bất đồng bộ (mạng dùng cơ chế OS như epoll/kqueue/IOCP; file/crypto dùng libuv thread pool) được ủy thác ra ngoài.",
+      "Khi I/O hoàn tất, callback/Promise được đưa vào hàng đợi để Event Loop thực thi mà không phải chờ đợi chặn luồng.",
+      "Điều này giúp Node.js rất hiệu quả cho ứng dụng I/O-bound với chi phí chuyển ngữ cảnh thấp.",
+      "Code đồng bộ nặng CPU (vòng lặp lớn, JSON.parse file khổng lồ, fs.readFileSync) sẽ chặn Event Loop và làm treo toàn bộ request khác."
+    ],
+    "keyPointsEn": [
+      "JS runs on one main thread, while async I/O is offloaded to OS non-blocking primitives (epoll/kqueue/IOCP) or libuv's thread pool (fs/crypto).",
+      "Once I/O finishes, callbacks or Promises resume through the Event Loop without blocking the main thread while waiting.",
+      "This architecture makes Node.js highly efficient for I/O-bound workloads with low memory and context-switch overhead.",
+      "Synchronous CPU-heavy work (tight loops, huge JSON.parse, fs.readFileSync) blocks the Event Loop and stalls all concurrent requests."
+    ],
+    "sampleAnswerVi": "Node.js chịu tải nhiều kết nối nhờ non-blocking I/O: JS chạy trên 1 luồng nhưng I/O mạng/file đẩy xuống OS hoặc libuv thread pool, xong mới báo về Event Loop. Ngược lại, tác vụ đồng bộ nặng CPU hoặc fs.*Sync sẽ chặn Event Loop và treo mọi request.",
+    "sampleAnswerEn": "Node.js scales via non-blocking I/O: JS runs on one thread while network/file I/O runs in OS primitives or libuv's thread pool, resuming via the Event Loop. Heavy synchronous CPU code or *Sync APIs block the loop and stall all requests."
+  },
+  {
+    "slug": "v2-node-api-intern-02",
+    "skillSlug": "nodejs-rest-api",
+    "role": "backend",
+    "level": "intern",
+    "topic": "HTTP Methods, Safety & Idempotency (RFC 9110)",
+    "promptVi": "Phân biệt các phương thức HTTP GET, POST, PUT, PATCH, DELETE theo chuẩn RFC 9110. Khái niệm Safe và Idempotent khác nhau thế nào?",
+    "promptEn": "Differentiate HTTP methods GET, POST, PUT, PATCH, and DELETE per RFC 9110. How do Safe and Idempotent methods differ?",
+    "hintVi": "Xét việc phương thức có làm thay đổi tài nguyên server hay không, và kết quả khi gửi lặp lại cùng một request nhiều lần.",
+    "hintEn": "Consider whether a method modifies server state and what happens when the identical request is sent multiple times.",
+    "keyPointsVi": [
+      "Safe (GET, HEAD, OPTIONS): chỉ đọc, không làm thay đổi trạng thái tài nguyên trên server.",
+      "Idempotent (GET, PUT, DELETE, HEAD, OPTIONS): gửi lặp lại cùng request nhiều lần tạo ra cùng trạng thái cuối trên server như gửi 1 lần.",
+      "POST không safe và không idempotent (thường tạo mới tài nguyên hoặc kích hoạt xử lý mới mỗi lần gọi).",
+      "PUT thay thế toàn bộ biểu diễn tài nguyên (idempotent), còn PATCH cập nhật một phần và không mặc định idempotent."
+    ],
+    "keyPointsEn": [
+      "Safe methods (GET, HEAD, OPTIONS) are read-only and do not alter server resource state.",
+      "Idempotent methods (GET, PUT, DELETE, HEAD, OPTIONS) leave the server in the same state whether called once or multiple times.",
+      "POST is neither safe nor idempotent, typically creating a new resource or triggering side effects on each call.",
+      "PUT replaces the full target representation (idempotent), while PATCH applies partial updates and is not guaranteed idempotent."
+    ],
+    "sampleAnswerVi": "Theo RFC 9110, Safe (GET) không đổi trạng thái server; Idempotent (GET, PUT, DELETE) cho trạng thái cuối giống nhau dù gọi nhiều lần. POST không safe và không idempotent. PUT thay toàn bộ tài nguyên còn PATCH sửa một phần (không mặc định idempotent).",
+    "sampleAnswerEn": "Per RFC 9110, Safe methods (GET) don't alter server state; Idempotent methods (GET, PUT, DELETE) yield the same state when repeated. POST is neither. PUT replaces the whole resource, while PATCH applies partial updates and is not guaranteed idempotent."
+  },
+  {
+    "slug": "v2-node-api-intern-03",
+    "skillSlug": "nodejs-rest-api",
+    "role": "backend",
+    "level": "intern",
+    "topic": "HTTP Status Codes (2xx, 4xx, 5xx)",
+    "promptVi": "Trong thiết kế REST API, phân biệt các mã trạng thái 200 vs 201 vs 204, 400 vs 422, và đặc biệt là 401 Unauthorized vs 403 Forbidden.",
+    "promptEn": "In REST API design, distinguish between status codes 200 vs 201 vs 204, 400 vs 422, and especially 401 Unauthorized vs 403 Forbidden.",
+    "hintVi": "Phân biệt lỗi phía client (4xx) với server (5xx), và phân biệt chưa xác thực danh tính với không đủ quyền hạn.",
+    "hintEn": "Distinguish client errors (4xx) from server errors (5xx), and missing identity authentication from insufficient permissions.",
+    "keyPointsVi": [
+      "200 OK trả về dữ liệu thành công; 201 Created dùng khi tạo mới tài nguyên (thường kèm header Location); 204 No Content thành công nhưng không có body (như DELETE).",
+      "400 Bad Request cho lỗi cú pháp/payload sai định dạng; 422 Unprocessable Content dùng khi cú pháp đúng nhưng vi phạm luật validation/nghiệp vụ.",
+      "401 Unauthorized thực chất là chưa xác thực (thiếu hoặc sai token/session); 403 Forbidden là đã xác thực nhưng không có quyền truy cập.",
+      "Nhóm 4xx là lỗi do client gửi sai (không nên tự retry mù quáng), còn 5xx (500, 502, 503) là lỗi phía server/upstream."
+    ],
+    "keyPointsEn": [
+      "200 OK returns a response body; 201 Created indicates a new resource (often with a Location header); 204 No Content succeeds with an empty body.",
+      "400 Bad Request signals malformed syntax/request; 422 Unprocessable Content indicates valid syntax that fails semantic validation.",
+      "401 Unauthorized means unauthenticated (missing or invalid credentials); 403 Forbidden means authenticated but lacking permission.",
+      "4xx denotes client-side errors, whereas 5xx (500, 502, 503) indicates server or upstream failures."
+    ],
+    "sampleAnswerVi": "200 trả kết quả bình thường, 201 khi tạo mới tài nguyên, 204 thành công không có body. 400 là sai cú pháp còn 422 là sai luật nghiệp vụ/validation. 401 nghĩa là chưa xác thực (authentication), còn 403 là đã xác thực nhưng không đủ quyền (authorization).",
+    "sampleAnswerEn": "200 returns standard content, 201 indicates creation, and 204 succeeds with no body. 400 signals malformed syntax while 422 flags semantic validation errors. 401 means unauthenticated, whereas 403 means authenticated without permission."
+  },
+  {
+    "slug": "v2-node-api-intern-04",
+    "skillSlug": "nodejs-rest-api",
+    "role": "backend",
+    "level": "intern",
+    "topic": "RESTful Resource & URI Design",
+    "promptVi": "Nêu các nguyên tắc cốt lõi khi thiết kế đường dẫn (URI) cho một RESTful API chuẩn và cách dùng path params khác với query params.",
+    "promptEn": "What are the core principles of RESTful URI design, and when should you use path parameters versus query parameters?",
+    "hintVi": "Nghĩ về việc dùng danh từ số nhiều thay vì động từ, tính phi trạng thái (stateless) và vai trò của bộ lọc/sắp xếp.",
+    "hintEn": "Think about plural nouns instead of verbs, statelessness, and where filtering or sorting belongs.",
+    "keyPointsVi": [
+      "Đặt tên endpoint theo danh từ số nhiều đại diện tài nguyên (/users, /orders/{id}/items) thay vì động từ (/getUsers, /deleteOrder).",
+      "Dùng phương thức HTTP (GET, POST, PUT, PATCH, DELETE) để diễn đạt hành động lên tài nguyên đó.",
+      "Dùng path params để định danh tài nguyên cụ thể (/orders/42), còn query params cho lọc, sắp xếp, tìm kiếm và phân trang (?status=paid&limit=20).",
+      "Đảm bảo tính stateless (mỗi request mang đủ thông tin xác thực/ngữ cảnh) và dùng định dạng nhất quán (chữ thường, gạch nối kebab-case)."
+    ],
+    "keyPointsEn": [
+      "Name endpoints with plural nouns representing resources (/users, /orders/{id}/items) instead of verbs (/getUsers).",
+      "Use HTTP methods (GET, POST, PUT, PATCH, DELETE) to express the action on those resources.",
+      "Use path parameters to identify a specific resource (/orders/42) and query parameters for filtering, sorting, and pagination (?status=paid&limit=20).",
+      "Keep APIs stateless (every request carries full auth/context) and use consistent lowercase kebab-case URLs."
+    ],
+    "sampleAnswerVi": "RESTful URI dùng danh từ số nhiều (/users, /orders/{id}/items) và để HTTP method biểu thị hành động thay vì động từ trong URL. Path param định danh tài nguyên cụ thể, còn query param dùng lọc, sắp xếp và phân trang; giữ thiết kế stateless nhất quán.",
+    "sampleAnswerEn": "RESTful URIs use plural nouns (/users, /orders/{id}/items) and rely on HTTP methods for actions rather than verbs in URLs. Path params identify resources, while query params handle filtering, sorting, and pagination in a stateless API."
+  },
+  {
+    "slug": "v2-node-api-intern-05",
+    "skillSlug": "nodejs-rest-api",
+    "role": "backend",
+    "level": "intern",
+    "topic": "Async/Await, Promises & Concurrency",
+    "promptVi": "Khi nào nên dùng Promise.all thay vì await tuần tự trong Node.js? Điều gì xảy ra trong Node.js 20+ nếu có một Promise bị reject mà không được catch?",
+    "promptEn": "When should you use Promise.all instead of sequential awaits in Node.js? What happens in Node.js 20+ if a Promise rejects without being caught?",
+    "hintVi": "So sánh tổng độ trễ giữa hai truy vấn I/O độc lập và hành vi mặc định của unhandledRejection trong Node.js hiện đại.",
+    "hintEn": "Compare total latency of two independent I/O calls and the default unhandledRejection behavior in modern Node.js.",
+    "keyPointsVi": [
+      "Khi các tác vụ I/O độc lập nhau (ví dụ gọi 2 API hoặc 2 query không phụ thuộc kết quả của nhau), dùng Promise.all để chạy song song và giảm tổng độ trễ.",
+      "Chỉ await tuần tự khi bước sau cần dữ liệu từ bước trước hoặc cần giới hạn đồng thời.",
+      "Dùng Promise.allSettled khi cần chờ tất cả hoàn tất kể cả khi một vài Promise thất bại (Promise.all fail-fast ngay khi có 1 lỗi).",
+      "Từ Node.js 15+/20+, unhandled Promise rejection mặc định sẽ làm crash tiến trình với exit code khác 0, nên luôn phải bọc try/catch hoặc chuyển lỗi sang error middleware."
+    ],
+    "keyPointsEn": [
+      "Use Promise.all for independent I/O operations so they execute concurrently and cut total latency instead of waiting sequentially.",
+      "Use sequential awaits only when later steps depend on earlier results or concurrency must be throttled.",
+      "Use Promise.allSettled when you need all outcomes even if some fail, since Promise.all rejects immediately on the first failure.",
+      "In Node.js 15+/20+, unhandled promise rejections terminate the process by default, so always wrap awaits in try/catch or forward errors."
+    ],
+    "sampleAnswerVi": "Dùng Promise.all khi các tác vụ I/O độc lập để chạy song song giảm độ trễ (hoặc Promise.allSettled nếu không muốn fail-fast). Trong Node.js 20+, unhandled Promise rejection mặc định làm crash tiến trình nên luôn phải try/catch và chuyển lỗi cho error handler.",
+    "sampleAnswerEn": "Use Promise.all for independent I/O calls to run concurrently and cut latency (or Promise.allSettled to avoid fail-fast). In Node.js 20+, unhandled promise rejections crash the process by default, so always catch and forward async errors."
+  },
+  {
+    "slug": "v2-node-api-intern-06",
+    "skillSlug": "nodejs-rest-api",
+    "role": "backend",
+    "level": "intern",
+    "topic": "Express Middleware & Error Middleware",
+    "promptVi": "Middleware trong Express hoạt động như thế nào? Điều gì xảy ra nếu quên gọi next() và điểm đặc biệt của error-handling middleware là gì?",
+    "promptEn": "How does middleware work in Express? What happens if you forget to call next(), and what makes error-handling middleware special?",
+    "hintVi": "Xét chuỗi xử lý request-response theo thứ tự đăng ký và số lượng tham số trong chữ ký hàm xử lý lỗi.",
+    "hintEn": "Consider the ordered request-response pipeline and the exact parameter count of an Express error handler.",
+    "keyPointsVi": [
+      "Middleware là chuỗi hàm (req, res, next) chạy theo đúng thứ tự đăng ký để xử lý logging, parse body, xác thực, validation.",
+      "Mỗi middleware phải kết thúc response (res.json/res.send) hoặc gọi next(); nếu quên cả hai thì request sẽ bị treo tới khi timeout.",
+      "Gọi next(err) sẽ bỏ qua các middleware thường và nhảy thẳng tới error-handling middleware tiếp theo.",
+      "Error-handling middleware trong Express bắt buộc khai báo đủ 4 tham số (err, req, res, next) và phải đặt sau các route."
+    ],
+    "keyPointsEn": [
+      "Middleware functions (req, res, next) execute sequentially in registration order for cross-cutting tasks like logging, parsing, and auth.",
+      "Each middleware must either end the response (res.json/res.send) or call next(); omitting both leaves the request hanging until timeout.",
+      "Calling next(err) skips remaining regular middleware and jumps directly to the next error-handling middleware.",
+      "Express error-handling middleware must declare exactly four parameters (err, req, res, next) and be registered after routes."
+    ],
+    "sampleAnswerVi": "Middleware Express là chuỗi hàm (req, res, next) chạy theo thứ tự đăng ký. Nếu không trả response và quên gọi next(), request sẽ bị treo tới timeout. Error middleware bắt buộc có đủ 4 tham số (err, req, res, next) đặt sau route để nhận next(err).",
+    "sampleAnswerEn": "Express middleware runs as an ordered (req, res, next) pipeline. Failing to end the response or call next() leaves requests hanging until timeout. Error middleware must declare four parameters (err, req, res, next) after routes to catch next(err)."
+  },
+  {
+    "slug": "v2-node-api-intern-07",
+    "skillSlug": "nodejs-rest-api",
+    "role": "backend",
+    "level": "intern",
+    "topic": "CORS & Preflight Requests",
+    "promptVi": "CORS là gì và do thành phần nào thực thi? Khi nào trình duyệt gửi request Preflight (OPTIONS) và lưu ý gì khi dùng credentials?",
+    "promptEn": "What is CORS and what enforces it? When does a browser send a Preflight (OPTIONS) request, and what rule applies when using credentials?",
+    "hintVi": "Phân biệt hành vi của trình duyệt so với curl/Postman, và kiểm tra giới hạn của Access-Control-Allow-Origin: *.",
+    "hintEn": "Contrast browsers with curl/Postman, and check the wildcard restriction on Access-Control-Allow-Origin.",
+    "keyPointsVi": [
+      "CORS là cơ chế mở rộng Same-Origin Policy do trình duyệt thực thi (không chặn curl hay server-to-server) dựa trên header phản hồi từ server.",
+      "Origin gồm 3 thành phần: scheme (http/https), host và port; chỉ cần khác 1 thành phần là cross-origin.",
+      "Trình duyệt gửi Preflight OPTIONS trước với các request không đơn giản (ví dụ Content-Type: application/json, có header Authorization, hoặc PUT/DELETE).",
+      "Khi bật Access-Control-Allow-Credentials: true (gửi cookie/credentials), Access-Control-Allow-Origin bắt buộc ghi rõ origin cụ thể, không được dùng '*'."
+    ],
+    "keyPointsEn": [
+      "CORS is a browser-enforced relaxation of the Same-Origin Policy (not enforced by curl or server-to-server calls) controlled via server response headers.",
+      "An origin consists of scheme, host, and port; differing in any one makes a request cross-origin.",
+      "Browsers send an OPTIONS preflight before non-simple requests (e.g., Content-Type: application/json, Authorization header, or PUT/DELETE).",
+      "When Access-Control-Allow-Credentials is true, Access-Control-Allow-Origin cannot be '*' and must echo an explicit allowed origin."
+    ],
+    "sampleAnswerVi": "CORS do trình duyệt thực thi để kiểm soát truy cập khác origin (scheme, host, port) qua header server. Request không đơn giản (JSON, Authorization, PUT/DELETE) sẽ gửi OPTIONS preflight trước. Khi bật Allow-Credentials: true, Allow-Origin không được là '*'.",
+    "sampleAnswerEn": "CORS is browser-enforced for cross-origin calls (differing scheme, host, or port) using server headers. Non-simple requests (JSON, Authorization, PUT/DELETE) trigger an OPTIONS preflight. With Allow-Credentials: true, Allow-Origin cannot be '*'."
+  },
+  {
+    "slug": "v2-node-api-intern-08",
+    "skillSlug": "nodejs-rest-api",
+    "role": "backend",
+    "level": "intern",
+    "topic": "API Input Validation & Mass Assignment",
+    "promptVi": "Tại sao bắt buộc phải validate dữ liệu đầu vào ở backend dù frontend đã kiểm tra rồi? Lỗi Mass Assignment là gì và phòng tránh ra sao?",
+    "promptEn": "Why must you validate input on the backend even if the frontend already validates it? What is Mass Assignment and how do you prevent it?",
+    "hintVi": "Nhớ rằng kẻ tấn công có thể gọi trực tiếp API qua curl và truyền thêm các trường nhạy cảm như role hoặc isAdmin.",
+    "hintEn": "Remember callers can bypass the UI using curl and inject extra fields like role or isAdmin into the JSON body.",
+    "keyPointsVi": [
+      "Frontend chỉ cải thiện UX và dễ dàng bị bỏ qua bằng curl, Postman hoặc chỉnh sửa request trong DevTools.",
+      "Backend phải kiểm tra schema (kiểu dữ liệu, độ dài, định dạng, phạm vi) bằng thư viện như Zod/Joi/Ajv ngay ở biên API và trả 400/422 nếu sai.",
+      "Mass Assignment xảy ra khi truyền thẳng req.body vào câu lệnh tạo/cập nhật DB, cho phép client tự chèn trường nhạy cảm như role='admin'.",
+      "Phòng tránh bằng cách chỉ chọn tường minh các trường được phép (allowlist/DTO) và loại bỏ mọi trường lạ khi parse schema."
+    ],
+    "keyPointsEn": [
+      "Frontend validation only improves UX and is trivially bypassed via curl, Postman, or modified browser requests.",
+      "The backend must validate schemas (types, lengths, formats, ranges) at the API boundary with tools like Zod/Joi/Ajv, returning 400/422.",
+      "Mass Assignment happens when passing raw req.body straight to a DB write, letting attackers inject sensitive fields like role='admin'.",
+      "Prevent it by stripping unknown keys during schema parsing and explicitly allowlisting fields written to the database."
+    ],
+    "sampleAnswerVi": "Frontend validation chỉ hỗ trợ UX vì ai cũng gọi thẳng API qua curl được. Backend phải validate schema (Zod/Joi) ở biên API và trả 400/422. Tránh Mass Assignment (chèn role='admin') bằng cách loại bỏ trường lạ và chỉ ghi các trường allowlist vào DB.",
+    "sampleAnswerEn": "Frontend validation only helps UX since callers can hit APIs via curl. Backends must validate schemas (Zod/Joi) and return 400/422. Prevent Mass Assignment (injecting role='admin') by stripping unknown keys and allowlisting writable fields."
+  },
+  {
+    "slug": "v2-node-api-intern-09",
+    "skillSlug": "nodejs-rest-api",
+    "role": "backend",
+    "level": "intern",
+    "topic": "Environment Variables & Secrets Management",
+    "promptVi": "Cách quản lý biến môi trường và secrets (như DB password, API key) an toàn trong dự án Node.js là gì?",
+    "promptEn": "What are the best practices for managing environment variables and secrets (such as DB passwords and API keys) in a Node.js backend?",
+    "hintVi": "Nghĩ về việc tách biệt cấu hình khỏi mã nguồn, file .gitignore và kiểm tra biến bắt buộc ngay lúc khởi động server.",
+    "hintEn": "Think about separating config from code, .gitignore hygiene, and validating required variables at startup.",
+    "keyPointsVi": [
+      "Tuyệt đối không hardcode secret trong mã nguồn và không commit file .env lên Git (đưa .env vào .gitignore).",
+      "Chỉ commit file .env.example chứa tên biến (không có giá trị thật) để đồng đội biết cần cấu hình gì.",
+      "Đọc cấu hình qua process.env (Node.js 20.6+ hỗ trợ sẵn --env-file), và trên production quản lý bằng secret manager của nền tảng deploy.",
+      "Validate đầy đủ các biến môi trường bắt buộc ngay khi khởi động (fail-fast) và không bao giờ in giá trị secret ra log."
+    ],
+    "keyPointsEn": [
+      "Never hardcode secrets in source code or commit .env files to Git; always exclude them in .gitignore.",
+      "Commit only an .env.example template listing variable names without real values so teammates know required config.",
+      "Load config via process.env (Node.js 20.6+ natively supports --env-file) and store production secrets in the hosting platform's secret store.",
+      "Validate all required env vars at startup (fail-fast) and never log secret values."
+    ],
+    "sampleAnswerVi": "Không hardcode secret hay commit .env lên Git; chỉ commit .env.example không có giá trị. Đọc qua process.env (dùng secret manager trên production), validate đủ biến bắt buộc lúc khởi động để fail-fast và tuyệt đối không in secret ra log.",
+    "sampleAnswerEn": "Never hardcode secrets or commit .env files; commit only a valueless .env.example. Read config via process.env (managed by your platform's secret store in production), validate required vars at startup to fail fast, and never log secrets."
+  },
+  {
+    "slug": "v2-node-api-intern-10",
+    "skillSlug": "nodejs-rest-api",
+    "role": "backend",
+    "level": "intern",
+    "topic": "CommonJS vs ES Modules in Node.js",
+    "promptVi": "So sánh hệ thống module CommonJS (require) và ES Modules (import/export) trong Node.js 20+. Cần lưu ý gì khi dùng ESM trên Node.js?",
+    "promptEn": "Compare CommonJS (require) and ES Modules (import/export) in Node.js 20+. What practical caveats should you know when using ESM in Node.js?",
+    "hintVi": "So sánh thời điểm nạp module (đồng bộ vs bất đồng bộ), cấu hình package.json và cách viết đường dẫn tương đối.",
+    "hintEn": "Compare loading behavior (synchronous vs asynchronous), package.json configuration, and relative import paths.",
+    "keyPointsVi": [
+      "CommonJS dùng require()/module.exports, nạp đồng bộ lúc chạy và có thể gọi có điều kiện bên trong hàm.",
+      "ES Modules là chuẩn JavaScript chính thức dùng import/export, nạp bất đồng bộ, phân tích tĩnh được (hỗ trợ tree-shaking và top-level await).",
+      "Kích hoạt ESM trong Node.js bằng \"type\": \"module\" trong package.json hoặc dùng đuôi file .mjs.",
+      "Trong ESM trên Node.js không có sẵn __dirname/__filename (thay bằng import.meta.dirname ở Node 20.11+ hoặc fileURLToPath(import.meta.url)) và import tương đối cần ghi rõ phần mở rộng file."
+    ],
+    "keyPointsEn": [
+      "CommonJS uses require()/module.exports, loads synchronously at runtime, and allows conditional dynamic requires.",
+      "ES Modules are standard JS using import/export, load asynchronously, and are statically analyzable (enabling tree-shaking and top-level await).",
+      "Enable ESM in Node.js via \"type\": \"module\" in package.json or the .mjs file extension.",
+      "ESM lacks __dirname/__filename (use import.meta.dirname in Node 20.11+ or fileURLToPath(import.meta.url)) and requires explicit extensions on relative imports."
+    ],
+    "sampleAnswerVi": "CommonJS (require) nạp đồng bộ lúc chạy; ES Modules (import/export) nạp bất đồng bộ, phân tích tĩnh và hỗ trợ top-level await. Bật ESM qua \"type\": \"module\" hoặc .mjs; chú ý ghi rõ đuôi file khi import tương đối và dùng import.meta.dirname thay __dirname.",
+    "sampleAnswerEn": "CommonJS (require) loads synchronously at runtime; ES Modules (import/export) load asynchronously with static analysis and top-level await. Enable ESM via \"type\": \"module\" or .mjs, using explicit relative extensions and import.meta.dirname."
+  },
+  {
+    "slug": "v2-node-api-fresher-01",
+    "skillSlug": "nodejs-rest-api",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Event Loop Phases & Microtask Queues",
+    "promptVi": "Giải thích các pha chính của Node.js Event Loop và thứ tự ưu tiên giữa process.nextTick, Promise microtasks, setTimeout(0) và setImmediate.",
+    "promptEn": "Explain the main phases of the Node.js Event Loop and the priority order between process.nextTick, Promise microtasks, setTimeout(0), and setImmediate.",
+    "hintVi": "Phân biệt hàng đợi microtask (chạy xen giữa các pha) với các pha của libuv như timers, poll và check.",
+    "hintEn": "Distinguish microtask queues (drained between operations) from libuv phases like timers, poll, and check.",
+    "keyPointsVi": [
+      "Các pha chính của libuv: timers (setTimeout/setInterval) -> pending callbacks -> poll (nhận sự kiện I/O) -> check (setImmediate) -> close callbacks.",
+      "Microtasks không phải pha của libuv mà được xả hết ngay sau mỗi callback JS: hàng đợi process.nextTick chạy trước Promise (.then/queueMicrotask).",
+      "Gọi đệ quy process.nextTick quá nhiều có thể làm đói I/O (I/O starvation) vì chặn Event Loop chuyển pha.",
+      "Trong một callback I/O, setImmediate luôn chạy trước setTimeout(fn, 0) vì pha check nằm ngay sau pha poll."
+    ],
+    "keyPointsEn": [
+      "Main libuv phases run: timers (setTimeout/setInterval) -> pending callbacks -> poll (I/O events) -> check (setImmediate) -> close callbacks.",
+      "Microtasks drain right after each JS callback rather than being a libuv phase: process.nextTick runs before Promise callbacks.",
+      "Recursive process.nextTick calls can starve I/O by preventing the Event Loop from advancing to the next phase.",
+      "Inside an I/O callback, setImmediate always fires before setTimeout(fn, 0) because the check phase immediately follows poll."
+    ],
+    "sampleAnswerVi": "Event Loop libuv gồm các pha timers, pending, poll (I/O), check (setImmediate) và close. Sau mỗi callback JS, microtask xả hết với process.nextTick trước Promise (đệ quy nextTick làm đói I/O). Trong I/O callback, setImmediate chạy trước setTimeout(0).",
+    "sampleAnswerEn": "The libuv Event Loop cycles timers, pending, poll (I/O), check (setImmediate), and close. Microtasks drain after each callback with process.nextTick ahead of Promises (recursive nextTick starves I/O). Inside I/O callbacks, setImmediate beats setTimeout(0)."
+  },
+  {
+    "slug": "v2-node-api-fresher-02",
+    "skillSlug": "nodejs-rest-api",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Streams, Buffers & Backpressure",
+    "promptVi": "Khi xử lý tệp lớn (ví dụ xuất CSV hoặc upload vài trăm MB) trong Node.js, tại sao nên dùng Streams thay vì fs.readFile? Backpressure là gì và xử lý thế nào?",
+    "promptEn": "When processing large files (like CSV exports or multi-hundred-MB uploads) in Node.js, why use Streams instead of fs.readFile? What is backpressure and how do you handle it?",
+    "hintVi": "So sánh mức tiêu thụ RAM khi đọc toàn bộ file vào Buffer với đọc từng chunk, và nghĩ tới chênh lệch tốc độ đọc/ghi.",
+    "hintEn": "Compare RAM usage of buffering a whole file versus chunked streaming, and think about fast-producer vs slow-consumer mismatch.",
+    "keyPointsVi": [
+      "fs.readFile nạp toàn bộ tệp vào RAM (Buffer), dễ gây Out-Of-Memory (OOM) khi tệp lớn hoặc có nhiều request đồng thời.",
+      "Streams (Readable, Writable, Transform) xử lý dữ liệu theo từng mảnh nhỏ (chunk), giữ bộ nhớ tiêu thụ ổn định O(1) và giảm thời gian tới byte đầu tiên.",
+      "Backpressure xảy ra khi nguồn đọc (producer) đẩy dữ liệu nhanh hơn đích ghi (consumer) xử lý kịp, khiến bộ đệm phình to trong RAM.",
+      "Dùng stream.pipeline() (node:stream/promises) thay vì .pipe() thủ công để tự động điều tiết backpressure, truyền lỗi và dọn dẹp stream khi hủy."
+    ],
+    "keyPointsEn": [
+      "fs.readFile loads the entire file into RAM as a Buffer, risking Out-Of-Memory crashes under large files or concurrent traffic.",
+      "Streams (Readable, Writable, Transform) process data chunk by chunk with constant O(1) memory and lower time-to-first-byte.",
+      "Backpressure occurs when a fast producer pushes data faster than a slow consumer can drain it, causing unbounded memory buffering.",
+      "Use stream.pipeline() (from node:stream/promises) instead of raw .pipe() to automatically handle backpressure, error propagation, and cleanup."
+    ],
+    "sampleAnswerVi": "fs.readFile nạp toàn bộ tệp vào RAM dễ gây OOM, còn Streams xử lý theo từng chunk giữ bộ nhớ ổn định O(1). Backpressure xảy ra khi nguồn đọc nhanh hơn đích ghi làm đầy buffer; hãy dùng stream.pipeline() để tự điều tiết backpressure và bắt lỗi sạch.",
+    "sampleAnswerEn": "fs.readFile buffers entire files in RAM and risks OOM, while Streams process chunks with O(1) memory. Backpressure happens when a fast producer overwhelms a slow consumer; use stream.pipeline() to manage backpressure, errors, and cleanup automatically."
+  },
+  {
+    "slug": "v2-node-api-fresher-03",
+    "skillSlug": "nodejs-rest-api",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Authentication: JWT vs Session Cookies",
+    "promptVi": "So sánh xác thực bằng JWT và Session Cookie trên server. Cần lưu ý bảo mật gì về payload của JWT, thu hồi token và nơi lưu token ở client?",
+    "promptEn": "Compare JWT authentication with server-side Session Cookies. What security considerations apply to JWT payloads, token revocation, and client-side storage?",
+    "hintVi": "Kiểm tra xem payload JWT có được mã hóa không, làm sao đăng xuất tức thì và rủi ro XSS/CSRF khi lưu token.",
+    "hintEn": "Check whether JWT payloads are encrypted, how immediate logout works, and XSS/CSRF trade-offs of storage locations.",
+    "keyPointsVi": [
+      "Session cookie chỉ lưu session ID ngẫu nhiên ở client và giữ trạng thái trên server/Redis: dễ thu hồi tức thì khi logout nhưng cần bộ lưu trữ chung khi scale ngang.",
+      "JWT tự chứa thông tin đã ký số giúp kiểm tra phi trạng thái (stateless), nhưng khó thu hồi trước khi hết hạn (giảm thiểu bằng access token ngắn hạn + refresh token xoay vòng).",
+      "Payload của JWT chỉ mã hóa Base64URL (ai cũng giải mã đọc được), không được mã hóa bí mật nên tuyệt đối không chứa mật khẩu hay dữ liệu nhạy cảm.",
+      "Lưu token trong HttpOnly + Secure + SameSite cookie để tránh bị JavaScript đánh cắp qua XSS (đồng thời chống CSRF bằng SameSite/CSRF token)."
+    ],
+    "keyPointsEn": [
+      "Session cookies store only an opaque session ID client-side with state in server/Redis: instant revocation on logout, but requires shared storage when scaling.",
+      "JWTs are self-contained signed tokens enabling stateless verification, but hard to revoke early (mitigate with short-lived access tokens and rotating refresh tokens).",
+      "JWT payloads are Base64URL-encoded, NOT encrypted — anyone can decode them, so never put passwords or sensitive secrets inside.",
+      "Store tokens in HttpOnly, Secure, SameSite cookies rather than localStorage to protect against XSS theft while mitigating CSRF."
+    ],
+    "sampleAnswerVi": "Session cookie lưu trạng thái ở server/Redis nên thu hồi ngay được; JWT ký số giúp xác thực stateless nhưng khó hủy sớm (dùng access token ngắn + refresh token). Payload JWT chỉ là Base64URL, không mã hóa; ưu tiên lưu trong cookie HttpOnly, Secure, SameSite.",
+    "sampleAnswerEn": "Session cookies keep state on server/Redis for instant revocation, while signed JWTs are stateless but need short lifetimes plus refresh tokens. JWT payloads are Base64URL-encoded, not encrypted; store tokens in HttpOnly, Secure, SameSite cookies."
+  },
+  {
+    "slug": "v2-node-api-fresher-04",
+    "skillSlug": "nodejs-rest-api",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Rate Limiting & Distributed Enforcement",
+    "promptVi": "Rate limiting trong REST API dùng để làm gì? Nêu các thuật toán phổ biến, mã HTTP trả về và cách triển khai khi chạy nhiều instance backend.",
+    "promptEn": "Why is rate limiting important in REST APIs? Discuss common algorithms, the appropriate HTTP response, and how to enforce it across multiple backend instances.",
+    "hintVi": "Nghĩ về chống brute-force/DoS, hạn chế của bộ đếm trong RAM khi scale nhiều server và header báo thời gian chờ.",
+    "hintEn": "Think about brute-force/DoS protection, why in-memory counters break across servers, and which response header tells clients when to retry.",
+    "keyPointsVi": [
+      "Rate limiting giới hạn số request theo IP, user hoặc API key trong một cửa sổ thời gian để chống brute-force, scraping và quá tải dịch vụ.",
+      "Các thuật toán phổ biến: Fixed Window (đơn giản, dễ bị dồn lưu lượng ở ranh giới), Sliding Window (mượt hơn) và Token Bucket (cho phép burst có kiểm soát).",
+      "Khi vượt ngưỡng, API trả về mã 429 Too Many Requests kèm header Retry-After (và có thể kèm RateLimit-* headers).",
+      "Khi chạy nhiều instance (hoặc serverless), phải lưu bộ đếm tập trung ở Redis với thao tác nguyên tử (Lua script/INCR+EXPIRE) thay vì lưu trong RAM tiến trình."
+    ],
+    "keyPointsEn": [
+      "Rate limiting caps requests per IP, user, or API key over a window to defend against brute-force attacks, scraping, and overload.",
+      "Common algorithms include Fixed Window (simple, boundary bursts), Sliding Window (smoother), and Token Bucket (controlled bursts).",
+      "When exceeded, return HTTP 429 Too Many Requests with a Retry-After header (and optionally standard RateLimit-* headers).",
+      "Across multiple instances or serverless functions, store counters centrally in Redis using atomic operations (Lua/INCR+EXPIRE) rather than local RAM."
+    ],
+    "sampleAnswerVi": "Rate limiting chặn brute-force và quá tải bằng cách giới hạn request theo IP/user qua Fixed/Sliding Window hay Token Bucket. Vượt ngưỡng trả 429 Too Many Requests kèm Retry-After. Với nhiều instance, cần lưu bộ đếm nguyên tử tập trung trên Redis.",
+    "sampleAnswerEn": "Rate limiting defends against brute-force and overload per IP/user using Fixed/Sliding Window or Token Bucket. Return 429 Too Many Requests with Retry-After when exceeded. Across multiple instances, store counters atomically in Redis, not local RAM."
+  },
+  {
+    "slug": "v2-node-api-fresher-05",
+    "skillSlug": "nodejs-rest-api",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Centralized Error Handling & API Error Contracts",
+    "promptVi": "Làm thế nào để thiết kế hệ thống xử lý lỗi tập trung cho REST API trên Node.js (Express/Fastify)? Phân biệt operational error và programmer error.",
+    "promptEn": "How should you design centralized error handling for a Node.js (Express/Fastify) REST API? Distinguish operational errors from programmer errors.",
+    "hintVi": "Phân biệt lỗi dự đoán được từ nghiệp vụ/mạng với bug trong code, và kiểm soát thông tin nào được trả ra client ở production.",
+    "hintEn": "Contrast expected runtime/validation errors with code bugs, and consider what details should be hidden in production.",
+    "keyPointsVi": [
+      "Operational errors là lỗi dự đoán được lúc chạy (validation 400, không tìm thấy 404, hết phiên 401, DB timeout 503) cần map sang mã HTTP rõ ràng.",
+      "Programmer errors là bug trong code (TypeError đọc undefined, lỗi logic) nên trả 500 chung chung và ghi log chi tiết để kỹ sư sửa.",
+      "Đưa toàn bộ lỗi về một error handler tập trung để trả định dạng JSON thống nhất (như RFC 9457 Problem Details hoặc { code, message, requestId }).",
+      "Trên production tuyệt đối không để lộ stack trace, câu lệnh SQL hay đường dẫn nội bộ ra response của client."
+    ],
+    "keyPointsEn": [
+      "Operational errors are expected runtime failures (validation 400, not found 404, auth 401, upstream timeout 503) mapped to explicit HTTP codes.",
+      "Programmer errors are code bugs (TypeError, broken invariants) that should return a generic 500 while logging full details internally.",
+      "Route all errors through one centralized middleware returning a consistent JSON contract (e.g., RFC 9457 Problem Details or { code, message, requestId }).",
+      "In production, never leak stack traces, raw SQL errors, or internal file paths in client responses."
+    ],
+    "sampleAnswerVi": "Tách operational errors (validation, 401, 404, timeout) khỏi programmer bugs (trả 500 chung). Đưa mọi lỗi qua một error middleware tập trung trả JSON nhất quán ({ code, message, requestId }), đồng thời ẩn stack trace và lỗi SQL gốc ở production.",
+    "sampleAnswerEn": "Separate expected operational errors (400, 401, 404, timeouts) from programmer bugs (generic 500). Route everything to one centralized error handler returning uniform JSON ({ code, message, requestId }) while hiding stack traces and SQL errors in production."
+  },
+  {
+    "slug": "v2-node-api-fresher-06",
+    "skillSlug": "nodejs-rest-api",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "REST API Pagination (Offset vs Cursor)",
+    "promptVi": "So sánh thiết kế API phân trang kiểu Offset (?page=2&limit=20) và Cursor (?cursor=xxx&limit=20). Cần thiết kế response và giới hạn an toàn ra sao?",
+    "promptEn": "Compare Offset (?page=2&limit=20) and Cursor (?cursor=xxx&limit=20) pagination in REST APIs. How should you shape the response and enforce safe limits?",
+    "hintVi": "Xét trải nghiệm nhảy trang, độ ổn định khi danh sách thay đổi liên tục và rủi ro khi client truyền limit=1000000.",
+    "hintEn": "Consider page-jumping UX, stability on live-updating feeds, and the risk of a client requesting limit=1000000.",
+    "keyPointsVi": [
+      "Offset pagination đơn giản, hỗ trợ nhảy tới số trang bất kỳ và hiển thị tổng số trang, nhưng chậm dần ở trang sâu và dễ trùng/sót khi có dữ liệu mới.",
+      "Cursor pagination dùng con trỏ mờ (opaque token mã hóa khóa bản ghi cuối) cho tốc độ ổn định và không trượt dữ liệu trên feed cập nhật liên tục.",
+      "Response cursor thường gồm { data, pageInfo: { nextCursor, hasMore } } (kỹ thuật lấy limit + 1 bản ghi để biết có trang sau mà không cần COUNT(*)).",
+      "Server luôn phải áp trần limit tối đa (ví dụ max 100) và mặc định hợp lý để tránh client yêu cầu tải toàn bộ bảng gây quá tải."
+    ],
+    "keyPointsEn": [
+      "Offset pagination is simple and supports jumping to arbitrary pages, but degrades on deep offsets and drifts under concurrent writes.",
+      "Cursor pagination uses an opaque cursor encoding the last item's sort key for consistent performance and stable live feeds.",
+      "Cursor responses typically return { data, pageInfo: { nextCursor, hasMore } }, fetching limit + 1 rows to compute hasMore without COUNT(*).",
+      "Always enforce a server-side maximum limit (e.g., 100) and safe default to prevent unbounded queries."
+    ],
+    "sampleAnswerVi": "Offset pagination hỗ trợ nhảy trang nhưng chậm ở trang sâu và dễ trượt dữ liệu khi có ghi mới. Cursor pagination dùng opaque cursor (trả data, nextCursor, hasMore nhờ lấy limit+1) ổn định cho feed động. Luôn áp trần max limit phía server.",
+    "sampleAnswerEn": "Offset pagination allows page jumps but degrades on deep pages and drifts under concurrent writes. Cursor pagination uses an opaque cursor (returning data, nextCursor, hasMore via limit+1) for fast, stable feeds. Always enforce a server max limit."
+  },
+  {
+    "slug": "v2-node-api-fresher-07",
+    "skillSlug": "nodejs-rest-api",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Idempotency Keys for POST APIs",
+    "promptVi": "Với các endpoint POST không idempotent như tạo đơn hàng hoặc thanh toán, làm sao tránh xử lý trùng lặp khi client retry do timeout mạng?",
+    "promptEn": "For non-idempotent POST endpoints like creating orders or payments, how do you prevent duplicate processing when clients retry after network timeouts?",
+    "hintVi": "Nghĩ tới việc client gửi kèm một mã định danh duy nhất cho mỗi thao tác logic và cách server lưu kết quả theo mã đó.",
+    "hintEn": "Think about clients attaching a unique key per logical operation and how the server stores and replays the result.",
+    "keyPointsVi": [
+      "Client tạo một mã định danh duy nhất (UUID) cho mỗi thao tác thanh toán/đặt hàng và gửi qua header Idempotency-Key.",
+      "Server kiểm tra và khóa/lưu Idempotency-Key một cách nguyên tử (UNIQUE constraint trong DB hoặc khóa Redis) cùng trạng thái xử lý và hash payload.",
+      "Nếu nhận lại cùng Idempotency-Key với cùng payload, server trả về kết quả đã lưu trước đó mà không tạo đơn hay trừ tiền lần 2.",
+      "Nếu cùng khóa nhưng khác payload thì từ chối bằng 409/422; nếu request cũ đang chạy thì trả 409 Conflict để tránh race condition."
+    ],
+    "keyPointsEn": [
+      "The client generates a unique UUID per logical order/payment attempt and sends it in an Idempotency-Key header.",
+      "The server atomically records the key (via a DB UNIQUE constraint or Redis lock) along with request payload hash and stored response.",
+      "On a retry with the same key and payload, the server replays the saved response without duplicating the order or charge.",
+      "If reused with a different payload, reject with 409/422; if the first request is still in-flight, return 409 to avoid race conditions."
+    ],
+    "sampleAnswerVi": "Client sinh UUID gửi trong header Idempotency-Key. Server lưu khóa nguyên tử (UNIQUE constraint DB) kèm hash payload và response. Khi retry cùng key và payload, server trả lại response cũ không tạo trùng; khác payload hoặc đang chạy thì trả 409/422.",
+    "sampleAnswerEn": "Clients send a unique UUID in an Idempotency-Key header. The server atomically stores it (DB UNIQUE constraint) with payload hash and response. Retries with matching key/payload replay the saved response; mismatched or in-flight calls return 409/422."
+  },
+  {
+    "slug": "v2-node-api-fresher-08",
+    "skillSlug": "nodejs-rest-api",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Handling CPU-Intensive Tasks in Node.js",
+    "promptVi": "Khi backend Node.js phải xử lý tác vụ nặng CPU (như nén ảnh, xuất PDF, xử lý dữ liệu lớn), có những kiến trúc nào để không làm block Event Loop?",
+    "promptEn": "When a Node.js backend must run CPU-intensive tasks (such as image compression, PDF generation, or heavy data processing), how can you avoid blocking the Event Loop?",
+    "hintVi": "Cân nhắc tách công việc ra khỏi luồng chính bằng luồng phụ trong tiến trình hoặc tách sang hệ thống hàng đợi bất đồng bộ.",
+    "hintEn": "Consider moving work off the main thread using in-process worker threads or an asynchronous background job queue.",
+    "keyPointsVi": [
+      "Không chạy trực tiếp tính toán nặng trên luồng Event Loop chính vì sẽ làm tăng vọt độ trễ của mọi request HTTP khác.",
+      "Cách 1 (trong tiến trình): dùng module worker_threads (kèm worker pool) để chạy JavaScript song song trên nhân CPU riêng.",
+      "Cách 2 (tách dịch vụ/bất đồng bộ): đẩy job vào hàng đợi (Redis/BullMQ, SQS, RabbitMQ), API trả ngay 202 Accepted và worker nền xử lý riêng.",
+      "Với tác vụ quá nặng hoặc cần thư viện native (FFmpeg, nén video), có thể dùng child_process hoặc microservice chuyên biệt."
+    ],
+    "keyPointsEn": [
+      "Never run heavy computation on the main Event Loop thread, as it spikes latency for all concurrent HTTP requests.",
+      "Option 1 (in-process): offload JS work to a pool of worker_threads executing in parallel on separate CPU cores.",
+      "Option 2 (async queue): enqueue jobs to a message broker (Redis/BullMQ, SQS, RabbitMQ), return 202 Accepted immediately, and process via background workers.",
+      "For heavy native binaries (like FFmpeg) or isolated workloads, use child_process or a dedicated worker service."
+    ],
+    "sampleAnswerVi": "Để tránh nghẽn Event Loop với tác vụ nặng CPU, có thể dùng worker_threads pool chạy trên nhân CPU riêng. Với tác vụ dài (PDF, nén video), nên đẩy vào job queue (BullMQ/SQS), API trả ngay 202 Accepted để worker nền xử lý tách biệt.",
+    "sampleAnswerEn": "To avoid blocking the Event Loop on CPU-heavy work, offload to a worker_threads pool on separate cores. For long jobs like PDF export or video encoding, enqueue to a background queue (BullMQ/SQS) and reply 202 Accepted immediately."
+  },
+  {
+    "slug": "v2-node-api-fresher-09",
+    "skillSlug": "nodejs-rest-api",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "HTTP Caching (Cache-Control & ETag)",
+    "promptVi": "Giải thích cơ chế HTTP Caching trong REST API với Cache-Control (no-cache vs no-store, max-age) và xác thực điều kiện bằng ETag / 304 Not Modified.",
+    "promptEn": "Explain HTTP Caching in REST APIs using Cache-Control (no-cache vs no-store, max-age) and conditional validation with ETag / 304 Not Modified.",
+    "hintVi": "Phân biệt 'không được lưu cache' với 'phải hỏi lại server trước khi dùng bản cache', và vai trò của If-None-Match.",
+    "hintEn": "Distinguish 'never store' from 'revalidate before reuse', and recall how If-None-Match pairs with ETag.",
+    "keyPointsVi": [
+      "Cache-Control: max-age=N cho phép cache dùng lại bản phản hồi trong N giây; public cho phép CDN/proxy cache còn private chỉ cho trình duyệt người dùng.",
+      "no-store cấm tuyệt đối lưu bản sao ở mọi nơi (dùng cho dữ liệu nhạy cảm); no-cache vẫn cho phép lưu nhưng buộc phải xác thực lại với server trước khi dùng.",
+      "ETag là dấu vân tay phiên bản của tài nguyên; lần sau client gửi header If-None-Match kèm ETag cũ.",
+      "Nếu dữ liệu chưa đổi, server trả 304 Not Modified không có body, giúp tiết kiệm băng thông và thời gian truyền tải."
+    ],
+    "keyPointsEn": [
+      "Cache-Control: max-age=N allows reusing responses for N seconds; public permits CDN/shared caches while private restricts caching to the client browser.",
+      "no-store forbids storing any copy anywhere (for sensitive data); no-cache permits storing but requires revalidation with the origin before reuse.",
+      "ETag is a resource version fingerprint; subsequent client requests include it in the If-None-Match header.",
+      "If unchanged, the server replies 304 Not Modified with an empty body, saving bandwidth and latency."
+    ],
+    "sampleAnswerVi": "Cache-Control điều phối cache qua max-age, public/private; no-store cấm lưu hoàn toàn (dữ liệu nhạy cảm), còn no-cache vẫn lưu nhưng buộc hỏi lại server. Với ETag, client gửi If-None-Match; nếu không đổi server trả 304 Not Modified không body.",
+    "sampleAnswerEn": "Cache-Control sets max-age and public/private; no-store forbids storing sensitive data, whereas no-cache requires revalidation before reuse. With ETag, clients send If-None-Match, and unchanged resources return 304 Not Modified with an empty body."
+  },
+  {
+    "slug": "v2-node-api-fresher-10",
+    "skillSlug": "nodejs-rest-api",
+    "role": "backend",
+    "level": "fresher",
+    "topic": "Graceful Shutdown, Health Checks & Structured Logging",
+    "promptVi": "Graceful shutdown trong dịch vụ Node.js diễn ra theo những bước nào khi nhận tín hiệu SIGTERM? Nêu vai trò của Structured Logging và Request ID.",
+    "promptEn": "What steps happen during a graceful shutdown in a Node.js service upon receiving SIGTERM? Explain the role of Structured Logging and Request IDs.",
+    "hintVi": "Nghĩ về việc tránh cắt ngang request đang xử lý khi deploy container mới và cách truy vết log của cùng một request.",
+    "hintEn": "Think about avoiding dropped in-flight requests during container deploys and tracing logs for a single request.",
+    "keyPointsVi": [
+      "Khi nhận SIGTERM/SIGINT, gọi server.close() để ngừng nhận kết nối mới nhưng vẫn chờ các request đang chạy hoàn tất (kèm timeout ép thoát).",
+      "Sau khi request xong, đóng sạch kết nối database pool, Redis và flush log rồi mới thoát tiến trình với mã exit sạch.",
+      "Kết hợp endpoint liveness (/health) và readiness (/ready kiểm tra DB/trạng thái đang tắt) để load balancer ngừng định tuyến sớm.",
+      "Structured logging (JSON như Pino) kèm requestId/correlationId giúp lọc, tổng hợp và truy vết trọn vẹn một request xuyên suốt dịch vụ (tránh log PII/secret)."
+    ],
+    "keyPointsEn": [
+      "On SIGTERM/SIGINT, call server.close() to stop accepting new connections while letting in-flight requests finish (bounded by a forced timeout).",
+      "Once active requests drain, close database pools and Redis clients cleanly and flush logs before exiting.",
+      "Pair liveness (/health) and readiness (/ready checking DB and shutting-down state) endpoints so load balancers stop routing traffic first.",
+      "Structured JSON logging (e.g., Pino) with a requestId/correlationId enables searchable log aggregation and end-to-end tracing without logging PII/secrets."
+    ],
+    "sampleAnswerVi": "Khi nhận SIGTERM, đánh dấu /ready thất bại, gọi server.close() ngừng nhận kết nối mới, đợi request đang chạy xong trong timeout, rồi đóng DB/Redis pool và thoát. Structured logging dạng JSON gắn requestId giúp tra cứu và truy vết trọn luồng request.",
+    "sampleAnswerEn": "On SIGTERM, fail /ready, call server.close() to stop new connections, drain in-flight requests within a timeout, then close DB/Redis pools and exit. Structured JSON logging with a requestId enables fast search and end-to-end request tracing."
+  }
+]

@@ -1,0 +1,1502 @@
+[
+  {
+    "slug": "v2-js-ts-intern-01",
+    "skillSlug": "javascript-typescript",
+    "role": "frontend",
+    "level": "intern",
+    "topic": "var, let, const & Temporal Dead Zone",
+    "promptVi": "So sánh sự khác nhau giữa var, let và const trong JavaScript về phạm vi (scope), hoisting và Temporal Dead Zone (TDZ).",
+    "promptEn": "Compare var, let, and const in JavaScript in terms of scope, hoisting, and the Temporal Dead Zone (TDZ).",
+    "hintVi": "Hãy nghĩ đến function scope so với block scope, giá trị khởi tạo khi hoisting và điều gì xảy ra khi truy cập biến trước dòng khai báo.",
+    "hintEn": "Think about function vs. block scope, initialization during hoisting, and accessing a variable before its declaration.",
+    "keyPointsVi": [
+      "var có function scope (hoặc global scope), còn let và const có block scope trong cặp dấu ngoặc nhọn {}.",
+      "var được hoist và khởi tạo mặc định là undefined; let và const cũng được hoist vào block scope nhưng chưa khởi tạo nên nằm trong TDZ.",
+      "Truy cập biến let/const trong TDZ trước dòng khai báo sẽ ném ReferenceError thay vì trả về undefined.",
+      "const cấm gán lại (reassignment) biến, nhưng vẫn cho phép thay đổi thuộc tính bên trong object hoặc phần tử mảng mà nó tham chiếu."
+    ],
+    "keyPointsEn": [
+      "var is function-scoped (or global-scoped), whereas let and const are block-scoped inside curly braces {}.",
+      "var is hoisted and initialized to undefined; let and const are also hoisted to their block scope but remain uninitialized in the TDZ.",
+      "Accessing a let/const variable inside its TDZ before declaration throws a ReferenceError instead of returning undefined.",
+      "const prevents variable reassignment, but properties of a referenced object or elements of an array can still be mutated."
+    ],
+    "sampleAnswerVi": "var có function scope, hoist kèm giá trị undefined. let và const có block scope, vẫn được hoist nhưng nằm trong TDZ cho đến khi khai báo nên truy cập sớm gây ReferenceError. const không cho gán lại tham chiếu, nhưng object bên trong vẫn sửa được.",
+    "sampleAnswerEn": "var is function-scoped and hoisted as undefined. let and const are block-scoped; they are hoisted into a Temporal Dead Zone until declared, throwing ReferenceError if read early. const blocks reassignment, though referenced objects remain mutable."
+  },
+  {
+    "slug": "v2-js-ts-intern-02",
+    "skillSlug": "javascript-typescript",
+    "role": "frontend",
+    "level": "intern",
+    "topic": "Equality (== vs ===) & Type Coercion",
+    "promptVi": "Sự khác nhau giữa toán tử so sánh == và === trong JavaScript là gì? Nêu một vài trường hợp dễ gây lỗi khi dùng ==.",
+    "promptEn": "What is the difference between == and === in JavaScript, and what are some common pitfalls of using ==?",
+    "hintVi": "Xem xét cơ chế ép kiểu ngầm (type coercion) và cách hai toán tử xử lý null, undefined, chuỗi rỗng hoặc NaN.",
+    "hintEn": "Consider implicit type coercion and how both operators handle null, undefined, empty strings, and NaN.",
+    "keyPointsVi": [
+      "=== (strict equality) so sánh cả kiểu dữ liệu lẫn giá trị mà không ép kiểu ngầm; khác kiểu lập tức trả về false.",
+      "== (loose equality) tự động ép kiểu (type coercion) khi hai vế khác kiểu theo quy tắc Abstract Equality của ECMAScript.",
+      "Một số bẫy thường gặp của ==: '' == 0, '0' == false và [] == '' đều là true; riêng null == undefined là true.",
+      "Lưu ý đặc biệt: NaN === NaN vẫn trả về false (cần dùng Number.isNaN hoặc Object.is), còn +0 === -0 trả về true."
+    ],
+    "keyPointsEn": [
+      "=== (strict equality) compares both type and value without implicit coercion; differing types immediately return false.",
+      "== (loose equality) performs implicit type coercion when operand types differ according to the ECMAScript spec.",
+      "Common == pitfalls include '' == 0, '0' == false, and [] == '' evaluating to true, while null == undefined is also true.",
+      "Edge cases: NaN === NaN is false (use Number.isNaN or Object.is), whereas +0 === -0 evaluates to true."
+    ],
+    "sampleAnswerVi": "=== so sánh cả kiểu và giá trị mà không ép kiểu, giúp tránh bug bất ngờ. == tự ép kiểu ngầm nên dễ gây nhầm lẫn như '' == 0 hay '0' == false đều true. Thực tế nên mặc định dùng ===, chỉ cân nhắc x == null khi muốn kiểm tra cả null lẫn undefined.",
+    "sampleAnswerEn": "=== checks both type and value without coercion, preventing surprises. == coerces differing types, causing quirks like '' == 0 or '0' == false being true. Prefer === by default; x == null is one rare intentional case to match null or undefined."
+  },
+  {
+    "slug": "v2-js-ts-intern-03",
+    "skillSlug": "javascript-typescript",
+    "role": "frontend",
+    "level": "intern",
+    "topic": "Closures & Lexical Scope",
+    "promptVi": "Closure trong JavaScript là gì? Cho ví dụ ứng dụng thực tế và một lỗi phổ biến liên quan đến closure trong vòng lặp.",
+    "promptEn": "What is a closure in JavaScript? Give a practical use case and a common bug involving closures in loops.",
+    "hintVi": "Tập trung vào cách hàm con ghi nhớ môi trường lexical của hàm cha và sự khác biệt giữa var với let trong vòng lặp for.",
+    "hintEn": "Focus on how an inner function remembers its outer lexical environment and how var differs from let in a for loop.",
+    "keyPointsVi": [
+      "Closure là sự kết hợp giữa một hàm và lexical environment bao quanh nơi nó được định nghĩa, cho phép truy cập biến ngoài kể cả khi hàm cha đã return.",
+      "Ứng dụng phổ biến: đóng gói dữ liệu riêng tư (data encapsulation), tạo factory function, debounce/throttle hoặc memoization.",
+      "Lỗi kinh điển: dùng var trong vòng lặp for với setTimeout khiến mọi callback cùng tham chiếu một biến duy nhất sau khi vòng lặp kết thúc.",
+      "Cách khắc phục hiện đại là dùng let trong vòng lặp for để tạo một binding riêng biệt cho mỗi lượt lặp."
+    ],
+    "keyPointsEn": [
+      "A closure bundles a function with its surrounding lexical environment, keeping access to outer variables even after the outer function returns.",
+      "Common uses include private data encapsulation, function factories, debounce/throttle wrappers, and memoization.",
+      "Classic pitfall: using var in a for loop with setTimeout makes every callback share one final variable value after the loop ends.",
+      "The modern fix is using let in the for loop, creating a fresh block-scoped binding per iteration."
+    ],
+    "sampleAnswerVi": "Closure là việc hàm con giữ quyền truy cập tới các biến trong lexical scope của hàm cha ngay cả sau khi hàm cha chạy xong. Nó thường dùng để tạo biến private hoặc hàm factory. Trong vòng lặp for + setTimeout, dùng let thay var giúp mỗi lượt lặp có biến riêng.",
+    "sampleAnswerEn": "A closure lets an inner function keep access to variables from its outer lexical scope after the outer function finishes. It powers private state and factories. In for-loop callbacks, using let instead of var gives each iteration its own binding."
+  },
+  {
+    "slug": "v2-js-ts-intern-04",
+    "skillSlug": "javascript-typescript",
+    "role": "frontend",
+    "level": "intern",
+    "topic": "this Binding & Arrow Functions",
+    "promptVi": "Từ khóa this trong JavaScript được xác định như thế nào? Arrow function xử lý this khác gì so với function thông thường?",
+    "promptEn": "How is the this keyword determined in JavaScript, and how do arrow functions handle this differently from regular functions?",
+    "hintVi": "Nhớ lại thời điểm xác định this (lúc gọi hàm hay lúc định nghĩa) và vai trò của call, apply, bind.",
+    "hintEn": "Recall when this is determined (call-site vs. definition-site) and the role of call, apply, and bind.",
+    "keyPointsVi": [
+      "Với regular function, giá trị this phụ thuộc vào call-site (cách hàm được gọi): gọi như method thì this là object trước dấu chấm.",
+      "Gọi hàm độc lập (default binding) cho this là undefined trong strict mode (hoặc global object ở sloppy mode); gọi với new thì this là instance mới.",
+      "call, apply và bind cho phép chỉ định rõ giá trị this (explicit binding); bind trả về một hàm mới đã cố định this.",
+      "Arrow function không có this riêng mà kế thừa lexical this từ scope bao ngoài lúc định nghĩa và không thể đổi bằng call/apply/bind."
+    ],
+    "keyPointsEn": [
+      "For regular functions, this depends on the call-site: when invoked as a method, this refers to the object before the dot.",
+      "Standalone calls bind this to undefined in strict mode (or the global object otherwise); calling with new binds this to the new instance.",
+      "call, apply, and bind set this explicitly, with bind returning a new function permanently bound to the given context.",
+      "Arrow functions have no own this; they inherit lexical this from their enclosing scope and cannot be rebound via call, apply, or bind."
+    ],
+    "sampleAnswerVi": "Với function thường, this phụ thuộc vào cách gọi: theo object gọi method, theo đối số của call/apply/bind, instance mới khi dùng new, hoặc undefined trong strict mode. Arrow function không có this riêng mà lấy lexical this từ scope bên ngoài.",
+    "sampleAnswerEn": "In regular functions, this is set at call time: the owning object for methods, explicit context via call/apply/bind, a new instance with new, or undefined in strict mode. Arrow functions inherit lexical this from their enclosing scope and ignore rebinding."
+  },
+  {
+    "slug": "v2-js-ts-intern-05",
+    "skillSlug": "javascript-typescript",
+    "role": "frontend",
+    "level": "intern",
+    "topic": "Primitives, References & Cloning",
+    "promptVi": "Phân biệt kiểu dữ liệu nguyên thủy (primitive) và kiểu tham chiếu (reference) trong JavaScript. Shallow copy khác gì với deep copy?",
+    "promptEn": "Distinguish primitive types from reference types in JavaScript. How does a shallow copy differ from a deep copy?",
+    "hintVi": "Suy nghĩ về cách sao chép giá trị khi gán biến và điều gì xảy ra với các object lồng nhau khi dùng spread syntax {...obj}.",
+    "hintEn": "Think about how assignment copies values and what happens to nested objects when using spread syntax {...obj}.",
+    "keyPointsVi": [
+      "Primitive (string, number, boolean, null, undefined, symbol, bigint) là bất biến và được sao chép theo giá trị khi gán.",
+      "Reference types (Object, Array, Function, Map, Set) lưu tham chiếu bộ nhớ; gán biến chỉ sao chép địa chỉ trỏ tới cùng đối tượng.",
+      "Shallow copy ({...obj}, Object.assign, arr.slice) chỉ tạo bản sao tầng ngoài cùng; các object lồng bên trong vẫn dùng chung tham chiếu.",
+      "Deep copy (như structuredClone) sao chép đệ quy toàn bộ object lồng nhau, nhưng structuredClone không clone được function hay DOM node."
+    ],
+    "keyPointsEn": [
+      "Primitives (string, number, boolean, null, undefined, symbol, bigint) are immutable and copied by value on assignment.",
+      "Reference types (Object, Array, Function, Map, Set) copy the memory reference, so both variables point to the same underlying object.",
+      "Shallow copies ({...obj}, Object.assign, arr.slice) duplicate only top-level properties; nested objects still share references.",
+      "Deep copies (such as structuredClone) recursively duplicate nested structures, though structuredClone cannot clone functions or DOM nodes."
+    ],
+    "sampleAnswerVi": "Primitive bất biến và sao chép theo giá trị, còn object/array sao chép theo tham chiếu nên sửa một biến sẽ ảnh hưởng biến kia. Shallow copy như {...obj} chỉ tách tầng đầu, giữ chung tham chiếu lồng nhau; deep copy như structuredClone tách hoàn toàn các tầng.",
+    "sampleAnswerEn": "Primitives are immutable and copied by value; objects and arrays copy references to the same heap object. Shallow copies ({...obj}) only copy top-level fields, keeping nested objects shared, while deep copies like structuredClone clone all nested levels."
+  },
+  {
+    "slug": "v2-js-ts-intern-06",
+    "skillSlug": "javascript-typescript",
+    "role": "frontend",
+    "level": "intern",
+    "topic": "Array Methods (map, filter, reduce, forEach)",
+    "promptVi": "Khi nào nên dùng map, filter, reduce và forEach trong JavaScript? Tại sao cần truyền initialValue cho reduce?",
+    "promptEn": "When should you use map, filter, reduce, and forEach in JavaScript, and why is providing an initialValue to reduce important?",
+    "hintVi": "Chú ý giá trị trả về của từng phương thức, tính bất biến của mảng gốc và trường hợp mảng rỗng với reduce.",
+    "hintEn": "Pay attention to each method's return value, immutability of the original array, and what reduce does on an empty array.",
+    "keyPointsVi": [
+      "map tạo mảng mới cùng độ dài bằng cách biến đổi từng phần tử; không nên dùng map chỉ để chạy side effect mà bỏ qua mảng trả về.",
+      "filter trả về mảng mới chỉ giữ lại các phần tử thỏa điều kiện callback trả về truthy, không làm thay đổi mảng gốc.",
+      "forEach luôn trả về undefined, phù hợp cho side effect (ghi log, cập nhật DOM) và không dừng được bằng break.",
+      "reduce gộp mảng thành một giá trị duy nhất; truyền initialValue tránh TypeError khi mảng rỗng và giữ kiểu accumulator nhất quán."
+    ],
+    "keyPointsEn": [
+      "map returns a new same-length array of transformed items and should not be used solely for side effects.",
+      "filter returns a new array containing only elements whose predicate returns truthy, leaving the original array intact.",
+      "forEach always returns undefined, is intended for side effects, and cannot be exited early with break.",
+      "reduce folds an array into a single value; passing an initialValue avoids a TypeError on empty arrays and guarantees accumulator type."
+    ],
+    "sampleAnswerVi": "Dùng map để biến đổi 1-1 ra mảng mới, filter để lọc phần tử theo điều kiện, reduce để tổng hợp thành một giá trị (tổng, object), và forEach cho side effect vì nó trả về undefined. Luôn truyền initialValue cho reduce để không ném TypeError khi mảng rỗng.",
+    "sampleAnswerEn": "Use map for 1-to-1 transformations, filter to keep matching items, reduce to aggregate into one value, and forEach for side effects since it returns undefined. Always pass an initialValue to reduce so empty arrays do not throw a TypeError."
+  },
+  {
+    "slug": "v2-js-ts-intern-07",
+    "skillSlug": "javascript-typescript",
+    "role": "frontend",
+    "level": "intern",
+    "topic": "Promises & async/await",
+    "promptVi": "Promise có những trạng thái nào? async/await giúp viết code bất đồng bộ tốt hơn Promise chain ra sao và xử lý lỗi thế nào?",
+    "promptEn": "What are the states of a Promise, how does async/await improve readability over Promise chains, and how do you handle errors?",
+    "hintVi": "Nhắc đến tính không thể đổi trạng thái sau khi settled, giá trị trả về của hàm async và khối try/catch.",
+    "hintEn": "Think about Promise immutability once settled, what an async function always returns, and try/catch error handling.",
+    "keyPointsVi": [
+      "Promise có 3 trạng thái: pending, fulfilled và rejected; khi đã settled (fulfilled hoặc rejected) thì trạng thái không bao giờ thay đổi nữa.",
+      "Hàm async luôn trả về một Promise; await tạm dừng thực thi bên trong hàm async cho đến khi Promise đích settled mà không khóa main thread.",
+      "async/await giúp viết luồng bất đồng bộ tuần tự, dễ đọc hơn chuỗi .then() lồng nhau và dễ chia sẻ biến trung gian giữa các bước.",
+      "Lỗi từ await bị reject được bắt bằng try/catch/finally (hoặc .catch() trên Promise trả về); các tác vụ độc lập nên chạy song song bằng Promise.all."
+    ],
+    "keyPointsEn": [
+      "A Promise has three states: pending, fulfilled, and rejected; once settled, its state and value/reason cannot change.",
+      "An async function always returns a Promise; await pauses only that async function until settlement without blocking the main thread.",
+      "async/await flattens nested .then() chains into sequential-looking code and makes sharing intermediate values straightforward.",
+      "Rejected awaited promises are caught with try/catch/finally (or .catch() on the returned promise); run independent tasks concurrently via Promise.all."
+    ],
+    "sampleAnswerVi": "Promise có 3 trạng thái: pending, fulfilled, rejected và cố định sau khi settled. async/await giúp viết code bất đồng bộ tuần tự, bắt lỗi bằng try/catch dễ đọc hơn .then(). Với request độc lập, kết hợp Promise.all để chạy song song.",
+    "sampleAnswerEn": "Promises move from pending to either fulfilled or rejected and stay immutable once settled. async/await builds on Promises to write sequential-style code with try/catch error handling. For independent requests, combine it with Promise.all to avoid waterfalls."
+  },
+  {
+    "slug": "v2-js-ts-intern-08",
+    "skillSlug": "javascript-typescript",
+    "role": "frontend",
+    "level": "intern",
+    "topic": "TypeScript: any vs unknown vs never",
+    "promptVi": "Phân biệt ba kiểu đặc biệt any, unknown và never trong TypeScript. Tại sao nên ưu tiên unknown thay vì any?",
+    "promptEn": "Explain the differences between any, unknown, and never in TypeScript. Why should unknown be preferred over any?",
+    "hintVi": "So sánh mức độ tắt kiểm tra kiểu, yêu cầu type narrowing trước khi sử dụng và tình huống biểu diễn giá trị không thể xảy ra.",
+    "hintEn": "Compare how each affects type checking, narrowing requirements before usage, and representing impossible values.",
+    "keyPointsVi": [
+      "any tắt hoàn toàn trình kiểm tra kiểu của TypeScript, cho phép gọi thuộc tính/phương thức bất kỳ và dễ gây lỗi runtime.",
+      "unknown là top type an toàn kiểu: nhận mọi giá trị nhưng bắt buộc phải thu hẹp kiểu (type narrowing) trước khi thao tác.",
+      "never là bottom type biểu diễn giá trị không bao giờ xảy ra, ví dụ hàm luôn ném lỗi, vòng lặp vô hạn hoặc nhánh thừa trong kiểm tra exhaustiveness.",
+      "Ưu tiên unknown cho dữ liệu bên ngoài (API JSON, khối catch) để compiler buộc kiểm tra hợp lệ trước khi dùng."
+    ],
+    "keyPointsEn": [
+      "any disables TypeScript's type checker for that value, allowing arbitrary property access and risking runtime crashes.",
+      "unknown is the type-safe top type: it accepts any value but forces type narrowing before performing operations on it.",
+      "never is the bottom type for values that never occur, such as functions that always throw, infinite loops, or exhaustive checks.",
+      "Prefer unknown for untrusted data (API responses, catch errors) so the compiler enforces runtime validation before use."
+    ],
+    "sampleAnswerVi": "any tắt kiểm tra kiểu nên dễ gây lỗi runtime. unknown nhận mọi giá trị nhưng bắt buộc narrow kiểu (typeof, instanceof, schema) trước khi dùng nên rất an toàn. never biểu diễn giá trị không thể xảy ra, như hàm luôn throw hoặc nhánh exhaustive.",
+    "sampleAnswerEn": "any disables type checking and risks runtime crashes. unknown accepts any value but requires narrowing before use, making it safe for API data or catch blocks. never represents impossible values, like functions that always throw or exhaustive checks."
+  },
+  {
+    "slug": "v2-js-ts-intern-09",
+    "skillSlug": "javascript-typescript",
+    "role": "frontend",
+    "level": "intern",
+    "topic": "TypeScript: interface vs type",
+    "promptVi": "So sánh interface và type alias trong TypeScript. Khi nào bạn bắt buộc hoặc nên chọn một trong hai?",
+    "promptEn": "Compare interface and type aliases in TypeScript. When must you or should you choose one over the other?",
+    "hintVi": "Nghĩ đến declaration merging, khả năng khai báo union/tuple/primitive và cách mở rộng cấu trúc object.",
+    "hintEn": "Consider declaration merging, representing unions/tuples/primitives, and how object shapes are extended.",
+    "keyPointsVi": [
+      "Cả interface và type đều mô tả cấu trúc object, hàm và có thể được class implement (khi type đại diện cho object shape xác định).",
+      "interface hỗ trợ declaration merging (khai báo trùng tên tự gộp thuộc tính) và kế thừa qua từ khóa extends — hữu ích khi mở rộng kiểu thư viện.",
+      "type linh hoạt hơn vì biểu diễn được union (A | B), intersection (A & B), primitive alias, tuple và mapped/conditional types.",
+      "Thực tế nên dùng type cho union/utility/composition và giữ quy ước nhất quán (interface hoặc type) cho object/props trong dự án."
+    ],
+    "keyPointsEn": [
+      "Both interface and type can describe object and function shapes, and classes can implement either (for statically known object shapes).",
+      "interface supports declaration merging and extends syntax, making it useful for public library APIs and module augmentation.",
+      "type is more versatile: it can express unions, intersections, primitives, tuples, and mapped or conditional types.",
+      "Use type whenever unions or type-level transformations are needed, and follow a consistent convention for object shapes across the codebase."
+    ],
+    "sampleAnswerVi": "Cả hai đều mô tả được object shape. interface hỗ trợ declaration merging và extends, rất hợp để mở rộng kiểu thư viện; còn type biểu diễn được union, tuple, primitive và mapped types mà interface không làm được. Dự án nên chọn một quy ước nhất quán cho object.",
+    "sampleAnswerEn": "Both describe object shapes. interface supports declaration merging and extends, which helps with library augmentation, while type can represent unions, tuples, primitives, and mapped types. Use type for unions/utilities and stay consistent for objects."
+  },
+  {
+    "slug": "v2-js-ts-intern-10",
+    "skillSlug": "javascript-typescript",
+    "role": "frontend",
+    "level": "intern",
+    "topic": "TypeScript: Union Types & Type Narrowing",
+    "promptVi": "Type narrowing trong TypeScript là gì? Trình bày các cách phổ biến để thu hẹp một union type an toàn mà không dùng type assertion (as).",
+    "promptEn": "What is type narrowing in TypeScript? Explain common ways to safely narrow a union type without using type assertions (as).",
+    "hintVi": "Nhớ lại các kiểm tra runtime mà TypeScript hiểu được thông qua control-flow analysis.",
+    "hintEn": "Recall runtime checks that TypeScript's control-flow analysis understands automatically.",
+    "keyPointsVi": [
+      "Type narrowing là quá trình TypeScript phân tích luồng điều khiển (control-flow analysis) để thu hẹp union type về kiểu cụ thể hơn trong từng nhánh.",
+      "Các type guard dựng sẵn gồm typeof (cho primitive), instanceof (cho class), toán tử in (kiểm tra thuộc tính) và Array.isArray().",
+      "Discriminated union dùng một thuộc tính literal chung (như kind/status) để thu hẹp chính xác qua switch hoặc if.",
+      "Có thể viết custom type predicate dạng (value is User) khi cần logic kiểm tra phức tạp thay vì ép kiểu rủi ro bằng as."
+    ],
+    "keyPointsEn": [
+      "Type narrowing is TypeScript's control-flow analysis refining a union type into a more specific type within conditional branches.",
+      "Built-in guards include typeof (primitives), instanceof (class instances), the in operator (property checks), and Array.isArray().",
+      "Discriminated unions share a literal tag field (like kind or status) so switch/if statements narrow cleanly.",
+      "Custom type predicates (value is User) encapsulate complex runtime checks safely instead of bypassing the compiler with as."
+    ],
+    "sampleAnswerVi": "Type narrowing giúp TypeScript tự thu hẹp union type dựa trên kiểm tra runtime. Ta dùng typeof cho primitive, instanceof cho class, toán tử in cho thuộc tính, Array.isArray, discriminated union hoặc custom type predicate (x is Type) thay vì ép kiểu as.",
+    "sampleAnswerEn": "Type narrowing lets TypeScript refine a union type using runtime checks via control-flow analysis. Common tools are typeof, instanceof, the in operator, Array.isArray, discriminated unions, and custom type predicates (x is Type) instead of unsafe as casts."
+  },
+  {
+    "slug": "v2-js-ts-fresher-01",
+    "skillSlug": "javascript-typescript",
+    "role": "frontend",
+    "level": "fresher",
+    "topic": "Event Loop: Microtasks & Macrotasks",
+    "promptVi": "Giải thích cách Event Loop hoạt động trong trình duyệt và thứ tự ưu tiên giữa Call Stack, Microtask Queue và Task (Macrotask) Queue.",
+    "promptEn": "Explain how the browser Event Loop works and the execution order between the Call Stack, Microtask Queue, and Task (Macrotask) Queue.",
+    "hintVi": "Xác định Promise.then và setTimeout(..., 0) nằm ở hàng đợi nào và thời điểm hàng đợi microtask được xả hết.",
+    "hintEn": "Identify which queues Promise.then and setTimeout(..., 0) enter and when the microtask queue is drained.",
+    "keyPointsVi": [
+      "JavaScript chạy đơn luồng trên Call Stack; các tác vụ bất đồng bộ (timer, fetch, DOM event) do Web APIs xử lý rồi đẩy callback vào hàng đợi.",
+      "Sau mỗi task (macrotask như setTimeout, click event) và khi Call Stack rỗng, Event Loop xả toàn bộ Microtask Queue (Promise.then/catch/finally, queueMicrotask, MutationObserver).",
+      "Microtask mới được tạo trong lúc chạy microtask cũng chạy ngay trong lượt đó trước khi trình duyệt render hoặc lấy macrotask kế tiếp.",
+      "Nếu microtask tự gọi đệ quy liên tục sẽ gây starvation (chặn render UI và các macrotask khác)."
+    ],
+    "keyPointsEn": [
+      "JavaScript executes single-threaded on the Call Stack; async work (timers, fetch, DOM events) runs in Web APIs and queues callbacks.",
+      "After each task (macrotask like setTimeout or click) once the Call Stack clears, the Event Loop drains the entire Microtask Queue (Promise callbacks, queueMicrotask, MutationObserver).",
+      "Microtasks scheduled during a microtask run in the same checkpoint before rendering or picking the next macrotask.",
+      "Recursively queuing microtasks can starve the event loop, blocking UI rendering and pending macrotasks."
+    ],
+    "sampleAnswerVi": "JS chạy hết Call Stack trước. Sau mỗi macrotask (setTimeout, DOM event), Event Loop xả hết Microtask Queue (Promise.then, queueMicrotask) rồi mới render và chạy macrotask kế tiếp. Vì vậy Promise.then luôn chạy trước setTimeout(..., 0).",
+    "sampleAnswerEn": "JS clears the Call Stack first. After each macrotask (setTimeout, DOM events), the Event Loop drains the entire Microtask Queue (Promise callbacks, queueMicrotask) before rendering or starting the next macrotask, so Promise.then runs before setTimeout(..., 0)."
+  },
+  {
+    "slug": "v2-js-ts-fresher-02",
+    "skillSlug": "javascript-typescript",
+    "role": "frontend",
+    "level": "fresher",
+    "topic": "Prototypes & Prototypal Inheritance",
+    "promptVi": "Cơ chế kế thừa dựa trên Prototype (Prototypal Inheritance) trong JavaScript hoạt động ra sao? ES6 class có thay đổi cơ chế này không?",
+    "promptEn": "How does prototypal inheritance work in JavaScript, and does ES6 class syntax change this underlying mechanism?",
+    "hintVi": "Phân biệt chuỗi tìm kiếm [[Prototype]] của object với thuộc tính .prototype của constructor function.",
+    "hintEn": "Distinguish an object's [[Prototype]] lookup chain from a constructor function's .prototype property.",
+    "keyPointsVi": [
+      "Mỗi object có một liên kết nội bộ [[Prototype]] (truy cập chuẩn bằng Object.getPrototypeOf) trỏ tới prototype của nó.",
+      "Khi đọc một thuộc tính không có trên object, engine lần ngược theo prototype chain cho tới khi tìm thấy hoặc chạm null (trả về undefined).",
+      "Thuộc tính Fn.prototype là object dùng làm [[Prototype]] cho mọi instance tạo bởi new Fn(), giúp chia sẻ method tiết kiệm bộ nhớ.",
+      "ES6 class chủ yếu là syntactic sugar trên prototype inheritance (kèm các ràng buộc như luôn strict mode và bắt buộc gọi bằng new)."
+    ],
+    "keyPointsEn": [
+      "Every object has an internal [[Prototype]] link (read via Object.getPrototypeOf) pointing to its prototype object.",
+      "Property lookup traverses the prototype chain upward until the key is found or the chain reaches null, returning undefined.",
+      "Fn.prototype is the object assigned as [[Prototype]] to instances created with new Fn(), letting instances share methods efficiently.",
+      "ES6 class is syntax built over prototypes, adding stricter rules like strict mode by default and requiring invocation with new."
+    ],
+    "sampleAnswerVi": "Mỗi object có liên kết [[Prototype]] tạo prototype chain kết thúc tại null. Khi đọc thuộc tính không có sẵn, JS tìm dần lên chuỗi này. Method trên Constructor.prototype được mọi instance dùng chung; ES6 class chỉ là cú pháp gọn hơn trên cùng cơ chế.",
+    "sampleAnswerEn": "Every object has an internal [[Prototype]] link forming a chain ending at null. Missing property lookups walk up this chain. Methods on Constructor.prototype are shared across instances; ES6 classes are cleaner syntax over this same prototype mechanism."
+  },
+  {
+    "slug": "v2-js-ts-fresher-03",
+    "skillSlug": "javascript-typescript",
+    "role": "frontend",
+    "level": "fresher",
+    "topic": "Promise Combinators",
+    "promptVi": "So sánh Promise.all, Promise.allSettled, Promise.race và Promise.any. Nêu tình huống thực tế phù hợp cho từng phương thức.",
+    "promptEn": "Compare Promise.all, Promise.allSettled, Promise.race, and Promise.any, and give a real-world use case for each.",
+    "hintVi": "Chú ý điều kiện hoàn tất (fulfill) và điều kiện thất bại sớm (short-circuit) của từng combinator.",
+    "hintEn": "Focus on each combinator's fulfillment condition and whether it short-circuits on rejection or fulfillment.",
+    "keyPointsVi": [
+      "Promise.all chờ tất cả fulfill, nhưng reject ngay lập tức khi có 1 promise thất bại (fail-fast) — phù hợp khi mọi dữ liệu đều bắt buộc.",
+      "Promise.allSettled luôn chờ toàn bộ xong và trả về mảng {status, value | reason} — phù hợp dashboard tải nhiều widget độc lập.",
+      "Promise.race settled theo promise đầu tiên xong (dù fulfill hay reject) — thường dùng để gắn timeout cho một request.",
+      "Promise.any fulfill theo promise thành công đầu tiên, chỉ reject với AggregateError khi tất cả đều lỗi — phù hợp gọi mirror/CDN dự phòng."
+    ],
+    "keyPointsEn": [
+      "Promise.all resolves when all succeed and short-circuits on the first rejection (fail-fast) — ideal when every result is required.",
+      "Promise.allSettled waits for every promise and returns {status, value | reason} objects — ideal for independent dashboard widgets.",
+      "Promise.race settles with the first settled promise (fulfilled or rejected) — commonly used to implement request timeouts.",
+      "Promise.any resolves with the first fulfillment and rejects with AggregateError only if all fail — useful for redundant mirror endpoints."
+    ],
+    "sampleAnswerVi": "Promise.all cần tất cả thành công và reject ngay nếu 1 cái fail. Promise.allSettled chờ toàn bộ và trả kết quả từng tác vụ. Promise.race lấy promise xong sớm nhất (dùng cho timeout), còn Promise.any lấy promise thành công đầu tiên.",
+    "sampleAnswerEn": "Promise.all requires every promise to succeed and fails fast on one error. Promise.allSettled waits for all and reports each outcome. Promise.race takes the first settled result (great for timeouts), while Promise.any takes the first fulfilled promise."
+  },
+  {
+    "slug": "v2-js-ts-fresher-04",
+    "skillSlug": "javascript-typescript",
+    "role": "frontend",
+    "level": "fresher",
+    "topic": "Debounce vs Throttle",
+    "promptVi": "Phân biệt kỹ thuật Debounce và Throttle trong Frontend. Cho ví dụ tình huống cụ thể cần dùng mỗi kỹ thuật.",
+    "promptEn": "Explain the difference between Debounce and Throttle in frontend development, with a concrete use case for each.",
+    "hintVi": "So sánh nhịp thực thi khi sự kiện bắn ra liên tục: chờ người dùng dừng hẳn hay giới hạn tần suất định kỳ.",
+    "hintEn": "Contrast execution timing under continuous events: waiting for a pause vs. capping execution rate per interval.",
+    "keyPointsVi": [
+      "Debounce trì hoãn gọi hàm cho đến khi sự kiện ngừng kích hoạt trong một khoảng thời gian liên tục (mỗi lần kích hoạt mới sẽ reset timer).",
+      "Throttle giới hạn hàm chỉ được thực thi tối đa một lần trong mỗi khoảng thời gian cố định dù sự kiện vẫn liên tục xảy ra.",
+      "Debounce phù hợp cho ô tìm kiếm autocomplete, validate input khi ngừng gõ hoặc tính lại layout sau khi kéo xong resize.",
+      "Throttle phù hợp cho sự kiện scroll (infinite scroll, thanh tiến độ đọc), mousemove hoặc chống bấm liên tiếp nút gửi."
+    ],
+    "keyPointsEn": [
+      "Debounce delays execution until a quiet period passes after the last trigger, resetting its timer on every new event.",
+      "Throttle caps execution to at most once per fixed time interval while events continue firing.",
+      "Debounce fits search autocomplete, input validation after typing pauses, or post-resize recalculations.",
+      "Throttle fits scroll listeners (infinite scroll, progress bars), mousemove tracking, or rate-limiting rapid button clicks."
+    ],
+    "sampleAnswerVi": "Debounce chỉ chạy hàm sau khi người dùng dừng thao tác đủ thời gian chờ (reset timer mỗi lần bắn event), rất hợp cho ô search API. Throttle chạy định kỳ tối đa 1 lần mỗi khoảng thời gian, hợp cho sự kiện scroll hoặc resize cần phản hồi đều đặn.",
+    "sampleAnswerEn": "Debounce waits until events stop firing for a set delay before running, making it ideal for search autocomplete. Throttle ensures a handler runs at most once per interval during continuous events, fitting scroll tracking or drag updates."
+  },
+  {
+    "slug": "v2-js-ts-fresher-05",
+    "skillSlug": "javascript-typescript",
+    "role": "frontend",
+    "level": "fresher",
+    "topic": "ES Modules vs CommonJS",
+    "promptVi": "So sánh ES Modules (import/export) và CommonJS (require/module.exports). Tại sao bundler hiện đại ưu tiên ES Modules để tối ưu bundle?",
+    "promptEn": "Compare ES Modules (import/export) with CommonJS (require/module.exports). Why do modern bundlers prefer ES Modules for bundle optimization?",
+    "hintVi": "Liên hệ giữa cấu trúc import tĩnh/động với khả năng tree-shaking và cách truyền binding giữa module.",
+    "hintEn": "Connect static vs. dynamic module structure with tree-shaking and live bindings vs. copied values.",
+    "keyPointsVi": [
+      "ES Modules (ESM) có cấu trúc tĩnh (import/export ở top-level), cho phép bundler phân tích ở thời điểm build để tree-shaking loại bỏ dead code.",
+      "CommonJS nạp module động lúc runtime bằng require() (có thể đặt trong if/hàm), gây khó khăn cho việc phân tích tĩnh và tree-shaking.",
+      "ESM xuất ra live read-only bindings (giá trị cập nhật khi module gốc thay đổi), còn CommonJS xuất ra bản sao giá trị (hoặc tham chiếu object).",
+      "ESM mặc định chạy ở strict mode, hỗ trợ nạp bất đồng bộ và top-level await, chuẩn hóa trên cả trình duyệt lẫn Node.js."
+    ],
+    "keyPointsEn": [
+      "ES Modules (ESM) have static top-level import/export syntax, enabling bundlers to perform build-time tree-shaking of unused exports.",
+      "CommonJS loads modules dynamically and synchronously at runtime via require(), making static dead-code elimination difficult.",
+      "ESM exports live read-only bindings that reflect updates in the source module, whereas CommonJS exports copied values.",
+      "ESM always runs in strict mode, supports async loading and top-level await, and is standard in both browsers and Node.js."
+    ],
+    "sampleAnswerVi": "ESM dùng cú pháp import/export tĩnh ở top-level nên bundler như Vite/Rollup có thể tree-shaking bỏ code thừa khi build, đồng thời xuất live binding và chạy strict mode mặc định. CommonJS dùng require() động lúc runtime nên khó tối ưu dung lượng bundle.",
+    "sampleAnswerEn": "ESM uses static top-level import/export syntax, allowing bundlers like Vite to tree-shake unused code at build time; it also provides live bindings and strict mode by default. CommonJS uses dynamic runtime require(), hindering static optimization."
+  },
+  {
+    "slug": "v2-js-ts-fresher-06",
+    "skillSlug": "javascript-typescript",
+    "role": "frontend",
+    "level": "fresher",
+    "topic": "Memory Leaks & Garbage Collection",
+    "promptVi": "Garbage Collection trong JavaScript hoạt động theo nguyên tắc nào? Kể tên các nguyên nhân gây memory leak phổ biến trên Frontend và cách phòng tránh.",
+    "promptEn": "How does JavaScript Garbage Collection work, and what are common causes of memory leaks in frontend apps and how do you prevent them?",
+    "hintVi": "Nghĩ về khái niệm reachability (tính truy cập được từ gốc), event listener chưa gỡ, timer và WeakMap.",
+    "hintEn": "Think about reachability from GC roots, unremoved event listeners, timers, and the role of WeakMap.",
+    "keyPointsVi": [
+      "JS engine dùng thuật toán mark-and-sweep dựa trên reachability: các đối tượng không còn đường tham chiếu nào từ roots (global, call stack) sẽ được thu hồi.",
+      "Nguyên nhân leak phổ biến: quên removeEventListener, quên clearInterval/clearTimeout, hoặc giữ tham chiếu tới detached DOM nodes.",
+      "Closure vô tình giữ tham chiếu tới biến lớn trong scope cha hoặc cache toàn cục tăng vô hạn không có cơ chế eviction cũng gây tràn bộ nhớ.",
+      "Phòng tránh bằng cleanup khi unmount component, tránh biến global ngoài ý muốn, dùng WeakMap/WeakSet cho metadata theo object và đo bằng Chrome DevTools Memory."
+    ],
+    "keyPointsEn": [
+      "JS engines use mark-and-sweep GC based on reachability: objects unreachable from roots (globals, active stack) are reclaimed.",
+      "Common leaks include unremoved event listeners, uncleared timers/intervals, and JS references to detached DOM nodes.",
+      "Closures accidentally retaining large outer scopes or unbounded in-memory caches also prevent memory from being freed.",
+      "Prevent leaks by cleaning up listeners/timers on unmount, using WeakMap/WeakSet for object metadata, and profiling with DevTools Heap Snapshots."
+    ],
+    "sampleAnswerVi": "JS thu gom rác bằng mark-and-sweep theo reachability từ roots. Leak hay gặp do quên gỡ event listener/timer, giữ detached DOM node hoặc cache vô hạn. Phòng tránh bằng cleanup khi unmount, dùng WeakMap cho metadata và kiểm tra bằng DevTools Heap Snapshot.",
+    "sampleAnswerEn": "JS GC uses mark-and-sweep reachability from roots. Common frontend leaks come from unremoved listeners, active intervals, detached DOM references, and unbounded caches. Prevent them with unmount cleanup, WeakMap metadata, and DevTools Heap Snapshots."
+  },
+  {
+    "slug": "v2-js-ts-fresher-07",
+    "skillSlug": "javascript-typescript",
+    "role": "frontend",
+    "level": "fresher",
+    "topic": "TypeScript Generics & Constraints",
+    "promptVi": "Generics trong TypeScript giải quyết vấn đề gì? Giải thích cách kết hợp extends và keyof để viết hàm truy xuất thuộc tính an toàn kiểu.",
+    "promptEn": "What problem do TypeScript Generics solve? Explain how extends and keyof work together to write type-safe property accessors.",
+    "hintVi": "Suy nghĩ về việc giữ mối liên hệ giữa kiểu đầu vào và đầu ra thay vì dùng any, cùng giới hạn key hợp lệ của object.",
+    "hintEn": "Think about preserving input-to-output type relationships instead of using any, and constraining valid object keys.",
+    "keyPointsVi": [
+      "Generics tham số hóa kiểu dữ liệu giúp tái sử dụng hàm/component/kiểu cho nhiều loại dữ liệu mà vẫn giữ nguyên type safety giữa đầu vào và đầu ra.",
+      "Ràng buộc T extends SomeType giới hạn kiểu truyền vào phải có các thuộc tính tối thiểu để sử dụng an toàn bên trong thân hàm.",
+      "Kết hợp K extends keyof T đảm bảo tham số key chỉ nhận tên thuộc tính tồn tại trên T, còn kiểu trả về T[K] tự suy luận chính xác kiểu giá trị đó.",
+      "Ví dụ function getProp<T, K extends keyof T>(obj: T, key: K): T[K] sẽ báo lỗi ngay lúc compile nếu truyền sai tên thuộc tính."
+    ],
+    "keyPointsEn": [
+      "Generics parameterize types so functions and components stay reusable while preserving type relationships between inputs and outputs.",
+      "Constraints like T extends SomeType require type arguments to satisfy a minimum shape before accessing members safely.",
+      "Combining K extends keyof T restricts keys to valid property names of T, and indexed access T[K] infers the exact property value type.",
+      "For example, getProp<T, K extends keyof T>(obj: T, key: K): T[K] catches invalid property names at compile time."
+    ],
+    "sampleAnswerVi": "Generics giúp viết hàm/type tái sử dụng mà vẫn giữ chặt mối liên hệ kiểu giữa đầu vào và đầu ra thay vì dùng any. Khi viết getProp<T, K extends keyof T>(obj: T, key: K): T[K], keyof T ràng buộc key hợp lệ và T[K] suy luận đúng kiểu giá trị trả về.",
+    "sampleAnswerEn": "Generics enable reusable functions and types while preserving exact input-to-output type relationships instead of falling back to any. With getProp<T, K extends keyof T>(obj: T, key: K): T[K], keyof T validates the key and T[K] infers the exact return type."
+  },
+  {
+    "slug": "v2-js-ts-fresher-08",
+    "skillSlug": "javascript-typescript",
+    "role": "frontend",
+    "level": "fresher",
+    "topic": "TypeScript Utility Types",
+    "promptVi": "Trình bày công dụng của các Utility Types phổ biến như Partial, Pick, Omit, Record và ReturnType trong TypeScript khi xây dựng ứng dụng thực tế.",
+    "promptEn": "Explain the purpose of common TypeScript Utility Types such as Partial, Pick, Omit, Record, and ReturnType in real-world applications.",
+    "hintVi": "Liên hệ với việc tái sử dụng một model gốc (ví dụ User) cho payload cập nhật, form tạo mới hoặc bảng ánh xạ.",
+    "hintEn": "Relate them to deriving update payloads, creation forms, or lookup maps from a single source model like User.",
+    "keyPointsVi": [
+      "Partial<T> biến mọi thuộc tính của T thành optional — rất tiện cho payload PATCH/update chỉ gửi một phần dữ liệu.",
+      "Pick<T, K> chọn lọc một số thuộc tính cụ thể, còn Omit<T, K> loại bỏ thuộc tính không cần (như Omit<User, 'id'> cho form tạo mới).",
+      "Record<K, V> tạo kiểu object ánh xạ từ tập key K (thường là union literal) sang giá trị kiểu V, đảm bảo đủ mọi khóa.",
+      "ReturnType<typeof fn> suy luận kiểu trả về của hàm, giúp các biến đổi kiểu luôn bám sát single source of truth và tránh lặp khai báo."
+    ],
+    "keyPointsEn": [
+      "Partial<T> marks all properties of T optional, fitting PATCH or partial update payloads cleanly.",
+      "Pick<T, K> selects a subset of properties while Omit<T, K> excludes specific ones (e.g., Omit<User, 'id'> for creation DTOs).",
+      "Record<K, V> constructs a typed map from key set K (often a string union) to values of type V, ensuring exhaustive keys.",
+      "ReturnType<typeof fn> derives a function's return type, keeping derived types synced with a single source of truth."
+    ],
+    "sampleAnswerVi": "Utility Types giúp suy dẫn kiểu mới từ model gốc thay vì khai báo trùng lặp: Partial<T> cho PATCH payload, Omit<User, 'id'> cho form tạo mới, Pick<T, K> cho card tóm tắt, Record<K, V> cho bảng ánh xạ, và ReturnType<typeof fn> lấy kiểu trả về của hàm.",
+    "sampleAnswerEn": "Utility Types derive new types from one source of truth without duplication: Partial<T> for PATCH payloads, Omit<User, 'id'> for create forms, Pick<T, K> for summaries, Record<K, V> for typed maps, and ReturnType<typeof fn> for inferred return types."
+  },
+  {
+    "slug": "v2-js-ts-fresher-09",
+    "skillSlug": "javascript-typescript",
+    "role": "frontend",
+    "level": "fresher",
+    "topic": "Discriminated Unions & Exhaustiveness",
+    "promptVi": "Discriminated Union trong TypeScript là gì và làm thế nào để dùng kiểu never nhằm kiểm tra exhaustiveness khi xử lý trạng thái UI?",
+    "promptEn": "What is a Discriminated Union in TypeScript, and how do you use the never type for exhaustiveness checking when modeling UI state?",
+    "hintVi": "So sánh việc tách các biến isLoading/error/data rời rạc với việc gộp thành union có chung một thuộc tính tag.",
+    "hintEn": "Compare separate isLoading/error/data flags with a union sharing a common literal tag property.",
+    "keyPointsVi": [
+      "Discriminated union gồm các object type có chung một thuộc tính literal (discriminant như status: 'loading' | 'success' | 'error').",
+      "Cách mô hình hóa này loại bỏ các trạng thái vô lý (như vừa isLoading: true vừa có error và data cùng lúc).",
+      "Trong nhánh switch theo discriminant, TypeScript tự thu hẹp để chỉ cho phép truy cập data ở nhánh 'success' và error ở nhánh 'error'.",
+      "Đặt const _check: never = state trong nhánh default giúp compiler báo lỗi ngay nếu sau này thêm trạng thái mới mà quên xử lý."
+    ],
+    "keyPointsEn": [
+      "A discriminated union combines object types sharing a common literal discriminant property (e.g., status: 'loading' | 'success' | 'error').",
+      "It eliminates impossible state combinations such as having isLoading: true alongside both data and an error simultaneously.",
+      "Switching on the discriminant narrows each branch so data is only accessible under 'success' and error under 'error'.",
+      "Assigning the remaining value to never in the default branch forces a compile-time error if a new union variant is later left unhandled."
+    ],
+    "sampleAnswerVi": "Discriminated union gắn thuộc tính literal chung (như status: 'loading' | 'success' | 'error') cho mỗi nhánh để loại trạng thái vô lý. Khi switch theo status và gán default cho never, TypeScript sẽ báo lỗi compile ngay nếu quên xử lý trạng thái mới.",
+    "sampleAnswerEn": "A discriminated union pairs each state branch with a literal tag like status: 'loading' | 'success' | 'error', making impossible states unrepresentable. Assigning the default branch to never lets the compiler flag any new variant you forget to handle."
+  },
+  {
+    "slug": "v2-js-ts-fresher-10",
+    "skillSlug": "javascript-typescript",
+    "role": "frontend",
+    "level": "fresher",
+    "topic": "readonly, as const & satisfies",
+    "promptVi": "Phân biệt vai trò của readonly, as const và toán tử satisfies trong TypeScript. Khi nào satisfies tốt hơn type annotation thông thường?",
+    "promptEn": "Distinguish readonly, as const, and the satisfies operator in TypeScript. When is satisfies better than a regular type annotation?",
+    "hintVi": "Chú ý sự đánh đổi giữa việc kiểm tra hợp lệ theo kiểu rộng và việc giữ nguyên kiểu literal cụ thể do TypeScript suy luận.",
+    "hintEn": "Consider the trade-off between validating against a broader type and preserving specific inferred literal types.",
+    "keyPointsVi": [
+      "readonly (và Readonly<T>) ngăn sửa thuộc tính/mảng lúc compile ở mức nông (shallow), không tự động đóng băng object ở runtime.",
+      "as const biến biểu thức thành sâu bất biến (deeply readonly) và giữ nguyên literal types (ví dụ mảng thành readonly tuple).",
+      "Type annotation thông thường (: Record<string, string | number>) làm rộng kiểu (widen), mất đi thông tin khóa hoặc kiểu cụ thể từng trường.",
+      "satisfies (TS 4.9+) vừa xác thực giá trị khớp với kiểu mục tiêu, vừa giữ nguyên kiểu suy luận cụ thể để autocomplete và gọi method chính xác."
+    ],
+    "keyPointsEn": [
+      "readonly (and Readonly<T>) prevents property or array mutation at compile time (shallowly) without freezing values at runtime.",
+      "as const makes an expression deeply readonly and narrows values to exact literal types (turning arrays into readonly tuples).",
+      "A standard type annotation widens the inferred type, losing knowledge of exact keys or specific property types.",
+      "satisfies (TS 4.9+) validates conformance to a target type while preserving the narrow inferred type for accurate autocomplete and member access."
+    ],
+    "sampleAnswerVi": "readonly cấm sửa thuộc tính tầng nông lúc compile, còn as const tạo literal type bất biến sâu. Khác với type annotation làm rộng kiểu (widening), satisfies vừa kiểm tra khớp kiểu mục tiêu vừa giữ nguyên kiểu suy luận chi tiết của từng khóa.",
+    "sampleAnswerEn": "readonly blocks shallow mutation at compile time, while as const creates deeply readonly literal types. Unlike a regular type annotation that widens the value, satisfies validates conformance to a target type while keeping each key's narrow inferred type."
+  },
+  {
+    "slug": "v2-react-intern-01",
+    "skillSlug": "react",
+    "role": "frontend",
+    "level": "intern",
+    "topic": "JSX, Virtual DOM & Declarative UI",
+    "promptVi": "JSX là gì và React cập nhật giao diện theo cơ chế khai báo (declarative) với Virtual DOM / Reconciliation như thế nào?",
+    "promptEn": "What is JSX, and how does React update the UI declaratively using the Virtual DOM and reconciliation?",
+    "hintVi": "Nghĩ đến việc JSX được biên dịch thành gì và vì sao React không vẽ lại toàn bộ DOM thật mỗi lần state thay đổi.",
+    "hintEn": "Think about what JSX compiles to and why React avoids rebuilding the entire real DOM on every state update.",
+    "keyPointsVi": [
+      "JSX là cú pháp mở rộng của JavaScript được biên dịch thành lời gọi tạo React element (plain JS object mô tả cấu trúc UI).",
+      "React theo hướng declarative: lập trình viên mô tả UI theo state hiện tại thay vì tự thao tác DOM thủ công qua các bước imperative.",
+      "Khi state/props đổi, React tạo cây React element mới và so sánh (reconciliation / diffing) với cây trước đó trong bộ nhớ.",
+      "React chỉ áp dụng những thay đổi tối thiểu cần thiết (commit phase) lên real DOM, giúp code dễ bảo trì và cập nhật hiệu quả."
+    ],
+    "keyPointsEn": [
+      "JSX is a JavaScript syntax extension compiled into React element creation calls returning plain JS objects describing the UI.",
+      "React is declarative: you describe what the UI should look like for a given state instead of manually mutating the DOM step by step.",
+      "When state or props change, React builds a new element tree and diffs it against the previous tree during reconciliation.",
+      "React then commits only the minimal necessary DOM mutations, keeping UI updates predictable and maintainable."
+    ],
+    "sampleAnswerVi": "JSX là cú pháp giống HTML được biên dịch thành các React element (object JS). Khi state thay đổi, bạn chỉ mô tả UI mong muốn; React so sánh cây element mới với cây cũ (reconciliation) rồi chỉ cập nhật đúng những node DOM thật sự thay đổi.",
+    "sampleAnswerEn": "JSX compiles to plain JS objects called React elements. Instead of manual DOM updates, you declare the UI for the current state; React diffs the new element tree against the previous one during reconciliation and commits only the minimal DOM changes."
+  },
+  {
+    "slug": "v2-react-intern-02",
+    "skillSlug": "react",
+    "role": "frontend",
+    "level": "intern",
+    "topic": "Props vs State & One-Way Data Flow",
+    "promptVi": "Phân biệt props và state trong React. Luồng dữ liệu một chiều (one-way data flow) mang lại lợi ích gì?",
+    "promptEn": "Compare props and state in React. What benefits does one-way data flow provide?",
+    "hintVi": "Xem xét quyền sở hữu dữ liệu, khả năng thay đổi trực tiếp và cách component con thông báo thay đổi ngược lên cha.",
+    "hintEn": "Consider data ownership, mutability, and how a child component communicates changes back up to its parent.",
+    "keyPointsVi": [
+      "Props là dữ liệu đầu vào truyền từ component cha xuống con và có tính read-only (component con không được sửa trực tiếp props).",
+      "State là dữ liệu nội bộ do chính component sở hữu và quản lý (qua useState/useReducer); thay đổi state kích hoạt re-render.",
+      "Luồng dữ liệu một chiều (top-down): dữ liệu đi từ cha xuống con qua props, còn sự kiện đi ngược lên cha thông qua callback props.",
+      "Nhờ nguồn dữ liệu rõ ràng, việc truy vết nguồn gốc thay đổi UI và debug lỗi trở nên dễ đoán hơn nhiều."
+    ],
+    "keyPointsEn": [
+      "Props are read-only inputs passed from parent to child; a child component must never mutate its props directly.",
+      "State is mutable data owned by the component itself (via useState/useReducer); updating state schedules a re-render.",
+      "One-way data flow sends data top-down through props and notifies parents of user actions upward via callback props.",
+      "Having a single clear direction makes state changes predictable and significantly easier to trace and debug."
+    ],
+    "sampleAnswerVi": "Props là dữ liệu read-only truyền từ cha xuống con, còn state là dữ liệu riêng do component quản lý và kích hoạt re-render khi cập nhật. Luồng dữ liệu một chiều đi từ cha xuống con (con báo ngược lên qua callback), giúp ứng dụng dễ đoán và dễ debug.",
+    "sampleAnswerEn": "Props are read-only inputs passed down from a parent, while state is owned internally by a component and triggers re-renders on update. One-way data flow passes data down and events up via callbacks, keeping updates predictable and easy to debug."
+  },
+  {
+    "slug": "v2-react-intern-03",
+    "skillSlug": "react",
+    "role": "frontend",
+    "level": "intern",
+    "topic": "State Immutability & Functional Updates",
+    "promptVi": "Tại sao không được mutate trực tiếp object/array trong useState? Khi nào cần dùng functional updater dạng setCount(prev => prev + 1)?",
+    "promptEn": "Why must you avoid mutating objects or arrays directly in useState, and when should you use a functional updater like setCount(prev => prev + 1)?",
+    "hintVi": "Liên hệ cách React so sánh state cũ với mới (Object.is) và tình huống gọi setState nhiều lần trong cùng một event handler.",
+    "hintEn": "Connect this to how React compares previous and next state (Object.is) and calling setState multiple times in one handler.",
+    "keyPointsVi": [
+      "React dùng Object.is để so sánh state mới và cũ; nếu mutate trực tiếp object/array, tham chiếu không đổi nên React bỏ qua re-render.",
+      "Cập nhật state bất biến (dùng spread {...obj}, [...arr], map, filter) tạo tham chiếu mới để React phát hiện thay đổi chính xác.",
+      "State trong một lần render là snapshot cố định; gọi setCount(count + 1) nhiều lần liên tiếp sẽ cùng đọc một giá trị count cũ.",
+      "Functional updater setCount(prev => prev + 1) xếp hàng hàm nhận đúng state mới nhất ngay trước đó, tránh lỗi mất cập nhật."
+    ],
+    "keyPointsEn": [
+      "React compares old and new state with Object.is; mutating an object or array in place keeps the same reference and skips re-rendering.",
+      "Immutable updates ({...obj}, [...arr], map, filter) produce a new reference so React reliably detects changes.",
+      "State acts as a snapshot per render, so calling setCount(count + 1) repeatedly in one handler reads the same stale count.",
+      "Functional updaters like setCount(prev => prev + 1) queue transitions using the latest pending state, preventing lost updates."
+    ],
+    "sampleAnswerVi": "React so sánh state bằng Object.is nên mutate trực tiếp giữ nguyên tham chiếu và không re-render; luôn tạo bản sao mới. Khi state mới phụ thuộc state cũ (nhất là gọi set liên tiếp), dùng setCount(prev => prev + 1) để đọc đúng giá trị mới nhất.",
+    "sampleAnswerEn": "React checks state changes via Object.is, so in-place mutation keeps the same reference and skips re-renders; always create new copies. When next state depends on previous state, use setCount(prev => prev + 1) so batched updates never read stale values."
+  },
+  {
+    "slug": "v2-react-intern-04",
+    "skillSlug": "react",
+    "role": "frontend",
+    "level": "intern",
+    "topic": "Lists & Reconciliation Keys",
+    "promptVi": "Prop key có vai trò gì khi render danh sách trong React? Tại sao dùng array index làm key có thể gây lỗi giao diện?",
+    "promptEn": "What role does the key prop play when rendering lists in React, and why can using the array index as a key cause UI bugs?",
+    "hintVi": "Suy nghĩ cách React ghép cặp phần tử cũ với mới khi thêm, xóa hoặc sắp xếp lại một danh sách có ô input bên trong.",
+    "hintEn": "Think about how React matches old and new elements when inserting, deleting, or reordering items that hold local state.",
+    "keyPointsVi": [
+      "key định danh duy nhất và ổn định cho từng phần tử giữa các anh em (siblings) để React đối chiếu đúng instance khi reconciliation.",
+      "Dùng array index làm key khiến index dịch chuyển khi thêm đầu, xóa hoặc sắp xếp lại danh sách, làm React ghép nhầm DOM/state cũ sang item mới.",
+      "Hậu quả thường thấy là giá trị ô input, checkbox hoặc state nội bộ bị gắn nhầm sang phần tử khác và gây re-render thừa.",
+      "Nên dùng ID ổn định từ dữ liệu (như item.id); tuyệt đối không tạo key ngẫu nhiên như Math.random() trong lúc render vì sẽ unmount/remount liên tục."
+    ],
+    "keyPointsEn": [
+      "key uniquely and stably identifies each sibling element so React matches existing component instances across renders.",
+      "When items are inserted, deleted, or reordered, array indices shift, causing React to associate old state/DOM nodes with the wrong item.",
+      "This leads to misaligned input values, wrong checked states, and unnecessary DOM updates.",
+      "Use a stable data ID (like item.id) and never generate random keys like Math.random() during render, which forces full remounts."
+    ],
+    "sampleAnswerVi": "key giúp React nhận diện từng phần tử giữa các lần render để giữ đúng DOM và state nội bộ. Nếu dùng array index rồi thêm, xóa hoặc đổi thứ tự, index bị lệch khiến state/input gắn nhầm item. Hãy dùng ID ổn định từ dữ liệu và tránh dùng Math.random() lúc render.",
+    "sampleAnswerEn": "Keys let React match list items across renders to keep their DOM and local state aligned. Array indices break on insert, delete, or reorder because indices shift to different items. Use a stable data ID and never call Math.random() during render."
+  },
+  {
+    "slug": "v2-react-intern-05",
+    "skillSlug": "react",
+    "role": "frontend",
+    "level": "intern",
+    "topic": "useEffect Dependencies & Cleanup",
+    "promptVi": "Mảng dependency của useEffect hoạt động như thế nào và hàm cleanup được gọi vào những thời điểm nào?",
+    "promptEn": "How does the useEffect dependency array work, and when is the cleanup function executed?",
+    "hintVi": "Xét 3 trường hợp của dependency array ([], [a, b], bỏ trống) và điều gì xảy ra trước khi effect chạy lại hoặc khi component unmount.",
+    "hintEn": "Consider the three dependency array forms ([], [a, b], omitted) and what runs before re-execution or unmount.",
+    "keyPointsVi": [
+      "useEffect dùng để đồng bộ component với hệ thống bên ngoài (API, subscription, timer, DOM) và chạy sau khi trình duyệt paint.",
+      "Mảng rỗng [] chạy 1 lần sau mount; [a, b] chạy sau mount và mỗi khi a hoặc b thay đổi (so sánh bằng Object.is); bỏ trống thì chạy sau mọi lần render.",
+      "Hàm cleanup chạy trước mỗi lần effect thực thi lại (với giá trị của lần render trước) và chạy lần cuối khi component unmount.",
+      "Cleanup giúp hủy timer, removeEventListener hoặc ngắt kết nối WebSocket để tránh memory leak và bug chạy trùng lặp."
+    ],
+    "keyPointsEn": [
+      "useEffect synchronizes a component with external systems (APIs, subscriptions, timers, DOM) and runs after browser paint.",
+      "[] runs once on mount; [a, b] runs on mount and whenever a or b changes (via Object.is); omitting the array runs after every render.",
+      "The cleanup function runs before the effect re-executes (cleaning up the previous render) and once more when the component unmounts.",
+      "Cleanup prevents memory leaks and duplicate work by clearing timers, removing event listeners, or closing subscriptions."
+    ],
+    "sampleAnswerVi": "useEffect chạy sau khi render để đồng bộ với bên ngoài: [] chạy 1 lần lúc mount, [dep] chạy lại khi dep đổi, còn bỏ mảng thì chạy mọi lần render. Hàm cleanup chạy ngay trước lần re-run kế tiếp và khi unmount để gỡ listener, clear timer và tránh leak.",
+    "sampleAnswerEn": "useEffect runs after paint to sync with external systems: [] runs once on mount, [dep] re-runs when dep changes, and omitting it runs every render. Cleanup runs before the next effect re-run and on unmount to clear timers, listeners, or subscriptions."
+  },
+  {
+    "slug": "v2-react-intern-06",
+    "skillSlug": "react",
+    "role": "frontend",
+    "level": "intern",
+    "topic": "Controlled vs Uncontrolled Components",
+    "promptVi": "Phân biệt Controlled Component và Uncontrolled Component khi làm việc với form trong React. Khi nào nên dùng mỗi loại?",
+    "promptEn": "Explain the difference between Controlled and Uncontrolled components for React forms, and when to use each.",
+    "hintVi": "Xác định nơi giữ 'single source of truth' cho giá trị ô input: React state hay trực tiếp trong DOM.",
+    "hintEn": "Identify where the single source of truth for the input value lives: React state or the DOM itself.",
+    "keyPointsVi": [
+      "Controlled component lưu giá trị input trong React state, gán vào prop value và cập nhật qua onChange — React là nguồn sự thật duy nhất.",
+      "Uncontrolled component để chính DOM giữ giá trị, thường khởi tạo bằng defaultValue và đọc khi submit qua useRef hoặc FormData.",
+      "Controlled phù hợp khi cần validate tức thì, format giá trị lúc gõ, bật/tắt nút submit động hoặc đồng bộ nhiều trường liên kết.",
+      "Uncontrolled đơn giản hơn, giảm số lần re-render khi gõ và bắt buộc cho <input type='file'> (giá trị file luôn read-only)."
+    ],
+    "keyPointsEn": [
+      "Controlled components store input values in React state, binding value and onChange so React is the single source of truth.",
+      "Uncontrolled components let the DOM hold the value, using defaultValue and reading it on submit via useRef or FormData.",
+      "Controlled inputs fit instant validation, live formatting, dynamic submit-button states, and interdependent fields.",
+      "Uncontrolled inputs reduce keystroke re-renders for simple forms and are required for <input type='file'>, which is read-only."
+    ],
+    "sampleAnswerVi": "Controlled component quản lý giá trị input bằng React state (value + onChange), hợp cho validate tức thì và UI động. Uncontrolled component để DOM tự giữ giá trị (đọc qua useRef/FormData), gọn cho form đơn giản và bắt buộc với file input.",
+    "sampleAnswerEn": "Controlled components drive input values via React state (value + onChange), ideal for instant validation and dynamic UI. Uncontrolled components let the DOM hold state (read via useRef or FormData on submit), fitting simple forms and required for file inputs."
+  },
+  {
+    "slug": "v2-react-intern-07",
+    "skillSlug": "react",
+    "role": "frontend",
+    "level": "intern",
+    "topic": "Lifting State Up & Prop Drilling",
+    "promptVi": "Lifting State Up trong React là gì? Khi cấu trúc cây component sâu gây prop drilling, ta có những cách xử lý nào?",
+    "promptEn": "What is Lifting State Up in React, and how can you address prop drilling when the component tree grows deep?",
+    "hintVi": "Nghĩ đến việc đặt state tại cha chung gần nhất và các giải pháp như composition (children) trước khi cần thư viện state.",
+    "hintEn": "Think about placing shared state in the nearest common ancestor and using composition (children) before reaching for libraries.",
+    "keyPointsVi": [
+      "Lifting State Up là đưa state dùng chung lên component cha chung gần nhất rồi truyền giá trị và hàm cập nhật xuống các con qua props.",
+      "Prop drilling xảy ra khi phải truyền props qua nhiều tầng component trung gian không thực sự dùng dữ liệu đó, làm code rườm rà và khó bảo trì.",
+      "Cách khắc phục nhẹ nhất là component composition (truyền JSX qua prop children hoặc slot props) để giảm tầng trung gian.",
+      "Với dữ liệu dùng rộng rãi nhiều tầng (theme, auth, language), có thể dùng React Context hoặc store ngoài (Zustand, Redux) nếu state phức tạp."
+    ],
+    "keyPointsEn": [
+      "Lifting State Up moves shared state to the closest common ancestor and passes the value and updater down via props.",
+      "Prop drilling happens when props are threaded through many intermediate components that do not use them, hurting maintainability.",
+      "Component composition (passing elements via children or slot props) often eliminates prop drilling without adding extra abstraction.",
+      "For wide-reaching state (theme, auth, locale), use React Context, or an external state manager when updates are complex and frequent."
+    ],
+    "sampleAnswerVi": "Lifting State Up là đưa state dùng chung lên cha chung gần nhất để các component con luôn đồng bộ. Nếu truyền quá nhiều tầng gây prop drilling, hãy ưu tiên component composition qua children trước; với dữ liệu toàn cục như theme/auth thì dùng React Context.",
+    "sampleAnswerEn": "Lifting State Up moves shared state to the nearest common parent so sibling components stay in sync. When deep trees cause prop drilling, try component composition with children first, or use React Context for app-wide concerns like theme and auth."
+  },
+  {
+    "slug": "v2-react-intern-08",
+    "skillSlug": "react",
+    "role": "frontend",
+    "level": "intern",
+    "topic": "Conditional Rendering Pitfalls",
+    "promptVi": "Trình bày các cách render có điều kiện (conditional rendering) trong React và giải thích lỗi thường gặp khi viết items.length && <List />.",
+    "promptEn": "Explain common conditional rendering patterns in React and why writing items.length && <List /> can cause an unexpected UI bug.",
+    "hintVi": "Kiểm tra xem React bỏ qua những giá trị falsy nào khi render JSX và giá trị nào vẫn bị in ra màn hình.",
+    "hintEn": "Check which falsy values React ignores in JSX and which falsy value still gets rendered to the screen.",
+    "keyPointsVi": [
+      "Các cách phổ biến gồm toán tử ba ngôi (? :), toán tử logic &&, biến trung gian hoặc early return trong thân component.",
+      "React bỏ qua boolean (true/false), null và undefined khi render JSX, nhưng vẫn render số 0 ra màn hình.",
+      "Với items.length && <List />, khi mảng rỗng biểu thức trả về số 0 thay vì false, khiến chữ số '0' hiển thị ngoài ý muốn trên UI.",
+      "Cách sửa an toàn là ép vế trái thành boolean tường minh như items.length > 0 && <List /> hoặc dùng toán tử ba ngôi trả về null."
+    ],
+    "keyPointsEn": [
+      "Common patterns include the ternary operator (? :), logical &&, helper variables, and early returns inside the component.",
+      "React ignores booleans (true/false), null, and undefined in JSX, but it still renders the number 0 to the DOM.",
+      "When items is empty, items.length && <List /> evaluates to 0, accidentally displaying a stray '0' in the UI.",
+      "Always ensure the left side of && is a strict boolean (items.length > 0 && <List />) or use a ternary returning null."
+    ],
+    "sampleAnswerVi": "React hỗ trợ render có điều kiện bằng ternary (? :), && hoặc early return. Vì JSX bỏ qua boolean/null/undefined nhưng lại hiển thị số 0, viết items.length && <List /> lúc mảng rỗng sẽ in ra số 0 trên UI. Luôn viết rõ items.length > 0 && <List />.",
+    "sampleAnswerEn": "React supports conditional rendering via ternaries, logical &&, and early returns. Because JSX ignores booleans/null/undefined but renders 0, items.length && <List /> displays '0' when empty. Always make the condition boolean: items.length > 0 && <List />."
+  },
+  {
+    "slug": "v2-react-intern-09",
+    "skillSlug": "react",
+    "role": "frontend",
+    "level": "intern",
+    "topic": "useRef vs useState",
+    "promptVi": "So sánh useRef và useState trong React. Nêu các trường hợp sử dụng đúng của useRef và điều cần tránh khi đọc/ghi ref.",
+    "promptEn": "Compare useRef and useState in React. What are the proper use cases for useRef, and what should you avoid when reading or writing a ref?",
+    "hintVi": "So sánh việc có gây re-render hay không, tính bền bỉ giữa các lần render và quy tắc pure rendering.",
+    "hintEn": "Compare whether updates trigger re-renders, persistence across renders, and React's pure rendering rule.",
+    "keyPointsVi": [
+      "Cả useState và useRef đều giữ giá trị bền bỉ qua các lần re-render của component.",
+      "Cập nhật useState kích hoạt re-render để đồng bộ UI; thay đổi ref.current là phép gán mutable trực tiếp và KHÔNG gây re-render.",
+      "useRef phù hợp để tham chiếu DOM node (focus input, đo kích thước), lưu timer ID hoặc giá trị trước đó không ảnh hưởng trực tiếp tới JSX.",
+      "Không đọc hoặc ghi ref.current trực tiếp trong lúc render (trừ khởi tạo lười); chỉ thao tác ref trong event handler hoặc useEffect."
+    ],
+    "keyPointsEn": [
+      "Both useState and useRef persist values across component re-renders.",
+      "Updating useState schedules a re-render to update the UI, whereas mutating ref.current happens synchronously without causing a re-render.",
+      "useRef is ideal for DOM references (focusing, measuring), timer IDs, or mutable values that do not affect rendered output.",
+      "Avoid reading or writing ref.current during render to keep rendering pure; mutate and read refs inside event handlers or effects."
+    ],
+    "sampleAnswerVi": "Cả hai đều giữ dữ liệu xuyên suốt các lần render, nhưng useState kích hoạt re-render khi đổi giá trị còn thay đổi ref.current thì không. Dùng useRef cho DOM element (focus, scroll) hoặc timer ID, và chỉ đọc/ghi ref.current trong event handler hoặc useEffect.",
+    "sampleAnswerEn": "Both persist data across renders, but useState triggers a re-render on updates whereas mutating ref.current does not. Use useRef for DOM access (focus, scroll) or timer IDs, and keep ref reads/writes inside event handlers or useEffect rather than render."
+  },
+  {
+    "slug": "v2-react-intern-10",
+    "skillSlug": "react",
+    "role": "frontend",
+    "level": "intern",
+    "topic": "Rules of Hooks",
+    "promptVi": "Quy tắc sử dụng Hooks (Rules of Hooks) trong React là gì và tại sao không được gọi Hook bên trong câu lệnh if hay vòng lặp?",
+    "promptEn": "What are the Rules of Hooks in React, and why must you never call a Hook inside an if statement or a loop?",
+    "hintVi": "Suy nghĩ cách React ánh xạ từng lời gọi useState/useEffect với đúng slot dữ liệu của nó qua nhiều lần render.",
+    "hintEn": "Think about how React maps each useState/useEffect call to its stored state slot across renders.",
+    "keyPointsVi": [
+      "Hai quy tắc cốt lõi: chỉ gọi Hooks ở top-level của function component hoặc custom hook, và không gọi Hooks từ hàm JS thông thường hay class.",
+      "React lưu state của các Hooks dưới dạng danh sách theo thứ tự gọi (call order) gắn với Fiber node của component, không theo tên biến.",
+      "Nếu đặt Hook trong if, vòng lặp hoặc sau early return, thứ tự gọi có thể thay đổi giữa các lần render khiến React ghép sai state giữa các Hook.",
+      "Khi cần điều kiện, hãy đặt câu lệnh if bên trong callback của Hook (như trong useEffect) thay vì bọc bên ngoài lời gọi Hook."
+    ],
+    "keyPointsEn": [
+      "The two rules are: only call Hooks at the top level, and only call them from React function components or custom Hooks.",
+      "React tracks Hook state by call order in an internal linked list on the component's Fiber node, not by variable name.",
+      "Calling Hooks conditionally, in loops, or after early returns can shift that order between renders and corrupt state mapping.",
+      "To run logic conditionally, put the if condition inside the Hook (such as inside useEffect) instead of wrapping the Hook call."
+    ],
+    "sampleAnswerVi": "Hooks chỉ được gọi ở top-level của React function component hoặc custom hook. Vì React ánh xạ state của từng Hook theo đúng thứ tự gọi qua mỗi lần render, đặt Hook trong if hoặc vòng lặp sẽ làm lệch thứ tự và gây sai dữ liệu; hãy đưa if vào bên trong Hook.",
+    "sampleAnswerEn": "Hooks must only be called at the top level of React function components or custom Hooks. React maps each Hook's state strictly by call order across renders, so conditionals or loops shift that order and corrupt state; place conditions inside the Hook."
+  },
+  {
+    "slug": "v2-react-fresher-01",
+    "skillSlug": "react",
+    "role": "frontend",
+    "level": "fresher",
+    "topic": "React 18+ Automatic Batching",
+    "promptVi": "Automatic Batching trong React 18+ hoạt động như thế nào và khác gì so với React 17? Khi nào cần dùng flushSync?",
+    "promptEn": "How does Automatic Batching work in React 18+, how does it differ from React 17, and when would you use flushSync?",
+    "hintVi": "So sánh hành vi khi gọi nhiều setState bên trong Promise, setTimeout hoặc native event listener.",
+    "hintEn": "Compare multiple setState calls inside Promises, setTimeout callbacks, and native event listeners.",
+    "keyPointsVi": [
+      "Batching là cơ chế React gộp nhiều lời gọi setState liên tiếp thành một lần re-render duy nhất để giảm chi phí render và tránh UI nửa vời.",
+      "Ở React 17, batching chỉ tự động áp dụng trong React event handler; các setState trong Promise, setTimeout hay native event vẫn gây nhiều lần re-render.",
+      "Từ React 18 (với createRoot), Automatic Batching gom tất cả cập nhật state ở mọi ngữ cảnh bất đồng bộ như fetch/Promise, setTimeout và native events.",
+      "Trong trường hợp hiếm cần đọc DOM ngay sau khi cập nhật (như đo chiều cao hoặc cuộn tới tin nhắn vừa thêm), có thể thoát batching bằng flushSync."
+    ],
+    "keyPointsEn": [
+      "Batching groups multiple state updates into a single re-render for better performance and consistent UI.",
+      "In React 17, batching only applied inside React event handlers; updates inside Promises, setTimeout, or native events triggered separate renders.",
+      "Since React 18 (via createRoot), Automatic Batching applies everywhere, including Promises, setTimeout, and native DOM listeners.",
+      "In rare cases where immediate DOM measurement is required after a state update, ReactDOM.flushSync forces a synchronous commit."
+    ],
+    "sampleAnswerVi": "Automatic Batching gộp nhiều setState thành 1 lần re-render. Khác React 17 chỉ batch trong React event handler, React 18+ (createRoot) tự batch cả trong Promise, setTimeout và native event. Chỉ dùng flushSync khi hiếm hoi cần đọc DOM ngay lập tức.",
+    "sampleAnswerEn": "Automatic Batching merges multiple setState calls into one re-render. Unlike React 17 (which only batched in React events), React 18+ (createRoot) batches inside Promises, setTimeout, and native events too. Use flushSync only for rare immediate DOM reads."
+  },
+  {
+    "slug": "v2-react-fresher-02",
+    "skillSlug": "react",
+    "role": "frontend",
+    "level": "fresher",
+    "topic": "useEffect Race Conditions & AbortController",
+    "promptVi": "Khi fetch dữ liệu theo từ khóa tìm kiếm trong useEffect, race condition xảy ra như thế nào và làm sao xử lý triệt để?",
+    "promptEn": "How can a race condition happen when fetching data by search query in useEffect, and how do you fix it reliably?",
+    "hintVi": "Hình dung request cũ phản hồi chậm hơn request mới và cách hàm cleanup của useEffect can thiệp.",
+    "hintEn": "Picture an older request resolving after a newer one and how useEffect cleanup can prevent stale state updates.",
+    "keyPointsVi": [
+      "Race condition xảy ra khi người dùng đổi query nhanh (A rồi B), nhưng response của A về chậm hơn B và ghi đè lên kết quả mới nhất.",
+      "Cách 1: tạo AbortController trong effect, truyền signal vào fetch và gọi controller.abort() trong cleanup để hủy request cũ (bỏ qua AbortError).",
+      "Cách 2: dùng cờ cục bộ let ignore = false, đặt ignore = true trong cleanup và chỉ gọi setState nếu !ignore.",
+      "Trong ứng dụng lớn, có thể dùng thư viện quản lý server state như TanStack Query/SWR có sẵn cơ chế cancellation, caching và deduplication."
+    ],
+    "keyPointsEn": [
+      "A race condition occurs when a user changes queries quickly (A then B) and the slower response for A arrives later, overwriting B's results.",
+      "Fix 1: create an AbortController in the effect, pass its signal to fetch, and call controller.abort() in cleanup (ignoring AbortError).",
+      "Fix 2: track a local boolean flag (let ignore = false), set ignore = true in cleanup, and skip setState when ignored.",
+      "For production apps, server-state libraries like TanStack Query or SWR handle cancellation, caching, and deduplication out of the box."
+    ],
+    "sampleAnswerVi": "Khi query đổi liên tục, request cũ có thể trả về sau request mới và ghi đè UI sai. Để xử lý, dùng AbortController gắn signal vào fetch và gọi abort() trong cleanup của useEffect, hoặc dùng biến cờ ignore = true trong cleanup để bỏ qua response cũ.",
+    "sampleAnswerEn": "When queries change quickly, a slower earlier request can resolve last and overwrite newer results. Prevent this in useEffect cleanup by aborting in-flight requests with AbortController or setting a local ignore flag so stale responses never call setState."
+  },
+  {
+    "slug": "v2-react-fresher-03",
+    "skillSlug": "react",
+    "role": "frontend",
+    "level": "fresher",
+    "topic": "useMemo, useCallback & React.memo",
+    "promptVi": "Phân biệt React.memo, useMemo và useCallback. Tại sao không nên bọc mọi component và hàm bằng các công cụ memoization này?",
+    "promptEn": "Distinguish React.memo, useMemo, and useCallback. Why shouldn't you wrap every component and function with memoization?",
+    "hintVi": "Liên hệ với referential equality khi truyền props xuống con và chi phí bộ nhớ/so sánh của chính memoization.",
+    "hintEn": "Relate this to referential equality for props and the memory and comparison overhead of memoization itself.",
+    "keyPointsVi": [
+      "React.memo bỏ qua re-render component con nếu props mới bằng nông (shallow equal) với props cũ.",
+      "useMemo ghi nhớ kết quả tính toán nặng giữa các lần render; useCallback ghi nhớ tham chiếu hàm (tương đương useMemo trả về hàm).",
+      "useCallback/useMemo hữu ích nhất khi giữ ổn định tham chiếu cho props truyền vào component bọc React.memo hoặc làm dependency của useEffect.",
+      "Lạm dụng memoization tốn thêm bộ nhớ, chi phí so sánh dependency ở mọi lần render và làm code khó đọc — chỉ tối ưu khi đo thấy nghẽn bằng Profiler."
+    ],
+    "keyPointsEn": [
+      "React.memo skips re-rendering a child component when its new props are shallowly equal to the previous props.",
+      "useMemo caches expensive computed values across renders; useCallback caches a function reference (equivalent to memoizing a function).",
+      "They matter most for preserving referential equality when passing props to React.memo children or dependencies to useEffect.",
+      "Overusing memoization adds memory and dependency-comparison overhead on every render and hurts readability—profile before optimizing."
+    ],
+    "sampleAnswerVi": "React.memo chặn con re-render khi props không đổi (shallow equal), useMemo cache phép tính nặng, useCallback giữ ổn định tham chiếu hàm cho con memo hoặc useEffect. Đừng lạm dụng vì chi phí so sánh và bộ nhớ đôi khi đắt hơn tự render lại.",
+    "sampleAnswerEn": "React.memo skips child re-renders on shallowly equal props, useMemo caches heavy calculations, and useCallback stabilizes function references for memoized children or effects. Avoid blanket usage—comparison and memory overhead can cost more than plain renders."
+  },
+  {
+    "slug": "v2-react-fresher-04",
+    "skillSlug": "react",
+    "role": "frontend",
+    "level": "fresher",
+    "topic": "useReducer vs useState",
+    "promptVi": "Khi nào nên chuyển từ useState sang useReducer trong React? Nêu ưu điểm về kiến trúc và kiểm thử của useReducer.",
+    "promptEn": "When should you choose useReducer over useState in React, and what architectural and testing advantages does useReducer offer?",
+    "hintVi": "Xem xét các chuyển đổi state phức tạp có nhiều trường liên kết nhau và tính ổn định của hàm dispatch.",
+    "hintEn": "Consider complex multi-field state transitions, pure reducer logic, and the stable identity of dispatch.",
+    "keyPointsVi": [
+      "useState phù hợp cho state đơn giản, độc lập; useReducer phù hợp khi state gồm nhiều trường liên kết hoặc có nhiều action chuyển đổi phức tạp.",
+      "Reducer (state, action) => nextState là pure function tách rời khỏi component nên rất dễ viết unit test độc lập.",
+      "Tập trung logic cập nhật theo tên action giúp ngăn các cập nhật rời rạc làm lệch trạng thái và làm rõ ý định nghiệp vụ.",
+      "Hàm dispatch do useReducer trả về luôn giữ nguyên tham chiếu ổn định qua các lần render, tiện truyền xuống component con hoặc Context."
+    ],
+    "keyPointsEn": [
+      "useState suits simple independent values, while useReducer shines for multi-field state with interrelated or complex transitions.",
+      "Because a reducer (state, action) => nextState is a pure function outside the component, it is easy to unit test in isolation.",
+      "Centralizing updates around named actions prevents inconsistent partial updates and documents state transitions clearly.",
+      "The dispatch function has a guaranteed stable identity across renders, making it cheap to pass to memoized children or Context."
+    ],
+    "sampleAnswerVi": "Dùng useState cho state độc lập đơn giản; chuyển sang useReducer khi nhiều trường liên kết đổi qua nhiều action. Reducer là pure function tách khỏi UI nên dễ unit test, gom rõ luật chuyển trạng thái và hàm dispatch giữ tham chiếu ổn định.",
+    "sampleAnswerEn": "Use useState for simple independent state, and switch to useReducer when related fields change together through multiple actions. A pure reducer is easy to unit test, centralizes transition rules, and provides a stable dispatch reference across renders."
+  },
+  {
+    "slug": "v2-react-fresher-05",
+    "skillSlug": "react",
+    "role": "frontend",
+    "level": "fresher",
+    "topic": "React Context Performance",
+    "promptVi": "Sử dụng React Context có nhược điểm gì về hiệu năng re-render và làm sao tối ưu khi nhiều component cùng consume một Context?",
+    "promptEn": "What re-rendering performance pitfall does React Context have, and how do you optimize apps where many components consume Context?",
+    "hintVi": "Kiểm tra điều gì xảy ra khi Provider truyền một object mới mỗi lần render và khi một consumer chỉ dùng 1 trường trong Context.",
+    "hintEn": "Check what happens when a Provider passes a fresh object every render and when a consumer only reads one slice of the Context.",
+    "keyPointsVi": [
+      "Mọi component gọi useContext đều re-render mỗi khi tham chiếu value của Provider thay đổi (theo Object.is), kể cả khi phần dữ liệu nó dùng không đổi.",
+      "Truyền trực tiếp object literal value={{ user, setUser }} tạo tham chiếu mới sau mỗi lần cha render — cần bọc value trong useMemo.",
+      "Tách Context lớn thành các Context nhỏ theo tốc độ thay đổi (ví dụ tách StateContext và DispatchContext) để consumer chỉ đăng ký phần cần thiết.",
+      "Đặt Provider sát nhánh cây cần dùng nhất, hoặc chuyển sang thư viện hỗ trợ selector (như Zustand) cho state cập nhật tần suất cao."
+    ],
+    "keyPointsEn": [
+      "Every consumer calling useContext re-renders whenever the Provider's value reference changes (via Object.is), even if its used slice did not change.",
+      "Passing inline objects like value={{ user, setUser }} creates a new reference every render—memoize the value object with useMemo.",
+      "Split large contexts by update frequency (e.g., separate StateContext and DispatchContext) so consumers only subscribe to what they need.",
+      "Scope Providers as low in the tree as possible, or adopt a selector-based store (like Zustand) for high-frequency shared state."
+    ],
+    "sampleAnswerVi": "Khi value của Context Provider đổi tham chiếu, mọi consumer đều re-render dù chỉ đọc một phần không đổi. Hãy bọc value bằng useMemo, tách Context theo tần suất thay đổi (state và dispatch), hoặc dùng store có selector cho state cập nhật nhanh.",
+    "sampleAnswerEn": "When a Context Provider's value reference changes, every consumer re-renders even if its used slice didn't change. Memoize value with useMemo, split contexts by update frequency (state vs. dispatch), or use a selector-based store for fast-changing state."
+  },
+  {
+    "slug": "v2-react-fresher-06",
+    "skillSlug": "react",
+    "role": "frontend",
+    "level": "fresher",
+    "topic": "Component Composition vs Memoization",
+    "promptVi": "Kỹ thuật Component Composition (truyền children hoặc slot props) giúp tránh re-render không cần thiết như thế nào mà không cần dùng React.memo?",
+    "promptEn": "How does Component Composition (passing children or slot props) prevent unnecessary re-renders without using React.memo?",
+    "hintVi": "Suy nghĩ xem React element của children được tạo ở component nào khi wrapper có state thay đổi.",
+    "hintEn": "Think about which component creates the children React element when a stateful wrapper re-renders.",
+    "keyPointsVi": [
+      "Khi một component re-render, React mặc định re-render các con được tạo trực tiếp bên trong JSX của nó, trừ khi element reference không đổi.",
+      "Nếu tách phần có state đổi thường xuyên (ví dụ ScrollWrapper) và nhận <ExpensiveTree /> qua prop children từ cha, element children được tạo ở cha.",
+      "Khi state trong ScrollWrapper thay đổi, prop children vẫn giữ nguyên tham chiếu element cũ nên React tự bỏ qua việc re-render ExpensiveTree.",
+      "Kỹ thuật 'đẩy state xuống dưới' hoặc 'nâng nội dung tĩnh lên qua children' sạch hơn, ít overhead hơn và dễ bảo trì hơn React.memo."
+    ],
+    "keyPointsEn": [
+      "When a component re-renders, React re-renders child elements created inside it unless an element keeps the exact same object reference.",
+      "If a frequently updating wrapper receives <ExpensiveTree /> via children from a parent, the child element is created by that parent.",
+      "When the wrapper's state changes, the children prop retains the same element reference, so React bails out of re-rendering ExpensiveTree.",
+      "Pushing state down or lifting static subtrees via children is cleaner and avoids the comparison overhead of React.memo."
+    ],
+    "sampleAnswerVi": "Khi đặt state đổi nhanh trong wrapper rồi truyền <ExpensiveTree /> qua children từ cha, element children được tạo ở cha nên giữ nguyên tham chiếu khi wrapper re-render. React tự bỏ qua re-render ExpensiveTree mà không cần React.memo.",
+    "sampleAnswerEn": "When a stateful wrapper receives <ExpensiveTree /> via children from its parent, the children element is created in the parent and keeps the same reference as the wrapper re-renders. React skips re-rendering ExpensiveTree automatically without React.memo."
+  },
+  {
+    "slug": "v2-react-fresher-07",
+    "skillSlug": "react",
+    "role": "frontend",
+    "level": "fresher",
+    "topic": "Custom Hooks Design",
+    "promptVi": "Custom Hook trong React dùng để làm gì? Hai component cùng gọi một Custom Hook có dùng chung state với nhau không?",
+    "promptEn": "What is the purpose of Custom Hooks in React? If two components call the same Custom Hook, do they share state?",
+    "hintVi": "Phân biệt giữa việc tái sử dụng 'logic có trạng thái' và việc chia sẻ 'bản thân trạng thái' (dữ liệu).",
+    "hintEn": "Distinguish reusing stateful logic from sharing the actual state instance between components.",
+    "keyPointsVi": [
+      "Custom Hook là hàm JS bắt đầu bằng tiền tố use có thể gọi các Hook khác để đóng gói và tái sử dụng stateful logic (fetch, debounce, form, media query).",
+      "Custom Hook chỉ chia sẻ logic, KHÔNG chia sẻ state: mỗi component gọi cùng một Custom Hook sẽ nhận một bản sao state và effect hoàn toàn độc lập.",
+      "Muốn chia sẻ cùng một state giữa nhiều component, cần nâng state lên cha, dùng Context hoặc external store.",
+      "Thiết kế Custom Hook tốt nên có hợp đồng rõ ràng (nhận tham số gọn, trả về dữ liệu/trạng thái/hành động cụ thể) và tự dọn dẹp effect bên trong."
+    ],
+    "keyPointsEn": [
+      "A Custom Hook is a function prefixed with use that calls built-in Hooks to extract and reuse stateful logic (fetching, debounce, media queries).",
+      "Custom Hooks share logic, NOT state: every component calling the same Custom Hook gets its own completely isolated state and effects.",
+      "To share actual state across components, lift state up, use React Context, or use an external state store.",
+      "Well-designed Custom Hooks expose a clear return contract and encapsulate their own effect cleanup cleanly."
+    ],
+    "sampleAnswerVi": "Custom Hook (bắt đầu bằng use) tách và tái sử dụng stateful logic như fetch hay debounce. Hai component gọi cùng một Custom Hook KHÔNG dùng chung state—mỗi nơi có state độc lập; muốn chia sẻ dữ liệu cần nâng state, dùng Context hoặc store.",
+    "sampleAnswerEn": "Custom Hooks (prefixed with use) extract and reuse stateful logic like data fetching or debouncing. Two components using the same Custom Hook do NOT share state—each gets isolated state; sharing data requires lifting state, Context, or a store."
+  },
+  {
+    "slug": "v2-react-fresher-08",
+    "skillSlug": "react",
+    "role": "frontend",
+    "level": "fresher",
+    "topic": "Error Boundaries & Suspense",
+    "promptVi": "Error Boundary và Suspense trong React giải quyết những bài toán gì? Error Boundary không bắt được những loại lỗi nào?",
+    "promptEn": "What problems do Error Boundaries and Suspense solve in React, and which kinds of errors do Error Boundaries NOT catch?",
+    "hintVi": "Phân biệt lỗi phát sinh trong lúc render cây component với lỗi trong event handler hoặc code bất đồng bộ, và mục đích của fallback UI.",
+    "hintEn": "Separate render-phase errors from event-handler/async errors, and think about declarative fallback UIs.",
+    "keyPointsVi": [
+      "Error Boundary bắt lỗi JS trong quá trình render, lifecycle hoặc constructor của cây component con để hiện fallback UI thay vì sập trắng cả trang.",
+      "Error Boundary phải cài đặt bằng class component (getDerivedStateFromError/componentDidCatch) hoặc dùng gói react-error-boundary.",
+      "Error Boundary KHÔNG bắt lỗi trong event handler, code bất đồng bộ (setTimeout, Promise chưa bắt), SSR hay lỗi trong chính bản thân nó.",
+      "Suspense cho phép hiển thị fallback UI (skeleton/spinner) một cách khai báo trong lúc chờ code-splitting (React.lazy) hoặc tài nguyên bất đồng bộ hỗ trợ Suspense."
+    ],
+    "keyPointsEn": [
+      "Error Boundaries catch JavaScript errors during rendering, lifecycles, and constructors of child trees to display a fallback UI instead of crashing the whole app.",
+      "They require a class component (getDerivedStateFromError/componentDidCatch), often used via the react-error-boundary library.",
+      "Error Boundaries do NOT catch errors in event handlers, async callbacks (setTimeout/unhandled Promises), SSR, or inside the boundary itself.",
+      "Suspense declaratively displays a fallback UI while lazy-loaded components (React.lazy) or Suspense-enabled data sources resolve."
+    ],
+    "sampleAnswerVi": "Error Boundary ngăn sập app bằng cách bắt lỗi render/lifecycle của cây con để hiện fallback UI, nhưng không bắt lỗi event handler hay async. Suspense hiển thị loading fallback khai báo khi chờ React.lazy hoặc dữ liệu hỗ trợ Suspense.",
+    "sampleAnswerEn": "Error Boundaries catch render and lifecycle errors in child trees to show fallback UI instead of crashing, though they miss event-handler and async errors. Suspense declaratively renders loading fallbacks while React.lazy or async data resolves."
+  },
+  {
+    "slug": "v2-react-fresher-09",
+    "skillSlug": "react",
+    "role": "frontend",
+    "level": "fresher",
+    "topic": "Derived State & Avoiding Unnecessary Effects",
+    "promptVi": "Tại sao không nên lưu giá trị suy ra được từ props/state vào một useState riêng rồi đồng bộ bằng useEffect? Nên thay thế bằng cách nào?",
+    "promptEn": "Why should you avoid storing values derived from props or state in separate useState synced via useEffect, and what should you do instead?",
+    "hintVi": "Theo dõi số lượt render xảy ra khi đồng bộ state trong useEffect và cách reset state gọn khi đổi bản ghi.",
+    "hintEn": "Trace how many render passes happen when syncing state in useEffect, and how to reset state cleanly on prop changes.",
+    "keyPointsVi": [
+      "Đồng bộ state dẫn xuất trong useEffect gây ít nhất 2 lượt render liên tiếp (lượt đầu hiển thị giá trị cũ bị nháy/stale, lượt sau mới cập nhật).",
+      "Nó tạo nguồn sự thật trùng lặp dễ lệch nhau và có nguy cơ gây vòng lặp render vô hạn nếu dependency không cẩn thận.",
+      "Giải pháp chuẩn: tính trực tiếp giá trị dẫn xuất ngay trong thân render (ví dụ fullName, filteredItems); chỉ bọc useMemo nếu phép tính thực sự nặng.",
+      "Nếu cần reset toàn bộ state nội bộ của component con khi prop định danh đổi (như userId), hãy truyền key={userId} thay vì dùng useEffect."
+    ],
+    "keyPointsEn": [
+      "Syncing derived state inside useEffect forces an extra render pass—first committing stale UI, then immediately re-rendering with updated data.",
+      "It duplicates the source of truth, making state drift and accidental infinite render loops much more likely.",
+      "Instead, compute derived values directly during render (e.g., fullName or filteredItems), wrapping with useMemo only when genuinely expensive.",
+      "To reset all local state in a child when an entity prop changes (like userId), pass key={userId} instead of resetting inside useEffect."
+    ],
+    "sampleAnswerVi": "Lưu state dẫn xuất rồi đồng bộ bằng useEffect gây thêm một lần render thừa với UI cũ bị nháy và dễ tạo vòng lặp lỗi. Hãy tính trực tiếp giá trị đó trong lúc render (dùng useMemo nếu nặng), và dùng prop key={id} khi muốn reset sạch state của component con.",
+    "sampleAnswerEn": "Mirroring derived data in useState via useEffect triggers an extra render pass with stale UI flashes and risks sync bugs. Compute derived values directly during render (memoizing only if expensive), and pass key={id} when you need to reset a child's state."
+  },
+  {
+    "slug": "v2-react-fresher-10",
+    "skillSlug": "react",
+    "role": "frontend",
+    "level": "fresher",
+    "topic": "Concurrency: useTransition & useDeferredValue",
+    "promptVi": "useTransition và useDeferredValue trong React 18/19 giúp cải thiện độ mượt giao diện như thế nào? Khi nào dùng từng Hook?",
+    "promptEn": "How do useTransition and useDeferredValue in React 18/19 improve UI responsiveness, and when should you use each Hook?",
+    "hintVi": "Phân biệt cập nhật khẩn cấp (gõ phím) với cập nhật không khẩn cấp (lọc danh sách lớn) và quyền kiểm soát hàm setState.",
+    "hintEn": "Distinguish urgent updates (typing) from non-urgent updates (filtering large lists) and whether you own the state setter.",
+    "keyPointsVi": [
+      "Cả hai tận dụng concurrent rendering của React để giữ các tương tác khẩn cấp (như gõ input) luôn mượt trong khi render phần nặng có thể bị ngắt quãng.",
+      "useTransition cung cấp startTransition để đánh dấu một state update (hoặc async action ở React 19) là không khẩn cấp, kèm cờ isPending hiển thị trạng thái chờ.",
+      "useDeferredValue nhận một giá trị/prop từ ngoài (khi bạn không kiểm soát được setState) và trả về phiên bản trễ hơn để render phần nặng phía sau.",
+      "Chúng không giảm tổng công việc JS mà ưu tiên phản hồi người dùng; tránh nhầm với debounce vì chúng thích nghi theo tốc độ máy mà không cố định delay."
+    ],
+    "keyPointsEn": [
+      "Both leverage React's concurrent rendering so urgent interactions (like typing) stay responsive while heavy re-renders remain interruptible.",
+      "useTransition gives startTransition to mark a state update (or async Action in React 19) as non-urgent, plus an isPending flag for loading UI.",
+      "useDeferredValue accepts a value or prop (useful when you don't own the setter) and returns a deferred version for heavy child subtrees.",
+      "Unlike fixed-delay debounce, they adapt to device speed and prioritize responsiveness rather than artificially delaying updates."
+    ],
+    "sampleAnswerVi": "Cả hai giúp tách cập nhật khẩn cấp (gõ phím) khỏi cập nhật nặng (lọc danh sách lớn) để UI không bị đơ nhờ render có thể ngắt quãng. Dùng useTransition khi bạn kiểm soát được setState và cần cờ isPending; dùng useDeferredValue khi chỉ nhận giá trị từ props.",
+    "sampleAnswerEn": "Both keep urgent updates like typing responsive by making heavy updates interruptible. Use useTransition when you own the state setter and want an isPending indicator; use useDeferredValue when you only receive a value via props and want to defer rendering it."
+  },
+  {
+    "slug": "v2-html-css-intern-01",
+    "skillSlug": "html-css",
+    "role": "frontend",
+    "level": "intern",
+    "topic": "Semantic HTML",
+    "promptVi": "Semantic HTML là gì? Tại sao nên dùng các thẻ như <main>, <nav>, <article>, <button> thay vì toàn bộ <div> và <span>?",
+    "promptEn": "What is Semantic HTML, and why should you use tags like <main>, <nav>, <article>, and <button> instead of only <div> and <span>?",
+    "hintVi": "Nghĩ tới 3 đối tượng đọc trang web: trình đọc màn hình (screen reader), công cụ tìm kiếm (SEO) và lập trình viên.",
+    "hintEn": "Think about three consumers of your markup: assistive technologies, search engines, and developers.",
+    "keyPointsVi": [
+      "Semantic HTML sử dụng các thẻ mang ý nghĩa cấu trúc rõ ràng (<header>, <nav>, <main>, <article>, <section>, <footer>) thay cho container vô nghĩa.",
+      "Hỗ trợ Accessibility: trình đọc màn hình tạo được landmark điều hướng nhanh và thẻ như <button>/<a> có sẵn hỗ trợ bàn phím lẫn focus.",
+      "Cải thiện SEO vì công cụ tìm kiếm hiểu chính xác đâu là nội dung chính, tiêu đề phân cấp (<h1>–<h6>) và điều hướng.",
+      "Giúp mã nguồn dễ đọc, dễ bảo trì và tránh phải viết lại nhiều hành vi mặc định mà trình duyệt đã cung cấp."
+    ],
+    "keyPointsEn": [
+      "Semantic HTML uses meaningful tags (<header>, <nav>, <main>, <article>, <section>, <footer>) instead of generic containers.",
+      "It boosts accessibility: screen readers expose landmark navigation, and native elements like <button> or <a> include built-in keyboard/focus behavior.",
+      "It improves SEO by helping search engines identify primary content, heading hierarchy (<h1>–<h6>), and navigation.",
+      "It makes markup self-documenting, easier to maintain, and avoids re-implementing built-in browser behaviors."
+    ],
+    "sampleAnswerVi": "Semantic HTML dùng các thẻ diễn tả đúng vai trò nội dung như <main>, <nav>, <article>, <button>. Nhờ đó screen reader điều hướng được theo landmark, bàn phím hoạt động mặc định, SEO hiểu cấu trúc trang tốt hơn và mã nguồn sạch, dễ bảo trì hơn toàn bộ <div>.",
+    "sampleAnswerEn": "Semantic HTML uses tags that convey meaning, such as <main>, <nav>, <article>, and <button>. It improves screen-reader landmark navigation, provides built-in keyboard support, helps search engines understand page structure, and keeps markup maintainable."
+  },
+  {
+    "slug": "v2-html-css-intern-02",
+    "skillSlug": "html-css",
+    "role": "frontend",
+    "level": "intern",
+    "topic": "CSS Box Model & box-sizing",
+    "promptVi": "Mô tả các thành phần của CSS Box Model và giải thích sự khác nhau giữa box-sizing: content-box và box-sizing: border-box.",
+    "promptEn": "Describe the parts of the CSS Box Model and explain the difference between box-sizing: content-box and box-sizing: border-box.",
+    "hintVi": "Tính tổng chiều rộng thực tế của một hộp width: 200px, padding: 20px, border: 5px ở cả hai chế độ.",
+    "hintEn": "Calculate the rendered width of a box with width: 200px, padding: 20px, and border: 5px under both modes.",
+    "keyPointsVi": [
+      "CSS Box Model gồm 4 lớp từ trong ra ngoài: content (nội dung), padding (vùng đệm trong), border (viền) và margin (khoảng cách ngoài).",
+      "Mặc định box-sizing: content-box chỉ áp dụng width/height cho phần content; padding và border cộng thêm vào khiến kích thước tổng lớn hơn.",
+      "Với box-sizing: border-box, width và height đã bao gồm cả content, padding và border (chỉ trừ margin).",
+      "Hầu hết dự án hiện đại đặt *, *::before, *::after { box-sizing: border-box; } để tính toán layout và phần trăm chính xác, không bị vỡ khung."
+    ],
+    "keyPointsEn": [
+      "The CSS Box Model consists of four layers from inside out: content, padding, border, and margin.",
+      "With the default box-sizing: content-box, width and height apply only to content, so padding and border expand the rendered size.",
+      "With box-sizing: border-box, declared width and height include content, padding, and border (excluding margin).",
+      "Modern codebases commonly set *, *::before, *::after { box-sizing: border-box; } so percentage widths and layouts stay predictable."
+    ],
+    "sampleAnswerVi": "Box Model gồm content, padding, border và margin. Ở content-box (mặc định), padding và border cộng dồn ngoài width/height nên dễ tràn layout; ở border-box, width/height đã bao gồm cả padding và border (chỉ trừ margin), giúp căn chỉnh kích thước cực kỳ dễ đoán.",
+    "sampleAnswerEn": "The Box Model has content, padding, border, and margin. Under default content-box, padding and border add onto width/height and can break layouts. With border-box, width and height include padding and border (excluding margin), keeping sizing predictable."
+  },
+  {
+    "slug": "v2-html-css-intern-03",
+    "skillSlug": "html-css",
+    "role": "frontend",
+    "level": "intern",
+    "topic": "CSS Specificity & Cascade",
+    "promptVi": "CSS Specificity được tính như thế nào khi nhiều rule cùng nhắm vào một phần tử? Vai trò của thứ tự khai báo và !important là gì?",
+    "promptEn": "How is CSS Specificity calculated when multiple rules target the same element, and how do source order and !important affect the result?",
+    "hintVi": "Xếp hạng độ ưu tiên giữa inline style, ID, class/pseudo-class, thẻ HTML và nhớ nguyên tắc khi hai rule hòa điểm.",
+    "hintEn": "Rank inline styles, IDs, classes/pseudo-classes, and element selectors, and recall the tie-breaker rule.",
+    "keyPointsVi": [
+      "Specificity của selector được so sánh theo bộ 3 cột (ID, class/attribute/pseudo-class, element/pseudo-element) từ trái sang phải.",
+      "Inline style (thuộc tính style='') thắng mọi author selector thông thường; selector * và :where() có specificity bằng (0, 0, 0).",
+      "Khi hai rule có cùng độ ưu tiên và specificity, rule khai báo sau trong source order sẽ ghi đè rule trước.",
+      "!important phá vỡ thứ tự cascade bình thường (được ưu tiên hơn cả inline style không có !important), vì vậy chỉ nên dùng rất hạn chế để tránh khó bảo trì."
+    ],
+    "keyPointsEn": [
+      "Selector specificity is compared left-to-right across three columns: (IDs, classes/attributes/pseudo-classes, elements/pseudo-elements).",
+      "Inline styles override regular author selectors; the universal selector * and :where() contribute (0, 0, 0) specificity.",
+      "When two declarations have equal origin and specificity, the rule appearing later in source order wins.",
+      "!important overrides normal cascade order (even non-important inline styles) and should be avoided in favor of clean selector structure."
+    ],
+    "sampleAnswerVi": "Specificity so sánh theo thứ tự ưu tiên giảm dần: inline style > ID > class/attribute/pseudo-class > element/pseudo-element (riêng * và :where() bằng 0). Nếu bằng điểm, rule viết sau sẽ thắng. !important ghi đè cascade thường nên cần hạn chế tối đa.",
+    "sampleAnswerEn": "Specificity ranks inline styles > IDs > classes/attributes/pseudo-classes > elements/pseudo-elements (* and :where() add zero). Ties go to the rule declared later in source order. !important overrides normal cascade order and should be used sparingly."
+  },
+  {
+    "slug": "v2-html-css-intern-04",
+    "skillSlug": "html-css",
+    "role": "frontend",
+    "level": "intern",
+    "topic": "CSS display & visibility",
+    "promptVi": "Phân biệt display: block, inline, inline-block và so sánh cách ẩn phần tử giữa display: none với visibility: hidden.",
+    "promptEn": "Compare display: block, inline, and inline-block, and explain the difference between hiding elements with display: none versus visibility: hidden.",
+    "hintVi": "Kiểm tra việc chiếm chiều rộng, khả năng đặt width/height/margin dọc và việc phần tử có còn giữ chỗ trên layout hay không.",
+    "hintEn": "Check line breaks, whether width/height/vertical margins apply, and whether hidden elements still occupy layout space.",
+    "keyPointsVi": [
+      "block bắt đầu trên dòng mới, mặc định chiếm 100% chiều rộng cha và nhận đầy đủ width, height, padding, margin theo mọi hướng.",
+      "inline nằm cùng dòng với văn bản, bỏ qua width/height và margin trên/dưới (padding dọc có thể vẽ đè nhưng không đẩy dòng).",
+      "inline-block nằm trên cùng một dòng như inline nhưng vẫn tôn trọng width, height, padding và margin dọc như block.",
+      "display: none gỡ phần tử khỏi cả layout lẫn accessibility tree (không chiếm chỗ), còn visibility: hidden chỉ ẩn thị giác nhưng vẫn giữ nguyên khoảng trống."
+    ],
+    "keyPointsEn": [
+      "block starts on a new line, stretches to full available width by default, and honors width, height, padding, and margins on all sides.",
+      "inline flows within text and ignores width, height, and vertical margins.",
+      "inline-block flows inline with siblings while still honoring width, height, padding, and vertical margins.",
+      "display: none removes the element from both layout and accessibility tree, whereas visibility: hidden hides it while keeping its layout space."
+    ],
+    "sampleAnswerVi": "block xuống dòng và chiếm full width; inline chảy cùng dòng, bỏ qua width/height/margin dọc; inline-block cùng dòng nhưng nhận width/height. display: none xóa hẳn khỏi layout không giữ chỗ; visibility: hidden ẩn đi nhưng vẫn giữ khoảng trống.",
+    "sampleAnswerEn": "block starts a new line at full width; inline flows with text and ignores width/height/vertical margins; inline-block flows inline while honoring dimensions. display: none removes the box from layout completely; visibility: hidden hides it while keeping space."
+  },
+  {
+    "slug": "v2-html-css-intern-05",
+    "skillSlug": "html-css",
+    "role": "frontend",
+    "level": "intern",
+    "topic": "CSS position Values",
+    "promptVi": "So sánh 5 giá trị phổ biến của thuộc tính CSS position: static, relative, absolute, fixed và sticky.",
+    "promptEn": "Compare the five common values of the CSS position property: static, relative, absolute, fixed, and sticky.",
+    "hintVi": "Với mỗi giá trị, hãy nêu rõ nó căn theo mốc nào và có bị tách khỏi luồng tài liệu bình thường (normal flow) hay không.",
+    "hintEn": "For each value, identify its reference containing block and whether it stays in normal document flow.",
+    "keyPointsVi": [
+      "static là mặc định theo normal flow và bỏ qua top, right, bottom, left, z-index.",
+      "relative vẫn giữ vị trí cũ trong normal flow, dịch chuyển tương đối so với chính nó và trở thành mốc cho phần tử con absolute.",
+      "absolute tách khỏi normal flow và định vị theo phần tử tổ tiên gần nhất có position khác static (hoặc initial containing block).",
+      "fixed tách khỏi flow và neo theo viewport (trừ khi tổ tiên có transform/filter); sticky giữ trong flow rồi dính lại theo ngưỡng top/left bên trong vùng cuộn cha."
+    ],
+    "keyPointsEn": [
+      "static follows normal document flow and ignores top, right, bottom, left, and z-index.",
+      "relative stays in normal flow, offsets from its own normal position, and establishes a containing block for absolute children.",
+      "absolute is removed from normal flow and positioned relative to the nearest positioned ancestor (or the initial containing block).",
+      "fixed anchors to the viewport (unless an ancestor has transform/filter); sticky acts relative until a scroll threshold inside its scroll container."
+    ],
+    "sampleAnswerVi": "static theo luồng mặc định. relative dịch tương đối nhưng vẫn giữ chỗ và làm mốc cho con absolute. absolute tách khỏi flow và bám tổ tiên gần nhất có position khác static. fixed bám cố định theo viewport, còn sticky dính theo ngưỡng cuộn trong container cha.",
+    "sampleAnswerEn": "static follows normal flow. relative offsets from itself while keeping its space and anchoring absolute children. absolute leaves flow relative to the nearest positioned ancestor. fixed pins to the viewport; sticky sticks at a scroll threshold in its parent."
+  },
+  {
+    "slug": "v2-html-css-intern-06",
+    "skillSlug": "html-css",
+    "role": "frontend",
+    "level": "intern",
+    "topic": "Flexbox Axes & Alignment",
+    "promptVi": "Giải thích khái niệm main axis và cross axis trong Flexbox. justify-content, align-items và shorthand flex: 1 hoạt động như thế nào?",
+    "promptEn": "Explain main axis and cross axis in Flexbox, and describe how justify-content, align-items, and the flex: 1 shorthand work.",
+    "hintVi": "Kiểm tra trục nào thay đổi khi đổi flex-direction từ row sang column và 3 thành phần của shorthand flex.",
+    "hintEn": "Check how the axes rotate when switching flex-direction from row to column, and the three parts of the flex shorthand.",
+    "keyPointsVi": [
+      "Main axis đi theo hướng của flex-direction (ngang với row, dọc với column); cross axis luôn vuông góc với main axis.",
+      "justify-content căn chỉnh các flex item dọc theo main axis, còn align-items căn chỉnh chúng dọc theo cross axis.",
+      "Shorthand flex gồm flex-grow, flex-shrink và flex-basis; flex: 1 tương đương flex: 1 1 0% (cho phép giãn/co đều từ kích thước nền 0%).",
+      "Dùng flex-wrap: wrap cho phép item tự xuống dòng và gap tạo khoảng cách đồng đều giữa các item mà không cần hack margin."
+    ],
+    "keyPointsEn": [
+      "The main axis follows flex-direction (horizontal for row, vertical for column), while the cross axis runs perpendicular to it.",
+      "justify-content aligns items along the main axis, whereas align-items aligns them along the cross axis.",
+      "The flex shorthand combines flex-grow, flex-shrink, and flex-basis; flex: 1 equals 1 1 0%, letting items share space equally.",
+      "Use flex-wrap: wrap to allow multi-line wrapping and gap for clean spacing without margin hacks."
+    ],
+    "sampleAnswerVi": "Main axis theo flex-direction (row ngang, column dọc) còn cross axis vuông góc. justify-content căn theo main axis, align-items theo cross axis. Shorthand flex: 1 (1 1 0%) giúp các item co giãn chia đều không gian, kết hợp gap tạo khoảng cách gọn.",
+    "sampleAnswerEn": "The main axis follows flex-direction (horizontal for row, vertical for column) with cross axis perpendicular. justify-content aligns on the main axis, align-items on the cross axis. flex: 1 (1 1 0%) shares remaining space evenly alongside gap."
+  },
+  {
+    "slug": "v2-html-css-intern-07",
+    "skillSlug": "html-css",
+    "role": "frontend",
+    "level": "intern",
+    "topic": "CSS Units (px, em, rem, %, vw/vh)",
+    "promptVi": "So sánh các đơn vị đo trong CSS: px, em, rem, % và vw/vh. Vì sao nên ưu tiên rem cho font-size thay vì px?",
+    "promptEn": "Compare CSS units px, em, rem, %, and vw/vh. Why is rem generally preferred over px for font sizes?",
+    "hintVi": "Xem xét ảnh hưởng đến cài đặt cỡ chữ trình duyệt của người dùng và hiện tượng cộng dồn khi lồng nhiều phần tử dùng em.",
+    "hintEn": "Consider user browser font-size preferences and compounding effects when nesting elements styled with em.",
+    "keyPointsVi": [
+      "px là đơn vị tuyệt đối theo CSS pixel, không tự co giãn theo cài đặt cỡ chữ mặc định của trình duyệt người dùng.",
+      "rem tính tương đối theo font-size của thẻ gốc <html> (mặc định 16px), vừa tôn trọng accessibility vừa không bị nhân dồn khi lồng sâu.",
+      "em tính tương đối theo font-size của phần tử cha (với font-size) hoặc chính nó (với padding/margin) nên dễ bị cộng dồn ngoài ý muốn khi lồng nhiều cấp.",
+      "% tương đối theo kích thước containing block; vw/vh tính theo 1% chiều rộng/cao viewport (trên mobile nên cân nhắc dvh để tránh thanh địa chỉ che khuất)."
+    ],
+    "keyPointsEn": [
+      "px is a fixed CSS pixel unit that overrides or ignores the user's default browser font-size preference.",
+      "rem scales relative to the root <html> font-size (typically 16px), respecting accessibility settings without nested compounding.",
+      "em scales relative to parent font-size (for font-size) or the element's own font-size (for spacing), which can compound when deeply nested.",
+      "% is relative to the containing block, while vw/vh equal 1% of viewport dimensions (dvh helps handle dynamic mobile browser bars)."
+    ],
+    "sampleAnswerVi": "px cố định nên không tôn trọng cài đặt cỡ chữ trình duyệt của người dùng. rem tính theo font-size của <html> nên vừa thân thiện accessibility vừa không bị nhân dồn như em khi lồng sâu. % bám theo phần tử cha, còn vw/vh (hoặc dvh trên mobile) bám theo viewport.",
+    "sampleAnswerEn": "px ignores users' default browser font settings. rem scales from the root <html> font-size, supporting accessibility without em's nested compounding. Percentages scale with the containing block, while vw/vh (or dvh on mobile) scale relative to the viewport."
+  },
+  {
+    "slug": "v2-html-css-intern-08",
+    "skillSlug": "html-css",
+    "role": "frontend",
+    "level": "intern",
+    "topic": "HTML Forms & Native Accessibility",
+    "promptVi": "Những thực hành tốt nào cần tuân thủ khi xây dựng HTML form để đảm bảo trải nghiệm người dùng và khả năng tiếp cận (accessibility)?",
+    "promptEn": "What best practices should you follow when building HTML forms for strong usability and accessibility?",
+    "hintVi": "Kiểm tra cách liên kết <label> với <input>, sự khác nhau giữa <button> và <div>, cùng các kiểu input chuẩn HTML5.",
+    "hintEn": "Consider linking <label> to <input>, <button> vs. <div>, and semantic HTML5 input types.",
+    "keyPointsVi": [
+      "Luôn liên kết <label for='id'> với <input id='id'> (hoặc bọc input bên trong label) để tăng vùng bấm và giúp screen reader đọc đúng nhãn.",
+      "Không dùng placeholder thay cho label vì placeholder biến mất khi gõ và thường có độ tương phản thấp.",
+      "Dùng đúng HTML5 input type (email, tel, number, password) và thuộc tính autocomplete để bật bàn phím phù hợp trên mobile và tự động điền.",
+      "Dùng thẻ <button type='submit' | 'button'> thật thay vì <div> gắn onClick để có sẵn focus, phím Enter/Space và gửi form chuẩn."
+    ],
+    "keyPointsEn": [
+      "Always associate <label for='id'> with <input id='id'> (or wrap the input) to enlarge the click target and announce the field to screen readers.",
+      "Never use placeholder as a replacement for a label because it disappears while typing and often lacks contrast.",
+      "Use semantic HTML5 input types (email, tel, number) and autocomplete attributes for better mobile keyboards and autofill.",
+      "Use native <button type='submit' | 'button'> instead of clickable <div> elements for built-in focus, keyboard activation, and form submission."
+    ],
+    "sampleAnswerVi": "Luôn gắn <label for> khớp id của input (không dùng placeholder thay label), chọn đúng input type như email/tel kèm autocomplete để hỗ trợ bàn phím mobile, dùng <button> thật với type rõ ràng, và liên kết thông báo lỗi bằng aria-describedby khi validate.",
+    "sampleAnswerEn": "Always pair <label for> with each input's id instead of relying on placeholders, use semantic input types (email, tel) with autocomplete for mobile keyboards, use native <button> elements with explicit types, and link error messages with aria-describedby."
+  },
+  {
+    "slug": "v2-html-css-intern-09",
+    "skillSlug": "html-css",
+    "role": "frontend",
+    "level": "intern",
+    "topic": "Script Loading: normal, async & defer",
+    "promptVi": "So sánh cách trình duyệt tải và thực thi thẻ <script> thông thường, <script async> và <script defer>.",
+    "promptEn": "Compare how browsers download and execute a standard <script>, <script async>, and <script defer>.",
+    "hintVi": "Theo dõi quá trình parse HTML có bị dừng lại khi tải hay thực thi không, và thứ tự chạy khi có nhiều file script.",
+    "hintEn": "Track whether HTML parsing pauses during download or execution, and whether script order is preserved.",
+    "keyPointsVi": [
+      "<script> thường tạm dừng quá trình parse HTML để tải xong và thực thi ngay, gây chặn hiển thị trang nếu đặt trong <head>.",
+      "<script async> tải song song với parse HTML nhưng dừng parse để chạy ngay khi tải xong — không đảm bảo thứ tự, hợp cho script độc lập như analytics.",
+      "<script defer> tải song song không chặn parse và chỉ chạy theo đúng thứ tự xuất hiện sau khi HTML parse xong, ngay trước sự kiện DOMContentLoaded.",
+      "Lưu ý: <script type='module'> có hành vi giống defer theo mặc định; async và defer chỉ có tác dụng với script ngoài (có thuộc tính src)."
+    ],
+    "keyPointsEn": [
+      "A standard <script> pauses HTML parsing to download and execute immediately, blocking rendering when placed in <head>.",
+      "<script async> downloads in parallel but pauses parsing to execute as soon as ready; execution order is not guaranteed (good for standalone analytics).",
+      "<script defer> downloads in parallel without blocking parsing and executes in document order after HTML parsing completes, before DOMContentLoaded.",
+      "Note that <script type='module'> is deferred by default, and async/defer apply to external scripts with a src attribute."
+    ],
+    "sampleAnswerVi": "<script> thường dừng parse HTML để tải và chạy ngay. async tải song song rồi chạy ngay khi xong nên không giữ thứ tự (hợp analytics). defer tải song song và chạy đúng thứ tự sau khi parse HTML xong trước DOMContentLoaded—tốt nhất cho script app.",
+    "sampleAnswerEn": "A regular <script> pauses HTML parsing to fetch and run. async fetches in parallel and executes immediately on arrival without guaranteed order (ideal for analytics). defer fetches in parallel and runs in order after HTML parsing before DOMContentLoaded."
+  },
+  {
+    "slug": "v2-html-css-intern-10",
+    "skillSlug": "html-css",
+    "role": "frontend",
+    "level": "intern",
+    "topic": "Responsive Design & Mobile-First",
+    "promptVi": "Thẻ <meta name='viewport'> có tác dụng gì trong Responsive Design? Giải thích cách tiếp cận Mobile-First với Media Queries.",
+    "promptEn": "What is the role of the viewport meta tag in Responsive Design, and how does the Mobile-First approach work with Media Queries?",
+    "hintVi": "Nghĩ đến điều xảy ra trên điện thoại khi thiếu thẻ viewport và sự khác biệt giữa min-width với max-width.",
+    "hintEn": "Think about how mobile browsers render a page without a viewport meta tag, and compare min-width vs. max-width queries.",
+    "keyPointsVi": [
+      "<meta name='viewport' content='width=device-width, initial-scale=1'> báo trình duyệt mobile đặt chiều rộng layout bằng chiều rộng thiết bị thay vì thu nhỏ bản desktop (~980px).",
+      "Mobile-First viết CSS cơ sở cho màn hình nhỏ trước (layout 1 cột gọn nhẹ), sau đó mở rộng dần cho tablet/desktop bằng @media (min-width: ...).",
+      "Ưu điểm Mobile-First: buộc ưu tiên nội dung cốt lõi, giảm lượng CSS ghi đè thừa và tối ưu hiệu năng cho thiết bị di động.",
+      "Kết hợp layout linh hoạt (Flexbox, Grid, đơn vị tương đối %, rem, clamp()) giúp giao diện thích ứng mượt giữa các breakpoint."
+    ],
+    "keyPointsEn": [
+      "<meta name='viewport' content='width=device-width, initial-scale=1'> matches the layout viewport to the device width instead of zooming out a ~980px desktop layout.",
+      "Mobile-First writes base styles for small screens first, then progressively enhances for larger screens using @media (min-width: ...) breakpoints.",
+      "This prioritizes core content, reduces style overrides, and keeps CSS lean for mobile devices.",
+      "Combine media queries with fluid layouts (Flexbox, Grid, %, rem, clamp()) so designs adapt smoothly between breakpoints."
+    ],
+    "sampleAnswerVi": "Thẻ meta viewport (width=device-width, initial-scale=1) ngăn mobile thu nhỏ layout desktop. Mobile-First viết CSS nền cho màn nhỏ trước rồi dùng @media (min-width) mở rộng lên tablet/desktop, ưu tiên nội dung chính và giảm ghi đè CSS thừa.",
+    "sampleAnswerEn": "The viewport meta tag (width=device-width, initial-scale=1) stops mobile browsers from zooming out desktop layouts. Mobile-First styles small screens first and scales up with @media (min-width), prioritizing core content with fewer overrides."
+  },
+  {
+    "slug": "v2-html-css-fresher-01",
+    "skillSlug": "html-css",
+    "role": "frontend",
+    "level": "fresher",
+    "topic": "Flexbox vs CSS Grid",
+    "promptVi": "So sánh Flexbox và CSS Grid về cách tư duy bố cục. Trong một trang web thực tế, khi nào chọn Flexbox, khi nào chọn Grid?",
+    "promptEn": "Compare the layout models of Flexbox and CSS Grid. In a real web application, when should you choose Flexbox versus Grid?",
+    "hintVi": "Phân biệt bố cục 1 chiều (content-first) với 2 chiều (layout-first) và cách hai công cụ kết hợp với nhau.",
+    "hintEn": "Contrast 1D content-first layout with 2D layout-first grids, and think about combining both.",
+    "keyPointsVi": [
+      "Flexbox là hệ thống bố cục 1 chiều (một hàng hoặc một cột tại một thời điểm), hướng content-first để các phần tử tự co giãn theo nội dung.",
+      "CSS Grid là hệ thống bố cục 2 chiều kiểm soát đồng thời cả hàng lẫn cột, hướng layout-first với khung rõ ràng (fr, minmax, grid-template-areas).",
+      "Chọn Flexbox cho navbar, thanh nút hành động, căn giữa nhanh hoặc danh sách tag có độ rộng linh hoạt theo chữ.",
+      "Chọn Grid cho bố cục tổng thể trang (header/sidebar/main), dashboard hoặc lưới card responsive (repeat(auto-fit, minmax(250px, 1fr))); cả hai thường lồng nhau."
+    ],
+    "keyPointsEn": [
+      "Flexbox is a 1D layout model (row or column at a time) designed content-first so items flex naturally around their content.",
+      "CSS Grid is a 2D layout model controlling rows and columns simultaneously, designed layout-first with explicit tracks (fr, minmax, areas).",
+      "Choose Flexbox for navbars, button groups, alignment inside cards, or wrapping chips with intrinsic widths.",
+      "Choose Grid for page shells (header/sidebar/main), dashboards, and responsive card grids (repeat(auto-fit, minmax(250px, 1fr))); combine both freely."
+    ],
+    "sampleAnswerVi": "Flexbox là bố cục 1 chiều (hàng hoặc cột) hướng nội dung, hợp cho navbar, nhóm nút và căn chỉnh trong card. CSS Grid là bố cục 2 chiều kiểm soát cả hàng lẫn cột, hợp cho khung trang, dashboard và lưới card responsive. Thực tế thường kết hợp cả hai.",
+    "sampleAnswerEn": "Flexbox is a 1D content-first layout for navbars, toolbars, and inner card alignment. CSS Grid is a 2D layout-first system controlling rows and columns together for page shells, dashboards, and responsive card grids. Both complement each other."
+  },
+  {
+    "slug": "v2-html-css-fresher-02",
+    "skillSlug": "html-css",
+    "role": "frontend",
+    "level": "fresher",
+    "topic": "Stacking Context & z-index",
+    "promptVi": "Stacking Context trong CSS là gì? Tại sao đôi khi đặt z-index: 9999 nhưng phần tử vẫn bị che bởi một phần tử có z-index nhỏ hơn?",
+    "promptEn": "What is a CSS Stacking Context, and why can an element with z-index: 9999 still appear behind an element with a smaller z-index?",
+    "hintVi": "Tìm hiểu những thuộc tính CSS ngoài position + z-index có thể tạo Stacking Context mới (như opacity, transform, filter).",
+    "hintEn": "Consider which CSS properties besides position + z-index create a new Stacking Context (e.g., opacity, transform, filter).",
+    "keyPointsVi": [
+      "z-index chỉ có tác dụng trên phần tử có position khác static hoặc các flex/grid item, và chỉ so sánh giữa các phần tử cùng một Stacking Context.",
+      "Stacking Context là lớp xếp chồng 3D khép kín: mọi phần tử con không thể vượt ra ngoài thứ tự xếp chồng của cha tạo ra context đó.",
+      "Stacking Context mới được tạo bởi position + z-index khác auto, hoặc các thuộc tính như opacity < 1, transform, filter, backdrop-filter, isolation: isolate.",
+      "Nếu cha A có z-index: 1 và cha B có z-index: 2, con của A dù đặt z-index: 9999 vẫn nằm dưới B; giải pháp là dùng React Portal hoặc tách context bằng isolation: isolate."
+    ],
+    "keyPointsEn": [
+      "z-index only applies to positioned elements or flex/grid items, and only compares siblings within the same Stacking Context.",
+      "A Stacking Context is an isolated z-axis layer: descendants are trapped inside their parent context's stacking order.",
+      "New stacking contexts are created by positioned elements with non-auto z-index, or by opacity < 1, transform, filter, backdrop-filter, and isolation: isolate.",
+      "If parent A has z-index: 1 and parent B has z-index: 2, a child of A with z-index: 9999 stays behind B; fix by lifting modals via portals or organizing contexts."
+    ],
+    "sampleAnswerVi": "Stacking Context là phạm vi xếp chồng độc lập được tạo bởi position+z-index, opacity < 1, transform, filter hoặc isolation: isolate. z-index chỉ so sánh trong cùng context, nên con z-index: 9999 trong cha z-index: 1 vẫn nằm dưới phần tử ngoài có z-index: 2.",
+    "sampleAnswerEn": "A Stacking Context is an isolated z-axis scope created by position+z-index, opacity < 1, transform, filter, or isolation: isolate. Since z-index only compares inside one context, a z-index: 9999 child in a z-index: 1 parent stays under a z-index: 2 sibling."
+  },
+  {
+    "slug": "v2-html-css-fresher-03",
+    "skillSlug": "html-css",
+    "role": "frontend",
+    "level": "fresher",
+    "topic": "Margin Collapsing & BFC",
+    "promptVi": "Hiện tượng Margin Collapsing trong CSS xảy ra khi nào và Block Formatting Context (BFC) giúp kiểm soát nó như thế nào?",
+    "promptEn": "When does CSS Margin Collapsing occur, and how does a Block Formatting Context (BFC) help control it?",
+    "hintVi": "Xem xét margin dọc giữa hai block kề nhau hoặc giữa cha và con đầu tiên, cùng vai trò của display: flow-root và flex/grid.",
+    "hintEn": "Examine vertical margins between adjacent blocks or a parent and its first child, plus display: flow-root and flex/grid containers.",
+    "keyPointsVi": [
+      "Margin Collapsing chỉ xảy ra với margin dọc (top/bottom) của các phần tử block kề nhau trong normal flow: hai margin gộp thành giá trị lớn hơn thay vì cộng dồn.",
+      "Nó cũng xảy ra giữa cha và phần tử con đầu/cuối nếu không có border, padding hay nội dung inline ngăn cách (làm margin con đẩy cả phần tử cha).",
+      "Margin không bao giờ collapse giữa các item bên trong Flex/Grid container, phần tử position absolute/fixed hoặc phần tử inline-block.",
+      "Tạo Block Formatting Context (BFC) bằng display: flow-root (chuẩn hiện đại, không cắt nội dung như overflow: hidden) sẽ chặn margin collapse và bao bọc float."
+    ],
+    "keyPointsEn": [
+      "Margin Collapsing affects vertical margins of adjacent block boxes in normal flow, merging them into the larger margin instead of summing them.",
+      "It also happens between a parent and its first/last child when no border, padding, or inline content separates them.",
+      "Margins never collapse inside Flex or Grid containers, or on inline-block, floated, or absolutely positioned elements.",
+      "Creating a Block Formatting Context (BFC) via display: flow-root (preferred over overflow: hidden) prevents margin collapse and contains floats."
+    ],
+    "sampleAnswerVi": "Margin Collapsing xảy ra khi margin dọc của các block trong normal flow (kề nhau hoặc cha-con thiếu padding/border) gộp thành giá trị lớn hơn thay vì cộng dồn. Chặn bằng cách tạo BFC với display: flow-root hoặc chuyển container sang Flex/Grid.",
+    "sampleAnswerEn": "Margin Collapsing merges adjacent vertical margins of normal-flow blocks (siblings or parent-child without padding/border) into the larger margin instead of summing them. Prevent it with a BFC (display: flow-root) or a Flex/Grid container."
+  },
+  {
+    "slug": "v2-html-css-fresher-04",
+    "skillSlug": "html-css",
+    "role": "frontend",
+    "level": "fresher",
+    "topic": "Accessibility: Keyboard, Focus & ARIA",
+    "promptVi": "Khi xây dựng các thành phần UI tương tác như Modal hoặc Dropdown, bạn áp dụng những nguyên tắc nào về bàn phím, focus và ARIA?",
+    "promptEn": "When building interactive UI widgets like a Modal or Dropdown, what keyboard, focus management, and ARIA practices should you apply?",
+    "hintVi": "Nhắc đến quy tắc đầu tiên của ARIA, :focus-visible, focus trap trong modal và phím Escape.",
+    "hintEn": "Think about the First Rule of ARIA, :focus-visible, modal focus trapping, and Escape key handling.",
+    "keyPointsVi": [
+      "Tuân thủ nguyên tắc đầu tiên của ARIA: ưu tiên thẻ HTML gốc (<dialog>, <button>, <select>) trước; chỉ thêm ARIA khi thẻ gốc không đáp ứng đủ.",
+      "Đảm bảo thao tác trọn vẹn bằng bàn phím (Tab/Shift+Tab, Enter/Space, Escape để đóng) và giữ thứ tự DOM tự nhiên (tránh tabindex > 0).",
+      "Hiển thị viền focus rõ ràng bằng :focus-visible thay vì xóa outline: none làm người dùng bàn phím mất định hướng.",
+      "Với Modal: đặt role='dialog' và aria-modal='true', chuyển focus vào trong khi mở, giữ focus trap bên trong và trả focus về nút mở khi đóng."
+    ],
+    "keyPointsEn": [
+      "Follow the First Rule of ARIA: prefer native HTML (<dialog>, <button>, <select>) first, and add ARIA only when native semantics fall short.",
+      "Ensure full keyboard operability (Tab/Shift+Tab, Enter/Space, Escape to close) with logical DOM order and no positive tabindex.",
+      "Keep clear focus indicators using :focus-visible instead of removing outline: none, which breaks keyboard navigation.",
+      "For modals, apply role='dialog' and aria-modal='true', move and trap focus inside while open, and restore focus to the trigger on close."
+    ],
+    "sampleAnswerVi": "Ưu tiên thẻ HTML chuẩn trước khi thêm ARIA. Giữ viền focus rõ bằng :focus-visible, hỗ trợ đầy đủ phím Tab/Enter/Escape. Với Modal, gắn role='dialog' và aria-modal='true', đưa và giữ focus (focus trap) bên trong khi mở rồi trả focus về nút kích hoạt lúc đóng.",
+    "sampleAnswerEn": "Prefer native HTML before adding ARIA. Keep visible focus rings with :focus-visible and support Tab, Enter, and Escape. For modals, set role='dialog' and aria-modal='true', trap focus inside while open, and restore focus to the trigger on close."
+  },
+  {
+    "slug": "v2-html-css-fresher-05",
+    "skillSlug": "html-css",
+    "role": "frontend",
+    "level": "fresher",
+    "topic": "Core Web Vitals: LCP & CLS",
+    "promptVi": "LCP và CLS trong Core Web Vitals đo lường điều gì? Nêu các kỹ thuật HTML/CSS cụ thể để tối ưu hai chỉ số này.",
+    "promptEn": "What do LCP and CLS measure in Core Web Vitals, and what concrete HTML/CSS techniques optimize both metrics?",
+    "hintVi": "Liên hệ với tốc độ hiển thị phần tử lớn nhất trên màn hình đầu tiên và hiện tượng nhảy layout khi ảnh/font tải xong.",
+    "hintEn": "Connect them to loading the largest above-the-fold element and preventing layout jumps as images or fonts load.",
+    "keyPointsVi": [
+      "LCP (Largest Contentful Paint, mục tiêu ≤ 2.5s) đo thời gian hiển thị phần tử nội dung lớn nhất trong viewport (thường là ảnh hero hoặc heading chính).",
+      "Tối ưu LCP: không đặt loading='lazy' lên ảnh LCP, dùng fetchpriority='high' hoặc <link rel='preload'>, nén ảnh (WebP/AVIF) và giảm CSS/JS chặn render.",
+      "CLS (Cumulative Layout Shift, mục tiêu ≤ 0.1) đo mức độ dịch chuyển bố cục bất ngờ gây khó chịu cho người dùng trong lúc trang tải.",
+      "Tối ưu CLS: luôn khai báo width/height hoặc aspect-ratio cho ảnh/video, giữ sẵn không gian cho banner/skeleton động và dùng font-display: swap kèm fallback khớp kích thước."
+    ],
+    "keyPointsEn": [
+      "LCP (Largest Contentful Paint, target ≤ 2.5s) measures render time of the largest visible content element (typically a hero image or headline).",
+      "Optimize LCP by avoiding loading='lazy' on the hero image, adding fetchpriority='high' or preloading it, serving WebP/AVIF, and trimming render-blocking CSS/JS.",
+      "CLS (Cumulative Layout Shift, target ≤ 0.1) quantifies unexpected visual layout shifts during page load.",
+      "Optimize CLS by setting explicit width/height or aspect-ratio on media, reserving space for dynamic slots/ads, and configuring font-display with matched fallbacks."
+    ],
+    "sampleAnswerVi": "LCP (≤ 2.5s) đo lúc phần tử lớn nhất hiện ra: tối ưu bằng preload/fetchpriority='high', ảnh WebP/AVIF và không lazy-load ảnh hero. CLS (≤ 0.1) đo độ nhảy layout: tối ưu bằng width/height hoặc aspect-ratio cho ảnh, giữ chỗ cho nội dung động.",
+    "sampleAnswerEn": "LCP (≤ 2.5s) measures when the largest visible element paints—optimize via preload/fetchpriority='high', WebP/AVIF, and no lazy-load on hero images. CLS (≤ 0.1) tracks layout shifts—prevent with width/height or aspect-ratio and reserved space."
+  },
+  {
+    "slug": "v2-html-css-fresher-06",
+    "skillSlug": "html-css",
+    "role": "frontend",
+    "level": "fresher",
+    "topic": "Critical Rendering Path, Reflow & Repaint",
+    "promptVi": "Trình bày tóm tắt các bước trong Critical Rendering Path và phân biệt Reflow (Layout), Repaint với Composite khi tạo animation CSS.",
+    "promptEn": "Summarize the Critical Rendering Path steps and distinguish Reflow (Layout), Repaint, and Compositing when animating with CSS.",
+    "hintVi": "So sánh chi phí hiệu năng giữa việc animate thuộc tính top/left/width với transform và opacity.",
+    "hintEn": "Compare the rendering cost of animating top/left/width versus transform and opacity.",
+    "keyPointsVi": [
+      "Trình duyệt xử lý theo chuỗi: parse HTML → DOM, parse CSS → CSSOM, ghép thành Render Tree → Layout (Reflow) → Paint → Composite.",
+      "Reflow (Layout) tính lại vị trí và kích thước các hộp khi đổi thuộc tính hình học (width, height, top, margin, font-size) — rất tốn chi phí và kéo theo Repaint.",
+      "Repaint vẽ lại pixel khi đổi thuộc tính thị giác không ảnh hưởng hình học (color, background-color, visibility).",
+      "Animation bằng transform và opacity bỏ qua cả Layout lẫn Paint, chạy trực tiếp trên GPU compositor thread nên đạt mượt 60fps."
+    ],
+    "keyPointsEn": [
+      "Browsers build the DOM and CSSOM, combine them into the Render Tree, then run Layout (Reflow), Paint, and Composite.",
+      "Reflow (Layout) recalculates element geometry when properties like width, height, top, margin, or font-size change, triggering downstream repaints.",
+      "Repaint redraws pixels for visual-only changes (color, background-color, box-shadow) without recalculating geometry.",
+      "Animating transform and opacity skips both Layout and Paint, running on the GPU compositor thread for smooth 60fps motion."
+    ],
+    "sampleAnswerVi": "Trình duyệt dựng DOM + CSSOM → Render Tree → Layout (Reflow) → Paint → Composite. Đổi width/top/margin gây Reflow rất nặng, đổi color gây Repaint. Khi làm animation, hãy ưu tiên transform và opacity để chạy thẳng ở bước Composite trên GPU cho mượt 60fps.",
+    "sampleAnswerEn": "Browsers run DOM + CSSOM → Render Tree → Layout (Reflow) → Paint → Composite. Changing geometry like width or top causes costly Reflow; color changes cause Repaint. Animate transform and opacity on the GPU compositor for smooth 60fps motion."
+  },
+  {
+    "slug": "v2-html-css-fresher-07",
+    "skillSlug": "html-css",
+    "role": "frontend",
+    "level": "fresher",
+    "topic": "CSS Custom Properties vs Preprocessor Variables",
+    "promptVi": "CSS Custom Properties (--var) khác gì với biến của preprocessor như Sass ($var)? Tại sao CSS Variables rất mạnh cho Dark Mode và Design System?",
+    "promptEn": "How do CSS Custom Properties (--var) differ from preprocessor variables like Sass ($var), and why are they ideal for Dark Mode and Design Systems?",
+    "hintVi": "So sánh thời điểm biên dịch (build-time vs runtime), khả năng kế thừa theo DOM và tương tác với JavaScript.",
+    "hintEn": "Compare build-time compilation vs. runtime evaluation, DOM cascade inheritance, and JavaScript interoperability.",
+    "keyPointsVi": [
+      "Biến Sass ($var) chỉ tồn tại lúc build và bị thay thành giá trị tĩnh khi biên dịch sang CSS; không thể thay đổi ở runtime.",
+      "CSS Custom Properties (--bg, var(--bg, #fff)) sống trực tiếp trên trình duyệt lúc runtime, kế thừa theo cây DOM và tuân theo cascade.",
+      "Có thể đổi toàn bộ theme (Dark Mode) chỉ bằng cách ghi đè biến trong [data-theme='dark'] hoặc @media (prefers-color-scheme: dark) mà không cần tải lại CSS.",
+      "JavaScript có thể đọc/ghi trực tiếp qua element.style.setProperty(), rất linh hoạt cho theming động và component token."
+    ],
+    "keyPointsEn": [
+      "Sass variables ($var) exist only at build time and compile down to static values, so they cannot change at runtime.",
+      "CSS Custom Properties (--bg, var(--bg, #fff)) live in the browser at runtime, inherit through the DOM, and follow the CSS cascade.",
+      "Dark Mode and theming become effortless by overriding tokens under [data-theme='dark'] or @media (prefers-color-scheme: dark).",
+      "JavaScript can read and update CSS variables dynamically via style.setProperty(), making them ideal for interactive design systems."
+    ],
+    "sampleAnswerVi": "Biến Sass chỉ thay tĩnh lúc build, còn CSS Custom Properties (--var) sống ở runtime, kế thừa theo DOM và đổi được qua media query hay JS (style.setProperty). Nhờ đó làm Dark Mode hay Design System chỉ cần ghi đè token trên [data-theme='dark'].",
+    "sampleAnswerEn": "Sass variables resolve statically at build time, whereas CSS Custom Properties (--var) work at runtime, cascade through the DOM, and update via media queries or JS. That makes Dark Mode and Design Systems clean: just override tokens on [data-theme='dark']."
+  },
+  {
+    "slug": "v2-html-css-fresher-08",
+    "skillSlug": "html-css",
+    "role": "frontend",
+    "level": "fresher",
+    "topic": "Responsive Images & Lazy Loading",
+    "promptVi": "Giải thích cách dùng srcset, sizes, thẻ <picture> và thuộc tính loading='lazy' để tối ưu hình ảnh trên web.",
+    "promptEn": "Explain how srcset, sizes, the <picture> element, and loading='lazy' work together to optimize web images.",
+    "hintVi": "Phân biệt đổi độ phân giải ảnh (resolution switching) với đổi tỷ lệ/định dạng ảnh (art direction, AVIF/WebP) và lưu ý cho ảnh hero.",
+    "hintEn": "Distinguish resolution switching from art direction/format fallback, and consider which images should not be lazy-loaded.",
+    "keyPointsVi": [
+      "srcset cung cấp nhiều phiên bản kích thước/DPR của cùng một ảnh, kết hợp sizes giúp trình duyệt chọn đúng tệp nhẹ nhất trước khi tải.",
+      "<picture> với nhiều thẻ <source> hỗ trợ art direction (ảnh crop ngang cho desktop, dọc cho mobile) và fallback định dạng hiện đại (AVIF → WebP → JPEG).",
+      "loading='lazy' trì hoãn tải ảnh nằm ngoài màn hình (below the fold) cho đến khi người dùng cuộn gần tới, tiết kiệm băng thông ban đầu.",
+      "Không đặt loading='lazy' lên ảnh chính trên màn hình đầu (above-the-fold LCP image) vì sẽ làm chậm thời gian hiển thị LCP."
+    ],
+    "keyPointsEn": [
+      "srcset provides multiple widths or pixel densities of an image, and sizes tells the browser its rendered width so it downloads the smallest adequate file.",
+      "<picture> with <source> tags enables art direction (different crops per viewport) and modern format fallbacks (AVIF → WebP → JPEG).",
+      "loading='lazy' defers off-screen below-the-fold images until the user scrolls near them, saving initial bandwidth.",
+      "Never put loading='lazy' on above-the-fold hero/LCP images because it delays discovery and hurts LCP."
+    ],
+    "sampleAnswerVi": "srcset + sizes giúp trình duyệt chọn đúng độ phân giải ảnh theo màn hình và DPR. <picture> dùng cho art direction (đổi khung cắt) và fallback định dạng AVIF/WebP. loading='lazy' dùng cho ảnh ngoài màn hình, tránh đặt lên ảnh hero LCP.",
+    "sampleAnswerEn": "srcset and sizes let the browser fetch the optimal resolution for the viewport and DPR. <picture> handles art direction (different crops) and AVIF/WebP fallbacks. Use loading='lazy' for below-the-fold images, but never on the above-the-fold LCP hero image."
+  },
+  {
+    "slug": "v2-html-css-fresher-09",
+    "skillSlug": "html-css",
+    "role": "frontend",
+    "level": "fresher",
+    "topic": "Modern CSS: :is(), :where(), :has() & @container",
+    "promptVi": "Trình bày công dụng của các tính năng CSS hiện đại như :is(), :where(), :has() và Container Queries (@container).",
+    "promptEn": "Explain the purpose of modern CSS features such as :is(), :where(), :has(), and Container Queries (@container).",
+    "hintVi": "Chú ý sự khác nhau về specificity giữa :is() và :where(), khả năng chọn phần tử cha của :has(), và điểm khác giữa @container với @media.",
+    "hintEn": "Note the specificity difference between :is() and :where(), parent matching with :has(), and @container vs. @media.",
+    "keyPointsVi": [
+      ":is() và :where() rút gọn danh sách selector lặp lại; :is() mang specificity bằng selector cao nhất bên trong, còn :where() luôn có specificity bằng 0.",
+      ":has() đóng vai trò 'parent selector', cho phép tạo kiểu cho phần tử dựa trên con cháu hoặc trạng thái bên trong (như .card:has(img) hoặc form:has(:invalid)).",
+      "@container (Container Queries) đổi layout dựa trên kích thước container cha (sau khi khai báo container-type: inline-size) thay vì kích thước toàn viewport.",
+      "Nhờ @container, một component (như Card) tự thích ứng khi đặt ở sidebar hẹp hay vùng main rộng mà không cần biết kích thước màn hình."
+    ],
+    "keyPointsEn": [
+      ":is() and :where() simplify grouped selectors; :is() adopts the highest specificity in its list, while :where() always has zero specificity.",
+      ":has() acts as a relational/parent selector, styling an element based on descendants or state (e.g., .card:has(img) or form:has(:invalid)).",
+      "@container queries adapt styles to a parent container's size (with container-type: inline-size) rather than the global viewport.",
+      "Container Queries make components truly reusable, adapting automatically whether placed in a narrow sidebar or a wide main area."
+    ],
+    "sampleAnswerVi": ":is() gom selector với specificity bằng phần tử cao nhất, còn :where() luôn có specificity bằng 0. :has() style phần tử cha theo con hoặc trạng thái. @container giúp component responsive theo kích thước container cha thay vì viewport.",
+    "sampleAnswerEn": ":is() groups selectors using the highest argument specificity, while :where() has zero specificity for easy defaults. :has() styles parents from descendants or state. @container makes components adapt to their container size instead of the viewport."
+  },
+  {
+    "slug": "v2-html-css-fresher-10",
+    "skillSlug": "html-css",
+    "role": "frontend",
+    "level": "fresher",
+    "topic": "CSS Architecture, Scoping & @layer",
+    "promptVi": "Khi dự án Frontend phình to, làm sao tránh xung đột CSS toàn cục và 'cuộc chiến specificity'? So sánh nhanh CSS Modules, Tailwind và @layer.",
+    "promptEn": "As a frontend project scales, how do you prevent global CSS collisions and specificity wars? Briefly compare CSS Modules, Tailwind CSS, and @layer.",
+    "hintVi": "Nghĩ đến phạm vi đóng gói class name, quản lý tầng ưu tiên trong cascade và tính dễ bảo trì khi xóa component.",
+    "hintEn": "Think about scoping class names, controlling cascade precedence explicitly, and safe deletion of unused styles.",
+    "keyPointsVi": [
+      "CSS toàn cục dễ gây rò rỉ style sang component khác, làm lập trình viên lạm dụng selector lồng sâu hoặc !important để ghi đè.",
+      "CSS Modules tự băm (hash) tên class cục bộ theo từng file component ở bước build, giúp tránh trùng tên tuyệt đối và dễ xóa CSS thừa.",
+      "Tailwind CSS dùng utility-first kèm design token nhất quán, loại bỏ nhu cầu đặt tên class và tự purge các class không dùng lúc build.",
+      "CSS Cascade Layers (@layer reset, base, components, utilities) là chuẩn gốc cho phép kiểm soát thứ tự ưu tiên giữa các tầng mà không cần nâng specificity."
+    ],
+    "keyPointsEn": [
+      "Global stylesheets easily leak across components, pushing teams into deep selector nesting and !important wars.",
+      "CSS Modules scope class names locally via build-time hashing per file, preventing collisions and making dead CSS easy to delete.",
+      "Tailwind CSS applies utility-first classes tied to consistent design tokens and purges unused styles automatically at build time.",
+      "Native CSS Cascade Layers (@layer reset, base, components, utilities) enforce predictable override precedence without inflating specificity."
+    ],
+    "sampleAnswerVi": "Để tránh xung đột CSS toàn cục và lạm dụng !important, dùng CSS Modules (hash tên class cục bộ), Tailwind CSS (utility-first theo design token và tự purge), hoặc chuẩn gốc @layer để phân tầng ưu tiên rõ ràng mà không nâng specificity.",
+    "sampleAnswerEn": "To avoid global style leaks and !important wars, use CSS Modules (build-time scoped class hashes), Tailwind CSS (token-based utilities with automatic purging), or native @layer rules to enforce clear cascade priority without escalating selector specificity."
+  }
+]
