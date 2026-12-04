@@ -34,6 +34,12 @@ export interface SessionRow {
   manualRegradeCount: 0 | 1;
   finishMode: FinishMode | null;
   startedAt: string;
+  completedAt: string | null;
+  totalScore: number | null;
+  avgAccuracy: number | null;
+  avgStructure: number | null;
+  avgExamples: number | null;
+  validCitationRatio: number | null;
 }
 
 export interface SessionQuestionRow {
@@ -250,6 +256,18 @@ interface DbSession {
   manual_regrade_count: 0 | 1;
   finish_mode: FinishMode | null;
   started_at: string;
+  completed_at: string | null;
+  total_score: number | string | null;
+  avg_accuracy: number | string | null;
+  avg_structure: number | string | null;
+  avg_examples: number | string | null;
+  valid_citation_ratio: number | string | null;
+}
+
+function toNumOrNull(v: number | string | null | undefined): number | null {
+  if (v === null || v === undefined || v === '') return null;
+  const n = typeof v === 'number' ? v : Number(v);
+  return Number.isFinite(n) ? n : null;
 }
 
 interface DbQuestionJoin {
@@ -484,7 +502,7 @@ export function createSupabaseSessionRepo(db: SupabaseClient = getSupabaseAdmin(
       const { data, error } = await db
         .from('interview_sessions')
         .select(
-          'id, user_id, role, level, mode, language, selected_skills, target_question_count, status, answered_count, manual_regrade_count, finish_mode, started_at'
+          'id, user_id, role, level, mode, language, selected_skills, target_question_count, status, answered_count, manual_regrade_count, finish_mode, started_at, completed_at, total_score, avg_accuracy, avg_structure, avg_examples, valid_citation_ratio'
         )
         .eq('id', sessionId)
         .maybeSingle();
@@ -505,6 +523,12 @@ export function createSupabaseSessionRepo(db: SupabaseClient = getSupabaseAdmin(
         manualRegradeCount: s.manual_regrade_count,
         finishMode: s.finish_mode,
         startedAt: s.started_at,
+        completedAt: s.completed_at ?? null,
+        totalScore: toNumOrNull(s.total_score),
+        avgAccuracy: toNumOrNull(s.avg_accuracy),
+        avgStructure: toNumOrNull(s.avg_structure),
+        avgExamples: toNumOrNull(s.avg_examples),
+        validCitationRatio: toNumOrNull(s.valid_citation_ratio),
       };
     },
 

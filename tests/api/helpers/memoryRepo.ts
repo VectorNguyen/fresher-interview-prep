@@ -338,6 +338,12 @@ export class MemoryRepo implements SessionRepo {
       manualRegradeCount: s.manual_regrade_count,
       finishMode: s.finish_mode,
       startedAt: s.started_at,
+      completedAt: s.completed_at,
+      totalScore: s.total_score,
+      avgAccuracy: s.avg_accuracy,
+      avgStructure: s.avg_structure,
+      avgExamples: s.avg_examples,
+      validCitationRatio: s.valid_citation_ratio,
     };
   }
 

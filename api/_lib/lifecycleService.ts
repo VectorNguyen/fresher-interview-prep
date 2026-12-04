@@ -6,14 +6,22 @@ import type {
   SkipFollowupSchema,
   SkipQuestionSchema,
 } from '../../shared/schemas.js';
-import { calculateValidCitationRatio } from '../../shared/scoring.js';
+import { calculateValidCitationRatio, toScore100, toScore100OrNull } from '../../shared/scoring.js';
 import { resolveEarlyExitQuestionStatuses, resolveSkipOutcome } from '../../shared/stateMachine.js';
 import type {
   FinishMode,
   GeminiGradingResult,
+  InterviewLanguage,
+  Level,
+  QuestionSource,
   QuestionStatus,
   RawEvidenceQuote,
+  Role,
+  SessionMode,
   SessionReportSummary,
+  SessionStatus,
+  TargetQuestionCount,
+  VerifiedEvidenceItem,
 } from '../../shared/types.js';
 import {
   FINISH_DEADLINE_BUDGET_MS,
@@ -27,6 +35,8 @@ import {
   assertInProgress,
   loadOwnedSession,
   nowOf,
+  resolveKnowledgeForLanguage,
+  resolveQuestionPrompt,
   toQuestionView,
   turnsOf,
   type QuestionView,
@@ -452,4 +462,195 @@ export async function regradeSession(
 
   const finishMode: FinishMode = session.finishMode ?? (session.status === 'ended_early' ? 'early_exit' : 'complete');
   return finalizeOrMarkFailed(repo, session, finishMode, 1);
+}
+
+// ---------------------------------------------------------------------------
+// GET /api/sessions/:id/report — Báo cáo V2 thang 100 + đáp án chuẩn song ngữ
+// ---------------------------------------------------------------------------
+
+export interface SessionReportQuestionPayload {
+  id: string;
+  orderIndex: number;
+  status: QuestionStatus;
+  promptText: string;
+  skillLabel: string | null;
+  source: QuestionSource;
+  hintUsed: boolean;
+  lowCitationConfidence: boolean;
+  finalScore: number | null;
+  finalScore100: number | null;
+  criteria: { accuracy: number; structure: number; examples: number } | null;
+  criteria100: { accuracy: number; structure: number; examples: number } | null;
+  evidence: VerifiedEvidenceItem[];
+  referenceAnswer: { keyPoints: string[]; sampleAnswer: string | null } | null;
+  turns: Array<{
+    id: string;
+    turnIndex: number;
+    promptType: TurnRow['promptType'];
+    promptText: string;
+    userAnswer: string;
+    aiFollowUpQuestion: string | null;
+    gradingStatus: TurnRow['gradingStatus'];
+    createdAt: string;
+  }>;
+}
+
+export interface SessionReportPayload {
+  session: {
+    id: string;
+    role: Role;
+    level: Level;
+    mode: SessionMode;
+    language: InterviewLanguage;
+    selectedSkills: string[];
+    targetQuestionCount: TargetQuestionCount;
+    answeredCount: number;
+    status: Extract<SessionStatus, 'completed' | 'ended_early' | 'grading_failed'>;
+    finishMode: FinishMode | null;
+    manualRegradeCount: 0 | 1;
+    startedAt: string;
+    completedAt: string | null;
+    totalScore: number | null;
+    avgAccuracy: number | null;
+    avgStructure: number | null;
+    avgExamples: number | null;
+    validCitationRatio: number | null;
+    totalScore100: number | null;
+    avgAccuracy100: number | null;
+    avgStructure100: number | null;
+    avgExamples100: number | null;
+  };
+  questions: SessionReportQuestionPayload[];
+}
+
+export async function getSessionReport(
+  deps: ServiceDeps,
+  userId: string,
+  sessionId: string
+): Promise<SessionReportPayload> {
+  const { repo } = deps;
+  const session = await loadOwnedSession(repo, userId, sessionId);
+
+  if (session.status === 'in_progress') {
+    throw new ApiError('SESSION_IN_PROGRESS', 'Buổi phỏng vấn chưa kết thúc nên chưa có báo cáo.', 409);
+  }
+  if (session.status === 'cancelled') {
+    throw new ApiError('SESSION_CANCELLED', 'Buổi phỏng vấn đã bị hủy nên không có báo cáo.', 409);
+  }
+
+  const isFinished = session.status === 'completed' || session.status === 'ended_early';
+  const [questions, turns] = await Promise.all([
+    repo.listSessionQuestions(sessionId),
+    repo.listTurns(sessionId),
+  ]);
+
+  const [evidenceRows, knowledgeMap] = isFinished
+    ? await Promise.all([
+        repo.listEvidenceQuotes(sessionId),
+        repo.listQuestionKnowledge(questions.map((q) => q.questionId)),
+      ])
+    : [[], new Map()];
+
+  const mappedQuestions: SessionReportQuestionPayload[] = questions.map((sq) => {
+    const sqTurns = turnsOf(turns, sq.id).map((t) => ({
+      id: t.id,
+      turnIndex: t.turnIndex,
+      promptType: t.promptType,
+      promptText: t.promptText,
+      userAnswer: t.userAnswer,
+      aiFollowUpQuestion: t.aiFollowUpQuestion,
+      gradingStatus: t.gradingStatus,
+      createdAt: t.createdAt,
+    }));
+
+    if (!isFinished) {
+      return {
+        id: sq.id,
+        orderIndex: sq.orderIndex,
+        status: sq.status,
+        promptText: resolveQuestionPrompt(sq, session.language),
+        skillLabel: sq.skillLabel,
+        source: sq.source,
+        hintUsed: sq.hintUsed,
+        lowCitationConfidence: sq.lowCitationConfidence,
+        finalScore: null,
+        finalScore100: null,
+        criteria: null,
+        criteria100: null,
+        evidence: [],
+        referenceAnswer: null,
+        turns: sqTurns,
+      };
+    }
+
+    const knowledge = resolveKnowledgeForLanguage(knowledgeMap.get(sq.questionId), session.language);
+    const sqEvidence: VerifiedEvidenceItem[] = evidenceRows
+      .filter((e) => e.sessionQuestionId === sq.id)
+      .map((e) => ({
+        criterion: e.criterion,
+        feedbackText: e.feedbackText,
+        originalQuote: e.originalQuote,
+        sourceTurnId: e.sourceTurnId,
+        citationStatus: e.citationStatus,
+      }));
+    const hasScores = sq.finalScore !== null;
+    const accuracy = sq.finalAccuracy ?? 0;
+    const structure = sq.finalStructure ?? 0;
+    const examples = sq.finalExamples ?? 0;
+
+    return {
+      id: sq.id,
+      orderIndex: sq.orderIndex,
+      status: sq.status,
+      promptText: resolveQuestionPrompt(sq, session.language),
+      skillLabel: sq.skillLabel,
+      source: sq.source,
+      hintUsed: sq.hintUsed,
+      lowCitationConfidence: sq.lowCitationConfidence,
+      finalScore: sq.finalScore,
+      finalScore100: toScore100OrNull(sq.finalScore),
+      criteria: hasScores ? { accuracy, structure, examples } : null,
+      criteria100: hasScores
+        ? {
+            accuracy: toScore100(accuracy),
+            structure: toScore100(structure),
+            examples: toScore100(examples),
+          }
+        : null,
+      evidence: sqEvidence,
+      referenceAnswer: {
+        keyPoints: knowledge.keyPoints,
+        sampleAnswer: knowledge.sampleAnswer,
+      },
+      turns: sqTurns,
+    };
+  });
+
+  return {
+    session: {
+      id: session.id,
+      role: session.role,
+      level: session.level,
+      mode: session.mode,
+      language: session.language,
+      selectedSkills: session.selectedSkills,
+      targetQuestionCount: session.targetQuestionCount,
+      answeredCount: session.answeredCount,
+      status: session.status,
+      finishMode: session.finishMode,
+      manualRegradeCount: session.manualRegradeCount,
+      startedAt: session.startedAt,
+      completedAt: session.completedAt,
+      totalScore: isFinished ? session.totalScore : null,
+      avgAccuracy: isFinished ? session.avgAccuracy : null,
+      avgStructure: isFinished ? session.avgStructure : null,
+      avgExamples: isFinished ? session.avgExamples : null,
+      validCitationRatio: isFinished ? session.validCitationRatio : null,
+      totalScore100: isFinished ? toScore100OrNull(session.totalScore) : null,
+      avgAccuracy100: isFinished ? toScore100OrNull(session.avgAccuracy) : null,
+      avgStructure100: isFinished ? toScore100OrNull(session.avgStructure) : null,
+      avgExamples100: isFinished ? toScore100OrNull(session.avgExamples) : null,
+    },
+    questions: mappedQuestions,
+  };
 }
