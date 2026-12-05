@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ApiClientError, createApiFetch, FRIENDLY_MESSAGES } from '../../src/lib/apiClient';
+import { ApiClientError, createApiFetch, createSessionApi, FRIENDLY_MESSAGES } from '../../src/lib/apiClient';
 
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -94,5 +94,34 @@ describe('apiClient', () => {
     const fetchImpl = vi.fn(async () => jsonResponse(400, { error: { code: 'VALIDATION_ERROR', message: 'Dữ liệu sai' } }));
     const apiFetch = createApiFetch({ getAccessToken: async () => 'tok', fetchImpl });
     await expect(apiFetch('/api/x', { body: {} })).rejects.toMatchObject({ message: 'Dữ liệu sai' });
+  });
+
+  it('createSessionApi gửi đúng endpoint V2 cho createSession, requestHint và getSessionReport', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(201, { sessionId: 's-v2' }))
+      .mockResolvedValueOnce(jsonResponse(200, { sessionQuestionId: 'sq1', hintText: 'Gợi ý', hintUsed: true }))
+      .mockResolvedValueOnce(jsonResponse(200, { session: { id: 's-v2' }, questions: [] }));
+
+    const api = createSessionApi(createApiFetch({ getAccessToken: async () => 'tok', fetchImpl }));
+
+    const created = await api.createSession({
+      role: 'mobile',
+      level: 'fresher',
+      targetQuestionCount: 5,
+      mode: 'practice',
+      language: 'en',
+      skills: [{ type: 'custom', label: 'Flutter' }],
+    });
+    expect(created.sessionId).toBe('s-v2');
+    expect((fetchImpl.mock.calls[0] as unknown as [string])[0]).toBe('/api/sessions');
+
+    const hint = await api.requestHint('s-v2', 'sq1');
+    expect(hint.hintUsed).toBe(true);
+    expect((fetchImpl.mock.calls[1] as unknown as [string])[0]).toBe('/api/sessions/s-v2/hint');
+
+    const report = await api.getSessionReport('s-v2');
+    expect(report.session.id).toBe('s-v2');
+    expect((fetchImpl.mock.calls[2] as unknown as [string])[0]).toBe('/api/sessions/s-v2/report');
   });
 });

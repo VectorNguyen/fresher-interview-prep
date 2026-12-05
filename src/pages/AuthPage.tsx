@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { V2Alert, V2Badge, V2EmptyState } from '../components/v2/primitives';
 import { useAuth } from '../contexts/AuthContext';
 import { isGoogleProviderEnabled } from '../lib/authProviders';
 
@@ -18,7 +19,6 @@ export function AuthPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  // Chỉ hiện nút Google khi Supabase đã bật provider này (tránh trang lỗi "provider is not enabled").
   const [googleEnabled, setGoogleEnabled] = useState(false);
 
   useEffect(() => {
@@ -85,211 +85,210 @@ export function AuthPage() {
   const disabled = submitting || !configured;
 
   return (
-    <div className="bg-surface font-body-md text-body-md text-on-surface antialiased">
-      <main className="w-full min-h-screen bg-surface flex items-center justify-center p-4">
-        <div className="flex flex-col w-full items-center justify-center py-6 md:py-12 px-4 selection:bg-primary-fixed selection:text-primary">
-          <div className="relative w-full max-w-[1140px] flex flex-col items-center">
-            <div className="absolute -top-16 left-1/2 -translate-x-1/2 w-96 h-96 bg-primary/5 rounded-full blur-3xl pointer-events-none -z-10"></div>
-            <div className="absolute top-48 -right-16 w-80 h-80 bg-secondary-container/20 rounded-full blur-3xl pointer-events-none -z-10"></div>
+    <main className="min-h-screen bg-canvas text-ink py-10 px-4 sm:px-6 flex items-center justify-center antialiased">
+      <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+        {/* Left editorial column */}
+        <section className="lg:col-span-6 space-y-6">
+          <div className="flex items-center gap-2.5">
+            <span className="h-8 w-8 rounded-md bg-ink text-white font-mono text-sm font-bold flex items-center justify-center">
+              DM
+            </span>
+            <span className="text-lg font-bold tracking-tight text-ink">DevMock</span>
+            <V2Badge tone="neutral">V2 · Intern &amp; Fresher</V2Badge>
+          </div>
 
-            <header className="flex flex-col items-center text-center mb-8 max-w-xl mx-auto">
-              <div className="flex items-center justify-center gap-3.5 mb-3">
-                <span className="font-display text-headline-lg md:text-display text-on-surface tracking-tight font-bold">
-                  Dev<span className="text-primary-container">Mock</span>
-                </span>
-              </div>
-              <p className="font-body-lg text-body-lg text-on-surface-variant font-normal leading-relaxed text-balance">
-                Luyện phỏng vấn kỹ thuật bằng văn bản cho vị trí Intern/Fresher Frontend, Backend, Fullstack — có
-                báo cáo chấm điểm theo rubric.
-              </p>
-            </header>
+          <div className="space-y-3">
+            <h1 className="text-display-mobile sm:text-display text-ink font-bold tracking-tight">
+              Luyện phỏng vấn kỹ thuật rõ ràng, có dẫn chứng.
+            </h1>
+            <p className="text-base text-ink-secondary leading-relaxed max-w-lg">
+              Chọn đúng kỹ năng mục tiêu, luyện theo chế độ Ôn tập có gợi ý &amp; đáp án chuẩn hoặc Thi thật có hỏi
+              tiếp nối, chấm thang 100 kèm trích dẫn nguyên văn từ bài làm.
+            </p>
+          </div>
 
-            <div className="w-full max-w-[460px] bg-surface-container-lowest rounded-xl shadow-md p-6 sm:p-8 relative">
-              <div className="grid grid-cols-2 p-1 bg-surface-container-low rounded-lg mb-6 shadow-inner" role="tablist">
+          <dl className="grid grid-cols-3 gap-3 pt-4 border-t border-hairline">
+            <div>
+              <dt className="text-xs text-ink-secondary">Kỹ năng chuẩn</dt>
+              <dd className="font-mono text-base sm:text-lg font-semibold text-ink">12 chủ đề</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-ink-secondary">Ngôn ngữ</dt>
+              <dd className="font-mono text-base sm:text-lg font-semibold text-ink">VI / EN</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-ink-secondary">Thang điểm</dt>
+              <dd className="font-mono text-base sm:text-lg font-semibold text-ink">0 – 100</dd>
+            </div>
+          </dl>
+        </section>
+
+        {/* Right auth card */}
+        <section className="lg:col-span-6">
+          {loading ? (
+            <div className="dm-card p-6 sm:p-8 space-y-5" aria-busy="true" aria-label="Đang kiểm tra phiên đăng nhập">
+              <div className="dm-skeleton h-6 w-40" />
+              <div className="dm-skeleton h-11 w-full" />
+              <div className="dm-skeleton h-11 w-full" />
+              <div className="dm-skeleton h-11 w-full" />
+              <div className="dm-skeleton h-4 w-56 mx-auto" />
+            </div>
+          ) : !configured ? (
+            <V2EmptyState
+              title="Chưa cấu hình phương thức đăng nhập"
+              description="Kiểm tra biến môi trường Supabase Auth (VITE_SUPABASE_URL và VITE_SUPABASE_ANON_KEY) để mở cổng đăng nhập."
+            />
+          ) : (
+            <div className="dm-card p-6 sm:p-8 space-y-5">
+              <div className="grid grid-cols-2 p-1 bg-surface-subtle rounded-md border border-hairline" role="tablist">
                 <button
                   aria-selected={mode === 'login'}
-                  className={`py-2.5 px-4 rounded-md font-headline-sm text-body-md transition-all duration-200 flex items-center justify-center gap-1.5 ${
+                  className={`min-h-[40px] rounded text-sm font-medium transition-colors ${
                     mode === 'login'
-                      ? 'font-semibold bg-surface-container-lowest text-primary shadow-sm'
-                      : 'font-medium text-on-surface-variant hover:text-on-surface'
+                      ? 'bg-card text-ink shadow-xs font-semibold'
+                      : 'text-ink-secondary hover:text-ink'
                   }`}
                   onClick={() => switchMode('login')}
                   role="tab"
                   type="button"
                 >
-                  <span className="material-symbols-outlined text-[18px]">login</span>
                   Đăng nhập
                 </button>
                 <button
                   aria-selected={mode === 'register'}
-                  className={`py-2.5 px-4 rounded-md font-headline-sm text-body-md transition-all duration-200 flex items-center justify-center gap-1.5 ${
+                  className={`min-h-[40px] rounded text-sm font-medium transition-colors ${
                     mode === 'register'
-                      ? 'font-semibold bg-surface-container-lowest text-primary shadow-sm'
-                      : 'font-medium text-on-surface-variant hover:text-on-surface'
+                      ? 'bg-card text-ink shadow-xs font-semibold'
+                      : 'text-ink-secondary hover:text-ink'
                   }`}
                   onClick={() => switchMode('register')}
                   role="tab"
                   type="button"
                 >
-                  <span className="material-symbols-outlined text-[18px]">person_add</span>
                   Đăng ký
                 </button>
               </div>
 
-              {!configured && (
-                <div className="mb-4 p-3 rounded-lg bg-error-container text-on-error-container font-body-sm text-body-sm" role="alert">
-                  Ứng dụng chưa được cấu hình Supabase (VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY).
-                </div>
-              )}
-              {error && (
-                <div className="mb-4 p-3 rounded-lg bg-error-container text-on-error-container font-body-sm text-body-sm" role="alert">
-                  {error}
-                </div>
-              )}
-              {notice && (
-                <div className="mb-4 p-3 rounded-lg bg-secondary-container text-on-secondary-container font-body-sm text-body-sm" role="status">
-                  {notice}
-                </div>
-              )}
-
-              {googleEnabled && (
-              <>
-              <button
-                className="w-full flex items-center justify-center gap-3 py-3 px-4 rounded-lg bg-surface-container-lowest hover:bg-surface-container-low active:scale-[0.99] transition-all duration-150 shadow-sm text-on-surface font-body-md font-medium group disabled:opacity-60 disabled:cursor-not-allowed"
-                disabled={disabled}
-                onClick={handleGoogleLogin}
-                type="button"
-              >
-                <svg className="w-5 h-5 flex-shrink-0 transition-transform group-hover:scale-105" viewBox="0 0 24 24">
-                  <path
-                    d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                    fill="#4285F4"
-                  ></path>
-                  <path
-                    d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                    fill="#34A853"
-                  ></path>
-                  <path
-                    d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-                    fill="#FBBC05"
-                  ></path>
-                  <path
-                    d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-                    fill="#EA4335"
-                  ></path>
-                </svg>
-                <span className="font-body-md font-semibold text-on-surface">Tiếp tục với Google</span>
-              </button>
-
-              <div className="relative flex items-center justify-center my-6">
-                <div className="w-full h-px bg-surface-container-high"></div>
-                <span className="absolute px-3 bg-surface-container-lowest font-body-sm text-body-sm text-on-surface-variant">
-                  Hoặc tiếp tục bằng Email
-                </span>
+              <div>
+                <h2 className="text-headline-md text-ink">
+                  {mode === 'login' ? 'Đăng nhập tài khoản' : 'Tạo tài khoản mới'}
+                </h2>
+                <p className="text-sm text-ink-secondary mt-0.5">
+                  Đồng bộ lịch sử phỏng vấn và biểu đồ tiến bộ trên tài khoản của bạn.
+                </p>
               </div>
-              </>
-              )}
 
-              <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-                <div className="flex flex-col gap-1.5">
-                  <label className="font-body-sm text-body-sm font-semibold text-on-surface" htmlFor="emailInput">
+              {error ? <V2Alert tone="danger" title="Không thể xác thực" message={error} /> : null}
+              {notice ? <V2Alert tone="accent" title="Thông báo" message={notice} /> : null}
+
+              <form className="space-y-4" onSubmit={handleSubmit}>
+                <div className="space-y-1.5">
+                  <label htmlFor="emailInput" className="block text-sm font-medium text-ink">
                     Email
                   </label>
-                  <div className="relative flex items-center rounded-lg bg-surface-container-lowest shadow-sm focus-within:shadow-md transition-shadow">
-                    <span className="material-symbols-outlined absolute left-3 text-on-surface-variant text-[20px] pointer-events-none">
-                      mail
-                    </span>
-                    <input
-                      autoComplete="email"
-                      className="w-full py-2.5 pl-10 pr-3 rounded-lg font-body-md text-body-md text-on-surface bg-surface-container-lowest placeholder:text-outline-variant focus:outline-none"
-                      id="emailInput"
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="ban@example.com"
-                      required
-                      type="email"
-                      value={email}
-                    />
-                  </div>
+                  <input
+                    id="emailInput"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="ban@example.com"
+                    aria-invalid={Boolean(error)}
+                    className={`dm-input ${error ? 'border-danger' : ''}`}
+                  />
                 </div>
 
-                <div className="flex flex-col gap-1.5">
-                  <label className="font-body-sm text-body-sm font-semibold text-on-surface" htmlFor="passwordInput">
+                <div className="space-y-1.5">
+                  <label htmlFor="passwordInput" className="block text-sm font-medium text-ink">
                     Mật khẩu
                   </label>
-                  <div className="relative flex items-center rounded-lg bg-surface-container-lowest shadow-sm focus-within:shadow-md transition-shadow">
-                    <span className="material-symbols-outlined absolute left-3 text-on-surface-variant text-[20px] pointer-events-none">
-                      lock
-                    </span>
+                  <div className="relative">
                     <input
-                      autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                      className="w-full py-2.5 pl-10 pr-10 rounded-lg font-body-md text-body-md text-on-surface bg-surface-container-lowest placeholder:text-outline-variant focus:outline-none"
                       id="passwordInput"
-                      minLength={6}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="••••••••"
-                      required
                       type={showPassword ? 'text' : 'password'}
+                      autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                      minLength={6}
+                      required
                       value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Tối thiểu 6 ký tự"
+                      aria-invalid={Boolean(error)}
+                      className={`dm-input pr-11 ${error ? 'border-danger' : ''}`}
                     />
                     <button
                       aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiển thị mật khẩu'}
-                      className="absolute right-2.5 p-1 rounded-md text-on-surface-variant hover:text-on-surface focus:outline-none"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded text-ink-secondary hover:text-ink"
                       onClick={() => setShowPassword((prev) => !prev)}
                       type="button"
                     >
-                      <span className="material-symbols-outlined text-[19px]">
+                      <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
                         {showPassword ? 'visibility_off' : 'visibility'}
                       </span>
                     </button>
                   </div>
                 </div>
 
-                <button
-                  className="mt-2 w-full py-3 px-4 rounded-lg bg-primary-container text-on-primary font-headline-sm text-body-md font-semibold hover:bg-primary active:scale-[0.98] transition-all shadow-md flex items-center justify-center gap-2 group disabled:opacity-60 disabled:cursor-not-allowed"
-                  disabled={disabled}
-                  type="submit"
-                >
-                  <span>
-                    {submitting ? 'Đang xử lý...' : mode === 'login' ? 'Đăng nhập' : 'Tạo tài khoản'}
-                  </span>
-                  <span className="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-0.5">
-                    arrow_forward
-                  </span>
+                <button className="dm-btn-primary w-full" disabled={disabled} type="submit">
+                  {submitting ? 'Đang xử lý...' : mode === 'login' ? 'Đăng nhập' : 'Tạo tài khoản'}
                 </button>
               </form>
 
-              <div className="mt-6 pt-5 bg-surface-container-lowest flex flex-col items-center text-center">
-                <p className="font-body-sm text-body-sm text-on-surface-variant">
-                  {mode === 'login' ? (
-                    <>
-                      Chưa có tài khoản?
-                      <button
-                        className="font-semibold text-primary hover:underline ml-1"
-                        onClick={() => switchMode('register')}
-                        type="button"
-                      >
-                        Đăng ký
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      Đã có tài khoản?
-                      <button
-                        className="font-semibold text-primary hover:underline ml-1"
-                        onClick={() => switchMode('login')}
-                        type="button"
-                      >
-                        Đăng nhập ngay
-                      </button>
-                    </>
-                  )}
-                </p>
-              </div>
+              {googleEnabled ? (
+                <>
+                  <div className="relative py-1">
+                    <div className="absolute inset-0 flex items-center" aria-hidden="true">
+                      <div className="w-full border-t border-hairline" />
+                    </div>
+                    <div className="relative flex justify-center">
+                      <span className="bg-card px-3 text-xs text-ink-subtle">hoặc tiếp tục với</span>
+                    </div>
+                  </div>
+
+                  <button
+                    className="dm-btn-outline w-full"
+                    disabled={disabled}
+                    onClick={handleGoogleLogin}
+                    type="button"
+                  >
+                    <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        fill="#4285F4"
+                        d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+                      />
+                      <path
+                        fill="#34A853"
+                        d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"
+                      />
+                      <path
+                        fill="#FBBC05"
+                        d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 0 0 0 10.76l3.98-3.09z"
+                      />
+                      <path
+                        fill="#EA4335"
+                        d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+                      />
+                    </svg>
+                    <span>Tiếp tục với Google</span>
+                  </button>
+                </>
+              ) : null}
+
+              <p className="text-center text-sm text-ink-secondary">
+                {mode === 'login' ? 'Chưa có tài khoản?' : 'Đã có tài khoản?'}{' '}
+                <button
+                  className="font-semibold text-accent hover:underline"
+                  onClick={() => switchMode(mode === 'login' ? 'register' : 'login')}
+                  type="button"
+                >
+                  {mode === 'login' ? 'Đăng ký ngay' : 'Đăng nhập'}
+                </button>
+              </p>
             </div>
-          </div>
-        </div>
-      </main>
-    </div>
+          )}
+        </section>
+      </div>
+    </main>
   );
 }
 

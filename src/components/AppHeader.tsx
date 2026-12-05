@@ -1,5 +1,6 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { V2Badge } from './v2/primitives';
 
 export function AppHeader() {
   const { pathname } = useLocation();
@@ -14,50 +15,55 @@ export function AppHeader() {
   };
 
   return (
-    <header className="fixed top-0 left-0 right-0 w-full z-50 bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
-      <div className="h-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
-        <Link to="/setup" className="flex items-center gap-3 shrink-0">
-          <span className="font-headline-md text-headline-md text-primary tracking-tight">DevMock</span>
-          <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full font-label-badge text-label-badge bg-surface-container text-on-surface-variant">
-            Phỏng vấn kỹ thuật Intern &amp; Fresher
+    <header className="fixed top-0 left-0 right-0 w-full z-50 bg-card border-b border-hairline">
+      <div className="h-16 max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-3">
+        <Link to="/setup" className="flex items-center gap-2.5 shrink-0">
+          <span className="h-8 w-8 rounded-md bg-ink text-white font-mono text-sm font-bold flex items-center justify-center">
+            DM
           </span>
+          <span className="text-base sm:text-lg font-bold tracking-tight text-ink">DevMock</span>
+          <V2Badge tone="neutral" className="hidden md:inline-flex">
+            V2 · Intern &amp; Fresher
+          </V2Badge>
         </Link>
 
-        <nav className="flex items-center gap-1 sm:gap-2">
+        <nav aria-label="Điều hướng chính" className="flex items-center gap-1">
           <Link
-            className={
+            className={`min-h-[40px] inline-flex items-center px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
               isPracticeActive
-                ? 'px-3 py-1.5 rounded-lg bg-primary-container text-on-primary font-headline-sm transition-colors'
-                : 'px-3 py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors'
-            }
+                ? 'bg-ink text-white'
+                : 'text-ink-secondary hover:text-ink hover:bg-surface-subtle'
+            }`}
             to="/setup"
           >
             Luyện tập
           </Link>
           <Link
-            className={
+            className={`min-h-[40px] inline-flex items-center px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
               isHistoryActive
-                ? 'px-3 py-1.5 rounded-lg bg-primary-container text-on-primary font-headline-sm transition-colors'
-                : 'px-3 py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors'
-            }
+                ? 'bg-ink text-white'
+                : 'text-ink-secondary hover:text-ink hover:bg-surface-subtle'
+            }`}
             to="/history"
           >
             Lịch sử
           </Link>
         </nav>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2.5 shrink-0">
           {user?.email && (
-            <span className="hidden md:inline font-body-sm text-body-sm text-on-surface-variant max-w-[220px] truncate">
+            <span className="hidden lg:inline text-xs font-mono text-ink-secondary max-w-[200px] truncate">
               {user.email}
             </span>
           )}
           <button
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-on-surface-variant hover:text-error hover:bg-error-container transition-colors font-body-sm text-body-sm"
+            className="min-h-[40px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-hairline-strong text-xs sm:text-sm font-medium text-ink-secondary hover:text-danger hover:border-danger hover:bg-danger-subtle transition-colors"
             onClick={handleSignOut}
             type="button"
           >
-            <span className="material-symbols-outlined text-[18px]">logout</span>
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              logout
+            </span>
             <span className="hidden sm:inline">Đăng xuất</span>
           </button>
         </div>

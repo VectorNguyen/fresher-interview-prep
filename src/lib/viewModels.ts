@@ -1,9 +1,11 @@
 import type {
   CitationStatus,
   Criterion,
+  InterviewLanguage,
   Level,
   QuestionStatus,
   Role,
+  SessionMode,
   SessionStatus,
   TargetQuestionCount,
   TurnGradingStatus,
@@ -132,6 +134,9 @@ export interface SessionListRow {
   id: string;
   role: Role;
   level: Level;
+  mode?: SessionMode;
+  language?: InterviewLanguage;
+  selected_skills?: string[];
   target_question_count: TargetQuestionCount;
   answered_count: number;
   status: SessionStatus;

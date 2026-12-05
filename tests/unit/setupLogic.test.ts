@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { ApiClientError } from '../../src/lib/apiClient';
-import { canStartSession, resolveCreateSessionError } from '../../src/lib/setupLogic';
+import {
+  addCustomSkill,
+  buildSuggestedSkills,
+  canStartSession,
+  removeSkill,
+  resolveCreateSessionError,
+  toggleCuratedSkill,
+} from '../../src/lib/setupLogic';
 import { computeSetupState, type SessionListRow } from '../../src/lib/viewModels';
 
 const base: Omit<SessionListRow, 'id' | 'status' | 'started_at'> = {
@@ -57,5 +64,51 @@ describe('resolveCreateSessionError (409)', () => {
       message: 'Chưa đủ câu',
     });
     expect(resolveCreateSessionError('boom')).toEqual({ kind: 'message', message: 'Không thể tạo buổi phỏng vấn.' });
+  });
+});
+
+describe('Setup V2 skill selection logic (AC-V2-03, AC-V2-04, AC-V2-05, RF #3)', () => {
+  it('pre-suggests curated skills for all 5 roles without locking selection', () => {
+    expect(buildSuggestedSkills('mobile').map((s) => (s.type === 'curated' ? s.slug : s.label))).toEqual([
+      'javascript-typescript',
+      'oop-dsa',
+      'git',
+    ]);
+    expect(buildSuggestedSkills('devops').map((s) => (s.type === 'curated' ? s.slug : s.label))).toEqual([
+      'docker-cicd',
+      'git',
+      'python',
+      'sql-db',
+    ]);
+  });
+
+  it('toggles curated skills, adds/removes custom skills, and blocks K=0 or K=4 when N=3', () => {
+    const suggested = buildSuggestedSkills('fullstack'); // 4 skills
+    const state = computeSetupState([]);
+    expect(canStartSession(state, false, suggested, 5)).toBe(true);
+    expect(canStartSession(state, false, suggested, 3)).toBe(false);
+    expect(canStartSession(state, false, [], 5)).toBe(false);
+
+    // Removing 1 skill makes N=3 valid again
+    const reduced = removeSkill(suggested, suggested[3]);
+    expect(reduced).toHaveLength(3);
+    expect(canStartSession(state, false, reduced, 3)).toBe(true);
+
+    // Adding a 4th skill when max=3 returns friendly error
+    const blockedToggle = toggleCuratedSkill(reduced, { slug: 'git', label: 'Git' }, 3);
+    expect(blockedToggle.error).toBeTruthy();
+    expect(blockedToggle.next).toHaveLength(3);
+
+    // Adding custom skill normalizes spaces and rejects duplicates & >40 chars
+    const added = addCustomSkill(reduced, '  Flutter   SDK  ', 4);
+    expect(added.error).toBeNull();
+    expect(added.next).toHaveLength(4);
+    expect(added.next[3]).toEqual({ type: 'custom', label: 'Flutter SDK' });
+
+    const dup = addCustomSkill(added.next.slice(0, 3), 'react', 4);
+    expect(dup.error).toBeTruthy();
+
+    const tooLong = addCustomSkill([], 'X'.repeat(41), 4);
+    expect(tooLong.error).toBeTruthy();
   });
 });
