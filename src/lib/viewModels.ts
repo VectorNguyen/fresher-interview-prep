@@ -3,6 +3,7 @@ import type {
   Criterion,
   InterviewLanguage,
   Level,
+  QuestionSource,
   QuestionStatus,
   Role,
   SessionMode,
@@ -10,6 +11,7 @@ import type {
   TargetQuestionCount,
   TurnGradingStatus,
   TurnPromptType,
+  VerifiedEvidenceItem,
 } from '../../shared/types';
 
 // ---------------------------------------------------------------------------
@@ -27,12 +29,33 @@ export interface TurnView {
   createdAt: string;
 }
 
+export interface PracticeFeedbackView {
+  score100: number;
+  criteria100: {
+    accuracy: number;
+    structure: number;
+    examples: number;
+  };
+  evidence: VerifiedEvidenceItem[];
+  lowCitationConfidence: boolean;
+  referenceAnswer: {
+    keyPoints: string[];
+    sampleAnswer: string | null;
+  };
+  hintUsed: boolean;
+}
+
 export interface SessionQuestionView {
   id: string;
   orderIndex: number;
   promptText: string | null;
   status: QuestionStatus;
   followupCount: number;
+  skillLabel?: string | null;
+  source?: QuestionSource;
+  hintUsed?: boolean;
+  hintText?: string | null;
+  practiceFeedback?: PracticeFeedbackView | null;
   turns: TurnView[];
 }
 
@@ -41,6 +64,9 @@ export interface SessionView {
     id: string;
     role: Role;
     level: Level;
+    mode?: SessionMode;
+    language?: InterviewLanguage;
+    selectedSkills?: string[];
     targetQuestionCount: TargetQuestionCount;
     status: SessionStatus;
     answeredCount: number;
@@ -55,8 +81,8 @@ export interface CreateSessionResponse {
 
 export type AnswerResponse =
   | { turnId: string; outcome: 'follow_up'; followUpQuestion: string }
-  | { turnId: string; outcome: 'next_question' }
-  | { turnId: string; outcome: 'ready_to_finish' };
+  | { turnId: string; outcome: 'next_question'; practiceFeedback?: PracticeFeedbackView }
+  | { turnId: string; outcome: 'ready_to_finish'; practiceFeedback?: PracticeFeedbackView };
 
 // ---------------------------------------------------------------------------
 // Màn Phỏng vấn: xác định đúng vị trí đang dở từ dữ liệu Postgres (AC-13)

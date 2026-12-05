@@ -68,4 +68,16 @@ describe('createSynthesisController (AC-30)', () => {
       ctrl.stop();
     }).not.toThrow();
   });
+
+  it('hỗ trợ đọc tiếng Anh en-US khi phiên ở ngôn ngữ EN (AC-V2-16)', () => {
+    const { win, synth } = fakeWindow([
+      { lang: 'vi-VN', name: 'Linh' },
+      { lang: 'en-US', name: 'Samantha' },
+    ]);
+    const ctrl = createSynthesisController(win);
+    ctrl.speak('Explain React reconciliation.', undefined, 'en-US');
+    const utter = synth.speak.mock.calls[0][0] as FakeUtterance;
+    expect(utter.lang).toBe('en-US');
+    expect(utter.voice).toEqual({ lang: 'en-US', name: 'Samantha' });
+  });
 });

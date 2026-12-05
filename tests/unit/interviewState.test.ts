@@ -5,7 +5,9 @@ import {
   countFinishedAnswers,
   deriveExitActions,
   followupLabel,
+  getAnsweredPracticeQuestions,
   isSessionMissing,
+  shouldAutoFinishOnReady,
   shouldConfirmCancelOnSkip,
 } from '../../src/lib/interviewState';
 import type { SessionQuestionView, SessionView, TurnView } from '../../src/lib/viewModels';
@@ -99,5 +101,46 @@ describe('isSessionMissing (Empty state)', () => {
     expect(isSessionMissing(new ApiClientError('INVALID_SESSION_ID', 'x', 400))).toBe(true);
     expect(isSessionMissing(new ApiClientError('INTERNAL_SERVER_ERROR', 'x', 500))).toBe(false);
     expect(isSessionMissing(new Error('network'))).toBe(false);
+  });
+});
+
+describe('V2 Practice vs Exam interview helpers (AC-V2-07, AC-V2-09)', () => {
+  it('returns answered practice questions with practiceFeedback and blocks auto-finish while reviewing practice feedback', () => {
+    const practiceView: SessionView = {
+      session: {
+        id: 's-p',
+        role: 'frontend',
+        level: 'fresher',
+        mode: 'practice',
+        language: 'en',
+        targetQuestionCount: 3,
+        status: 'in_progress',
+        answeredCount: 1,
+        startedAt: '2026-12-05T03:00:00Z',
+      },
+      questions: [
+        {
+          id: 'q1',
+          orderIndex: 1,
+          promptText: 'Q1',
+          status: 'answered',
+          followupCount: 0,
+          turns: [],
+          practiceFeedback: {
+            score100: 80,
+            criteria100: { accuracy: 80, structure: 80, examples: 80 },
+            evidence: [],
+            lowCitationConfidence: false,
+            referenceAnswer: { keyPoints: ['KP1'], sampleAnswer: 'Sample' },
+            hintUsed: true,
+          },
+        },
+        { id: 'q2', orderIndex: 2, promptText: 'Q2', status: 'in_progress', followupCount: 0, turns: [] },
+      ],
+    };
+
+    expect(getAnsweredPracticeQuestions(practiceView).map((item) => item.id)).toEqual(['q1']);
+    expect(shouldAutoFinishOnReady('practice', true)).toBe(false);
+    expect(shouldAutoFinishOnReady('exam', false)).toBe(true);
   });
 });

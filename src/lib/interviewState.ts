@@ -44,3 +44,21 @@ export function isSessionMissing(error: unknown): boolean {
 }
 
 export const SKIP_CANCEL_CONFIRM_TEXT = 'Bạn chưa trả lời câu nào — buổi sẽ bị hủy';
+
+/** Các câu đã nộp và có phản hồi chấm điểm tức thì trong chế độ Ôn tập (khôi phục F5 an toàn). */
+export function getAnsweredPracticeQuestions(view: SessionView): SessionQuestionView[] {
+  if (view.session.mode !== 'practice') return [];
+  return [...view.questions]
+    .filter((q) => q.status === 'answered' && Boolean(q.practiceFeedback))
+    .sort((a, b) => a.orderIndex - b.orderIndex);
+}
+
+/**
+ * Khi buổi ở trạng thái `ready_to_finish`:
+ * - Chế độ Thi thật tự động tổng hợp báo cáo ngay.
+ * - Chế độ Ôn tập dừng lại nếu ứng viên đang xem thẻ đáp án câu cuối (tránh chuyển trang quá đột ngột).
+ */
+export function shouldAutoFinishOnReady(mode: SessionView['session']['mode'], reviewingPractice: boolean): boolean {
+  if (mode === 'practice' && reviewingPractice) return false;
+  return true;
+}

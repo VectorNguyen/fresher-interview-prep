@@ -103,3 +103,7 @@ export function normalizeForQuote(text: string): string {
     .trim()
     .toLowerCase();
 }
+
+export async function hasHorizontalOverflow(page: Page): Promise<boolean> {
+  return page.evaluate<boolean>('document.documentElement.scrollWidth > window.innerWidth');
+}

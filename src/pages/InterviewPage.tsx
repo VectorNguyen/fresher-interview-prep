@@ -1,19 +1,23 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { AppLayout } from '../components/AppLayout';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { PracticeFeedbackCard } from '../components/v2/PracticeFeedbackCard';
+import { V2Alert, V2Badge, V2EmptyState, V2IconHint, V2IconSpark } from '../components/v2/primitives';
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
 import { useSpeechSynthesis } from '../hooks/useSpeechSynthesis';
 import { MIN_ANSWER_LENGTH, SLOW_AI_NOTICE_MS, SLOW_AI_NOTICE_TEXT } from '../constants/setup';
 import { apiFetch } from '../lib/api';
-import { ApiClientError } from '../lib/apiClient';
+import { ApiClientError, type HintApiResponse } from '../lib/apiClient';
 import { LEVEL_LABELS, ROLE_LABELS } from '../lib/formatters';
 import {
   SKIP_CANCEL_CONFIRM_TEXT,
   countFinishedAnswers,
   deriveExitActions,
   followupLabel,
+  getAnsweredPracticeQuestions,
   isSessionMissing,
+  shouldAutoFinishOnReady,
   shouldConfirmCancelOnSkip,
 } from '../lib/interviewState';
 import { micStatus } from '../lib/speech';
@@ -25,7 +29,7 @@ import {
   type SessionView,
 } from '../lib/viewModels';
 
-type Busy = null | 'answer' | 'finish' | 'skip' | 'skip_followup' | 'cancel';
+type Busy = null | 'answer' | 'finish' | 'skip' | 'skip_followup' | 'cancel' | 'hint';
 type Dialog = null | 'cancel' | 'end_early' | 'skip_cancel';
 type FinishMode = 'complete' | 'early_exit';
 
@@ -33,20 +37,15 @@ type SkipResponse =
   | { outcome: 'next_question' | 'ready_to_finish'; answeredCount: number }
   | { outcome: 'confirm_cancel_required' | 'cancelled'; answeredCount: number };
 
-const PRIMARY_BTN =
-  'inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container text-on-primary font-semibold hover:bg-primary transition-colors disabled:opacity-60 disabled:cursor-not-allowed';
-const DANGER_TOGGLE_BTN =
-  'inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-error-container text-on-error-container font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed';
-const SECONDARY_BTN =
-  'inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-surface-container text-on-surface font-semibold hover:bg-surface-container-high transition-colors disabled:opacity-60 disabled:cursor-not-allowed';
-
 function toError(e: unknown, fallback: string): Error {
   return e instanceof Error ? e : new Error(fallback);
 }
 
 export function InterviewPage() {
   const { id = '' } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+
   const [view, setView] = useState<SessionView | null>(null);
   const [loadError, setLoadError] = useState<unknown>(null);
   const [answer, setAnswer] = useState('');
@@ -55,7 +54,16 @@ export function InterviewPage() {
   const [error, setError] = useState<Error | null>(null);
   const [inlineError, setInlineError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
+  /** Trong chế độ Ôn tập, giữ ID câu vừa nộp để hiển thị PracticeFeedbackCard trước khi bấm "Câu tiếp theo". */
+  const [reviewingQuestionId, setReviewingQuestionId] = useState<string | null>(null);
   const finishing = useRef(false);
+
+  const avatarEnabled = searchParams.get('avatar') !== '0';
+  const toggleAvatar = () => {
+    const next = new URLSearchParams(searchParams);
+    next.set('avatar', avatarEnabled ? '0' : '1');
+    setSearchParams(next, { replace: true });
+  };
 
   const loadSession = useCallback(
     () =>
@@ -63,8 +71,12 @@ export function InterviewPage() {
         (data) => {
           setView(data);
           setLoadError(null);
+          return data;
         },
-        (e: unknown) => setLoadError(e)
+        (e: unknown) => {
+          setLoadError(e);
+          return null;
+        }
       ),
     [id]
   );
@@ -72,7 +84,17 @@ export function InterviewPage() {
   useEffect(() => {
     let active = true;
     apiFetch<SessionView>(`/api/sessions/${id}`).then(
-      (data) => active && setView(data),
+      (data) => {
+        if (!active) return;
+        setView(data);
+        // Nếu F5 trên phiên Ôn tập đã hoàn thành câu cuối (ready_to_finish) → hiện thẻ đáp án câu cuối trước khi tổng hợp.
+        if (data.session.mode === 'practice' && deriveInterviewPosition(data).kind === 'ready_to_finish') {
+          const answered = getAnsweredPracticeQuestions(data);
+          if (answered.length > 0) {
+            setReviewingQuestionId(answered[answered.length - 1].id);
+          }
+        }
+      },
       (e: unknown) => active && setLoadError(e)
     );
     return () => {
@@ -91,10 +113,13 @@ export function InterviewPage() {
   }, [busy]);
 
   const position: InterviewPosition | null = view ? deriveInterviewPosition(view) : null;
+  const sessionMode = view?.session.mode ?? 'exam';
+  const sessionLanguage = view?.session.language ?? 'vi';
+  const isPractice = sessionMode === 'practice';
 
-  // 🔊 / 🎤 chạy hoàn toàn trên trình duyệt; chỉ chuỗi văn bản được gửi qua /answer (AC-33).
-  const speech = useSpeechSynthesis();
-  const mic = useSpeechRecognition();
+  // 🔊 / 🎤 chạy hoàn toàn trên trình duyệt theo đúng ngôn ngữ buổi (`vi-VN` / `en-US`).
+  const speech = useSpeechSynthesis(sessionLanguage);
+  const mic = useSpeechRecognition(sessionLanguage);
   const onVoiceTranscript = useCallback((text: string) => {
     setAnswer(text);
     setInlineError(null);
@@ -104,7 +129,6 @@ export function InterviewPage() {
   const promptKey =
     position?.kind === 'answering' ? `${position.question.id}:${position.completedTurns.length}` : null;
 
-  // Đổi câu hỏi (hoặc rời màn) → dừng đọc và dừng nghe.
   useEffect(
     () => () => {
       stopSpeaking();
@@ -132,18 +156,56 @@ export function InterviewPage() {
     [id, navigate]
   );
 
+  const reviewingQuestion =
+    isPractice && view && reviewingQuestionId
+      ? view.questions.find((q) => q.id === reviewingQuestionId && q.practiceFeedback) ?? null
+      : null;
+
   useEffect(() => {
     if (!position) return;
-    if (position.kind === 'finished') navigate(`/reports/${id}`, { replace: true });
-    if (position.kind === 'ready_to_finish' && !finishing.current && error === null) void finish('complete');
-  }, [position, id, navigate, finish, error]);
+    if (position.kind === 'finished') {
+      navigate(`/reports/${id}`, { replace: true });
+      return;
+    }
+    if (
+      position.kind === 'ready_to_finish' &&
+      shouldAutoFinishOnReady(sessionMode, Boolean(reviewingQuestion)) &&
+      !finishing.current &&
+      error === null
+    ) {
+      void finish('complete');
+    }
+  }, [position, sessionMode, reviewingQuestion, id, navigate, finish, error]);
+
+  const requestHint = async () => {
+    if (!isPractice || !position || position.kind !== 'answering') return;
+    setError(null);
+    setBusy('hint');
+    try {
+      const res = await apiFetch<HintApiResponse>(`/api/sessions/${id}/hint`, {
+        body: { sessionQuestionId: position.question.id },
+      });
+      setView((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          questions: prev.questions.map((q) =>
+            q.id === res.sessionQuestionId ? { ...q, hintUsed: true, hintText: res.hintText } : q
+          ),
+        };
+      });
+    } catch (e) {
+      setError(toError(e, 'Không thể tải gợi ý lúc này.'));
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const send = async (retryTurnId?: string) => {
     if (!position || position.kind !== 'answering') return;
     if (!retryTurnId) {
       const invalid = validateAnswerText(answer, MIN_ANSWER_LENGTH);
       if (invalid) {
-        // AC-09: chặn tại UI, không gọi API.
         setInlineError(invalid);
         return;
       }
@@ -152,16 +214,24 @@ export function InterviewPage() {
     setInlineError(null);
     setError(null);
     setBusy('answer');
+    const submittedQuestionId = position.question.id;
     try {
       const res = await apiFetch<AnswerResponse>(`/api/sessions/${id}/answer`, {
         body: {
-          sessionQuestionId: position.question.id,
+          sessionQuestionId: submittedQuestionId,
           answerText: retryTurnId ? position.pendingTurn?.userAnswer ?? '' : answer,
           ...(retryTurnId ? { retryTurnId } : {}),
         },
       });
       setAnswer('');
       setBusy(null);
+
+      if (isPractice && 'practiceFeedback' in res && res.practiceFeedback) {
+        setReviewingQuestionId(submittedQuestionId);
+        await loadSession();
+        return;
+      }
+
       if (res.outcome === 'ready_to_finish') {
         void finish('complete');
         return;
@@ -173,7 +243,6 @@ export function InterviewPage() {
         setInlineError(e.message);
         return;
       }
-      // Câu trả lời đã lưu trước khi chấm: tải lại để hiện lượt đã lưu kèm 2 nút khôi phục.
       setError(toError(e, 'Đã có lỗi xảy ra.'));
       setAnswer('');
       await loadSession();
@@ -204,6 +273,7 @@ export function InterviewPage() {
         return;
       }
       setAnswer('');
+      setReviewingQuestionId(null);
       if (res.outcome === 'ready_to_finish') {
         void finish('complete');
         return;
@@ -260,20 +330,21 @@ export function InterviewPage() {
   if (loadError && isSessionMissing(loadError)) {
     return (
       <AppLayout>
-        <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-4">
-          <span className="material-symbols-outlined text-[48px] text-on-surface-variant">search_off</span>
-          <h1 className="font-headline-md text-headline-md text-on-surface">Không tìm thấy buổi phỏng vấn</h1>
-          <p className="font-body-md text-body-md text-on-surface-variant">
-            Buổi phỏng vấn này không tồn tại hoặc không thuộc tài khoản của bạn.
-          </p>
-          <div className="flex flex-wrap justify-center gap-3">
-            <Link className={PRIMARY_BTN} to="/setup">
-              Về màn Thiết lập
-            </Link>
-            <Link className={SECONDARY_BTN} to="/history">
-              Xem Lịch sử
-            </Link>
-          </div>
+        <div className="max-w-xl mx-auto px-4 py-16">
+          <V2EmptyState
+            title="Không tìm thấy buổi phỏng vấn"
+            description="Buổi phỏng vấn này không tồn tại hoặc không thuộc tài khoản của bạn."
+            action={
+              <div className="flex flex-wrap justify-center gap-3">
+                <Link className="dm-btn-primary" to="/setup">
+                  Về màn Thiết lập
+                </Link>
+                <Link className="dm-btn-outline" to="/history">
+                  Xem Lịch sử
+                </Link>
+              </div>
+            }
+          />
         </div>
       </AppLayout>
     );
@@ -282,14 +353,17 @@ export function InterviewPage() {
   if (loadError) {
     return (
       <AppLayout>
-        <div className="max-w-3xl mx-auto px-4 py-10">
-          <div className="p-4 rounded-xl bg-error-container text-on-error-container space-y-3" role="alert">
-            <p>{toError(loadError, 'Không tải được buổi phỏng vấn.').message}</p>
-            <button className={PRIMARY_BTN} onClick={() => void loadSession()} type="button">
-              <span className="material-symbols-outlined text-[18px]">refresh</span>
-              Thử lại
-            </button>
-          </div>
+        <div className="max-w-3xl w-full mx-auto px-4 py-10">
+          <V2Alert
+            tone="danger"
+            title="Không tải được buổi phỏng vấn"
+            message={toError(loadError, 'Không tải được buổi phỏng vấn.').message}
+            action={
+              <button className="dm-btn-primary" onClick={() => void loadSession()} type="button">
+                Thử lại
+              </button>
+            }
+          />
         </div>
       </AppLayout>
     );
@@ -298,13 +372,21 @@ export function InterviewPage() {
   if (!view || !position) {
     return (
       <AppLayout>
-        <div aria-busy="true" className="w-full max-w-3xl mx-auto px-4 sm:px-6 py-8 space-y-5" role="status">
+        <div
+          aria-busy="true"
+          className="w-full max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-5"
+          role="status"
+        >
           <span className="sr-only">Đang tải buổi phỏng vấn...</span>
-          <div className="h-4 w-40 rounded bg-surface-container animate-pulse"></div>
-          <div className="h-8 w-56 rounded bg-surface-container animate-pulse"></div>
-          <div className="h-2 w-full rounded-full bg-surface-container animate-pulse"></div>
-          <div className="h-24 w-4/5 rounded-xl bg-surface-container animate-pulse"></div>
-          <div className="h-44 w-full rounded-xl bg-surface-container animate-pulse"></div>
+          <div className="dm-skeleton h-10 w-full" />
+          <div className="dm-skeleton h-2 w-full" />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-4 dm-skeleton h-64" />
+            <div className="lg:col-span-8 space-y-4">
+              <div className="dm-skeleton h-32 w-full" />
+              <div className="dm-skeleton h-44 w-full" />
+            </div>
+          </div>
         </div>
       </AppLayout>
     );
@@ -313,215 +395,409 @@ export function InterviewPage() {
   const { session } = view;
   const exits = deriveExitActions(view);
   const finishedAnswers = countFinishedAnswers(view);
-  const answering = position.kind === 'answering' && busy !== 'finish';
+  const answering = position.kind === 'answering' && busy !== 'finish' && !reviewingQuestion;
   const locked = busy !== null;
   const micState = micStatus(mic);
   const pending = position.kind === 'answering' ? position.pendingTurn : null;
+  const answeredPractice = getAnsweredPracticeQuestions(view);
+  const activeQuestion = position.kind === 'answering' ? position.question : null;
 
   return (
     <AppLayout>
-      <div className="w-full max-w-3xl mx-auto px-4 sm:px-6 py-8 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="font-body-sm text-body-sm text-on-surface-variant">
-              {ROLE_LABELS[session.role]} · {LEVEL_LABELS[session.level]}
-            </p>
-            <h1 className="font-headline-md text-headline-md text-on-surface">
-              {answering && position.kind === 'answering'
-                ? `Câu ${position.questionNumber}/${position.totalQuestions}`
-                : 'Đang tổng hợp báo cáo'}
-            </h1>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {answering && position.kind === 'answering' && (
-              <span
-                aria-label={`Đã dùng ${position.question.followupCount} trên 2 câu follow-up`}
-                className="px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container font-body-sm text-body-sm"
-              >
-                {followupLabel(position.question.followupCount)}
-              </span>
-            )}
-            <span className="px-3 py-1 rounded-full bg-surface-container text-on-surface-variant font-body-sm text-body-sm">
-              Đã trả lời {finishedAnswers}/{session.targetQuestionCount} câu
-            </span>
-          </div>
-        </div>
-
-        <div className="w-full bg-surface-container rounded-full h-2 overflow-hidden">
-          <div
-            className="bg-primary-container h-full rounded-full transition-all duration-500"
-            style={{ width: `${(finishedAnswers / session.targetQuestionCount) * 100}%` }}
-          ></div>
-        </div>
-
-        {answering && position.kind === 'answering' && (
-          <>
-            <div className="space-y-3">
-              {position.completedTurns.map((t) => (
-                <div className="space-y-2" key={t.id}>
-                  <Bubble
-                    label={t.promptType === 'main' ? 'Câu hỏi' : 'Follow-up'}
-                    speak={speech.isSupported ? { active: speech.speakingKey === t.id, onToggle: () => speech.toggle(t.id, t.promptText) } : undefined}
-                    text={t.promptText}
-                    who="ai"
-                  />
-                  <Bubble who="user" label="Bạn" text={t.userAnswer} />
-                </div>
-              ))}
-              <Bubble
-                who="ai"
-                label={position.currentPromptType === 'main' ? 'Câu hỏi' : 'Follow-up'}
-                text={position.currentPrompt}
-                highlight
-                speak={
-                  speech.isSupported
-                    ? {
-                        active: speech.speakingKey === 'current',
-                        onToggle: () => speech.toggle('current', position.currentPrompt),
-                      }
-                    : undefined
-                }
-              />
-              {pending && <Bubble who="user" label="Bạn (đã lưu)" text={pending.userAnswer} />}
+      <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-5">
+        {/* Session status header */}
+        <div className="dm-card p-4 sm:p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <V2Badge tone={isPractice ? 'practice' : 'exam'}>
+                  {isPractice ? 'Ôn tập' : 'Thi thật'}
+                </V2Badge>
+                <V2Badge tone="neutral">{sessionLanguage.toUpperCase()}</V2Badge>
+                <span className="text-xs text-ink-secondary font-medium">
+                  {ROLE_LABELS[session.role]} · {LEVEL_LABELS[session.level]}
+                </span>
+              </div>
+              <h1 className="text-headline-md text-ink">
+                {reviewingQuestion
+                  ? `Kết quả câu ${reviewingQuestion.orderIndex}/${session.targetQuestionCount}`
+                  : answering && position.kind === 'answering'
+                    ? `Câu ${position.questionNumber}/${position.totalQuestions}`
+                    : 'Đang tổng hợp báo cáo'}
+              </h1>
             </div>
 
-            {busy === 'answer' && (
-              <div className="p-3 rounded-lg bg-surface-container-low text-on-surface-variant" role="status">
-                AI đang đọc câu trả lời của bạn...
-                {slow && <span className="block mt-1 font-semibold">{SLOW_AI_NOTICE_TEXT}</span>}
-              </div>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {!isPractice && answering && position.kind === 'answering' ? (
+                <V2Badge tone="exam">{followupLabel(position.question.followupCount)}</V2Badge>
+              ) : null}
+              <V2Badge tone="neutral">
+                Đã trả lời {finishedAnswers}/{session.targetQuestionCount}
+              </V2Badge>
+              <button
+                type="button"
+                aria-pressed={avatarEnabled}
+                onClick={toggleAvatar}
+                className="min-h-[36px] inline-flex items-center gap-1.5 rounded-md border border-hairline-strong px-2.5 py-1 text-xs font-medium text-ink-secondary hover:text-ink hover:bg-surface-subtle transition-colors"
+              >
+                <span>{avatarEnabled ? 'Avatar 3D: Bật' : 'Avatar 3D: Tắt'}</span>
+              </button>
+            </div>
+          </div>
 
-            {pending ? (
-              <div className="p-4 rounded-xl bg-error-container text-on-error-container space-y-3" role="alert">
-                <p>
-                  {error?.message ??
-                    'AI chưa chấm được câu trả lời này. Câu trả lời của bạn đã được lưu an toàn.'}
-                </p>
-                <div className="flex flex-wrap gap-3">
-                  <button className={PRIMARY_BTN} disabled={locked} onClick={() => void send(pending.id)} type="button">
-                    <span className="material-symbols-outlined text-[18px]">refresh</span>
-                    {busy === 'answer' ? 'Đang thử lại...' : 'Thử lại'}
-                  </button>
-                  {pending.gradingStatus === 'failed' && (
-                    <button className={SECONDARY_BTN} disabled={locked} onClick={() => void skipFollowup()} type="button">
-                      <span className="material-symbols-outlined text-[18px]">skip_next</span>
-                      {busy === 'skip_followup' ? 'Đang chuyển...' : 'Bỏ qua follow-up & sang câu tiếp'}
-                    </button>
-                  )}
-                </div>
+          <div className="w-full bg-surface-subtle rounded-full h-2 overflow-hidden border border-hairline">
+            <div
+              className="bg-accent h-full rounded-full transition-all duration-300"
+              style={{ width: `${(finishedAnswers / session.targetQuestionCount) * 100}%` }}
+            />
+          </div>
+        </div>
+
+        {/* Main 2-column room (AvatarSlot on left when enabled, Q&A on right) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {avatarEnabled ? (
+            <aside
+              data-testid="avatar-slot"
+              className="lg:col-span-4 dm-card p-4 space-y-3 lg:sticky lg:top-20"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold uppercase tracking-wide text-ink-secondary">
+                  Người phỏng vấn 3D
+                </span>
+                <V2Badge tone="neutral">
+                  {busy === 'answer'
+                    ? 'Đang suy nghĩ'
+                    : mic.isListening
+                      ? 'Đang nghe'
+                      : speech.speakingKey
+                        ? 'Đang nói'
+                        : 'Sẵn sàng'}
+                </V2Badge>
               </div>
-            ) : (
+              <div className="aspect-[4/3] w-full rounded-lg bg-surface-subtle border border-hairline flex flex-col items-center justify-center p-4 text-center space-y-2">
+                <span className="h-14 w-14 rounded-full bg-ink text-white font-mono text-lg font-bold flex items-center justify-center">
+                  AI
+                </span>
+                <p className="text-xs text-ink-secondary">
+                  Khung Avatar 3D ({sessionLanguage.toUpperCase()}) sẵn sàng — bấm 🔊 trên câu hỏi hoặc tắt Avatar để
+                  chuyển sang giao diện gọn nhẹ.
+                </p>
+              </div>
+            </aside>
+          ) : null}
+
+          <div className={avatarEnabled ? 'lg:col-span-8 space-y-5' : 'lg:col-span-12 space-y-5'}>
+            {/* Practice immediate feedback card after submitting a question */}
+            {reviewingQuestion && reviewingQuestion.practiceFeedback ? (
+              <PracticeFeedbackCard
+                compact
+                feedback={reviewingQuestion.practiceFeedback}
+                questionNumber={reviewingQuestion.orderIndex}
+                totalQuestions={session.targetQuestionCount}
+                skillLabel={reviewingQuestion.skillLabel}
+                levelLabel={LEVEL_LABELS[session.level]}
+                isAiGenerated={reviewingQuestion.source === 'ai_generated'}
+                busy={busy === 'finish'}
+                nextLabel={
+                  position.kind === 'ready_to_finish' ? 'Xem báo cáo cuối buổi →' : 'Câu tiếp theo →'
+                }
+                onNext={() => {
+                  if (position.kind === 'ready_to_finish') {
+                    void finish('complete');
+                  } else {
+                    setReviewingQuestionId(null);
+                  }
+                }}
+              />
+            ) : null}
+
+            {/* Active answering view */}
+            {answering && position.kind === 'answering' && activeQuestion ? (
               <>
-                {error && busy === null && (
-                  <div className="p-3 rounded-lg bg-error-container text-on-error-container" role="alert">
-                    {error.message}
+                <div className="dm-card p-5 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {activeQuestion.skillLabel ? (
+                        <V2Badge tone="neutral">{activeQuestion.skillLabel}</V2Badge>
+                      ) : null}
+                      {activeQuestion.source === 'ai_generated' ? (
+                        <V2Badge tone="ai">
+                          <V2IconSpark className="h-3 w-3" />
+                          <span>Câu do AI tạo</span>
+                        </V2Badge>
+                      ) : null}
+                      {isPractice && activeQuestion.hintUsed ? (
+                        <V2Badge tone="warning">Đã dùng gợi ý</V2Badge>
+                      ) : null}
+                    </div>
+
+                    {isPractice && !activeQuestion.hintText ? (
+                      <button
+                        type="button"
+                        disabled={locked}
+                        onClick={() => void requestHint()}
+                        className="min-h-[36px] inline-flex items-center gap-1.5 rounded-md border border-warning/40 bg-warning-subtle px-3 py-1.5 text-xs font-semibold text-warning hover:opacity-90 disabled:opacity-60"
+                      >
+                        <V2IconHint className="h-3.5 w-3.5" />
+                        <span>{busy === 'hint' ? 'Đang tải gợi ý...' : 'Xem gợi ý'}</span>
+                      </button>
+                    ) : null}
                   </div>
-                )}
-                <form className="space-y-3" noValidate onSubmit={handleSubmit}>
-                  <label className="sr-only" htmlFor="answerInput">
-                    Câu trả lời của bạn
-                  </label>
-                  <textarea
-                    aria-describedby={inlineError ? 'answerError' : undefined}
-                    aria-invalid={inlineError ? true : undefined}
-                    className="w-full min-h-[180px] p-4 rounded-xl bg-surface-container-lowest shadow-sm focus:outline-none focus:shadow-md font-body-md text-body-md text-on-surface"
-                    disabled={locked}
-                    id="answerInput"
-                    maxLength={10000}
-                    onChange={(e) => {
-                      // Gõ tay khi đang nghe → dừng nghe để transcript không ghi đè phần vừa sửa.
-                      if (mic.isListening) cancelListening();
-                      setAnswer(e.target.value);
-                      if (inlineError) setInlineError(null);
-                    }}
-                    placeholder="Nhập câu trả lời (tiếng Việt, tiếng Anh hoặc kết hợp)..."
-                    value={answer}
-                  />
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-3">
-                      {micState.showButton && (
+
+                  {/* Conversation turns + current prompt */}
+                  <div className="space-y-3">
+                    {position.completedTurns.map((t) => (
+                      <div className="space-y-2" key={t.id}>
+                        <Bubble
+                          label={t.promptType === 'main' ? 'Câu hỏi' : 'Follow-up'}
+                          speak={
+                            speech.isSupported
+                              ? {
+                                  active: speech.speakingKey === t.id,
+                                  onToggle: () => speech.toggle(t.id, t.promptText),
+                                }
+                              : undefined
+                          }
+                          text={t.promptText}
+                          who="ai"
+                        />
+                        <Bubble who="user" label="Bạn" text={t.userAnswer} />
+                      </div>
+                    ))}
+                    <Bubble
+                      who="ai"
+                      label={position.currentPromptType === 'main' ? 'Câu hỏi chính' : 'Câu hỏi tiếp nối'}
+                      text={position.currentPrompt}
+                      highlight
+                      speak={
+                        speech.isSupported
+                          ? {
+                              active: speech.speakingKey === 'current',
+                              onToggle: () => speech.toggle('current', position.currentPrompt),
+                            }
+                          : undefined
+                      }
+                    />
+                    {pending ? <Bubble who="user" label="Bạn (đã lưu)" text={pending.userAnswer} /> : null}
+                  </div>
+
+                  {/* Practice hint box (persisted on F5 when hint_used = true) */}
+                  {isPractice && activeQuestion.hintText ? (
+                    <div
+                      role="region"
+                      aria-label="Gợi ý câu hỏi"
+                      className="rounded-lg border border-warning/40 bg-warning-subtle/70 p-3.5 space-y-1"
+                    >
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-warning">
+                        <V2IconHint className="h-4 w-4" />
+                        <span>Gợi ý hướng trả lời (không trừ điểm)</span>
+                      </div>
+                      <p className="text-sm text-ink leading-relaxed">{activeQuestion.hintText}</p>
+                    </div>
+                  ) : null}
+                </div>
+
+                {busy === 'answer' ? (
+                  <div className="dm-card p-4 bg-surface-subtle text-sm text-ink-secondary" role="status">
+                    AI đang chấm câu trả lời của bạn...
+                    {slow ? <span className="block mt-1 font-semibold text-ink">{SLOW_AI_NOTICE_TEXT}</span> : null}
+                  </div>
+                ) : null}
+
+                {pending ? (
+                  <V2Alert
+                    tone="danger"
+                    title="Chưa chấm được lượt trả lời này"
+                    message={
+                      error?.message ??
+                      'AI chưa chấm được câu trả lời này. Câu trả lời của bạn đã được lưu an toàn.'
+                    }
+                    action={
+                      <div className="flex flex-wrap gap-2">
                         <button
-                          aria-pressed={mic.isListening}
-                          className={mic.isListening ? DANGER_TOGGLE_BTN : SECONDARY_BTN}
+                          className="dm-btn-primary"
                           disabled={locked}
-                          onClick={() => (mic.isListening ? mic.stop() : mic.start(answer, onVoiceTranscript))}
+                          onClick={() => void send(pending.id)}
                           type="button"
                         >
-                          <span className="material-symbols-outlined text-[18px]">{mic.isListening ? 'stop_circle' : 'mic'}</span>
-                          {mic.isListening ? 'Dừng ghi âm' : 'Trả lời bằng giọng nói'}
+                          {busy === 'answer' ? 'Đang thử lại...' : 'Thử lại'}
+                        </button>
+                        {pending.gradingStatus === 'failed' ? (
+                          <button
+                            className="dm-btn-outline"
+                            disabled={locked}
+                            onClick={() => void skipFollowup()}
+                            type="button"
+                          >
+                            {busy === 'skip_followup' ? 'Đang chuyển...' : 'Bỏ qua follow-up & sang câu tiếp'}
+                          </button>
+                        ) : null}
+                      </div>
+                    }
+                  />
+                ) : (
+                  <div className="dm-card p-5 space-y-3">
+                    {error && busy === null ? (
+                      <V2Alert tone="danger" title="Có lỗi xảy ra" message={error.message} />
+                    ) : null}
+                    <form className="space-y-3" noValidate onSubmit={handleSubmit}>
+                      <label className="sr-only" htmlFor="answerInput">
+                        Câu trả lời của bạn
+                      </label>
+                      <textarea
+                        aria-describedby={inlineError ? 'answerError' : undefined}
+                        aria-invalid={inlineError ? true : undefined}
+                        className="dm-input min-h-[168px] py-3 leading-relaxed resize-y"
+                        disabled={locked}
+                        id="answerInput"
+                        maxLength={10000}
+                        onChange={(e) => {
+                          if (mic.isListening) cancelListening();
+                          setAnswer(e.target.value);
+                          if (inlineError) setInlineError(null);
+                        }}
+                        placeholder={
+                          sessionLanguage === 'en'
+                            ? 'Write your answer (English, Vietnamese, or mixed — min 10 characters)...'
+                            : 'Nhập câu trả lời (tiếng Việt, tiếng Anh hoặc kết hợp — tối thiểu 10 ký tự)...'
+                        }
+                        value={answer}
+                      />
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex flex-wrap items-center gap-3">
+                          {micState.showButton ? (
+                            <button
+                              aria-pressed={mic.isListening}
+                              className={mic.isListening ? 'dm-btn-danger' : 'dm-btn-outline'}
+                              disabled={locked}
+                              onClick={() =>
+                                mic.isListening ? mic.stop() : mic.start(answer, onVoiceTranscript)
+                              }
+                              type="button"
+                            >
+                              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                                {mic.isListening ? 'stop_circle' : 'mic'}
+                              </span>
+                              <span>{mic.isListening ? 'Dừng ghi âm' : 'Trả lời bằng giọng nói'}</span>
+                            </button>
+                          ) : null}
+                          <span className="text-xs font-mono text-ink-secondary">
+                            {answer.trim().length} ký tự (tối thiểu {MIN_ANSWER_LENGTH})
+                          </span>
+                        </div>
+                        <button className="dm-btn-accent" disabled={locked} type="submit">
+                          {busy === 'answer' ? 'Đang gửi...' : 'Gửi câu trả lời'}
+                        </button>
+                      </div>
+                      {mic.isListening ? (
+                        <p className="flex items-center gap-2 text-xs text-accent font-medium" role="status">
+                          <span className="inline-block w-2 h-2 rounded-full bg-danger animate-pulse" />
+                          Đang nghe ({sessionLanguage === 'en' ? 'en-US' : 'vi-VN'})... Bạn có thể sửa lại trước khi
+                          gửi.
+                        </p>
+                      ) : null}
+                      {micState.notice ? (
+                        <p className="text-xs text-ink-secondary" role="status">
+                          {micState.notice}
+                        </p>
+                      ) : null}
+                      {inlineError ? (
+                        <p className="text-xs text-danger font-medium" id="answerError" role="alert">
+                          {inlineError}
+                        </p>
+                      ) : null}
+                    </form>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-hairline">
+                      <button
+                        className="dm-btn-outline"
+                        disabled={locked}
+                        onClick={() => void skipQuestion()}
+                        type="button"
+                      >
+                        {busy === 'skip' ? 'Đang bỏ qua...' : 'Bỏ qua câu'}
+                      </button>
+                      {exits.canCancel ? (
+                        <button
+                          className="dm-btn-outline"
+                          disabled={locked}
+                          onClick={() => setDialog('cancel')}
+                          type="button"
+                        >
+                          Hủy buổi
+                        </button>
+                      ) : (
+                        <button
+                          className="dm-btn-outline"
+                          disabled={locked}
+                          onClick={() => setDialog('end_early')}
+                          type="button"
+                        >
+                          Kết thúc sớm
                         </button>
                       )}
-                      <span className="font-body-sm text-body-sm text-on-surface-variant">
-                        {answer.trim().length} ký tự (tối thiểu {MIN_ANSWER_LENGTH})
-                      </span>
                     </div>
-                    <button className={PRIMARY_BTN} disabled={locked} type="submit">
-                      {busy === 'answer' ? 'Đang gửi...' : 'Gửi câu trả lời'}
-                      <span className="material-symbols-outlined text-[18px]">send</span>
-                    </button>
                   </div>
-                  {mic.isListening && (
-                    <p className="flex items-center gap-2 font-body-sm text-body-sm text-primary" role="status">
-                      <span className="inline-block w-2.5 h-2.5 rounded-full bg-error animate-pulse"></span>
-                      Đang nghe... Lời nói sẽ hiện trong ô trả lời, bạn có thể sửa trước khi gửi.
-                    </p>
-                  )}
-                  {micState.notice && (
-                    <p className="font-body-sm text-body-sm text-on-surface-variant" role="status">
-                      {micState.notice}
-                    </p>
-                  )}
-                  {inlineError && (
-                    <p className="font-body-sm text-body-sm text-error" id="answerError" role="alert">
-                      {inlineError}
-                    </p>
-                  )}
-                </form>
-              </>
-            )}
+                )}
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-surface-container">
-              <button className={SECONDARY_BTN} disabled={locked} onClick={() => void skipQuestion()} type="button">
-                <span className="material-symbols-outlined text-[18px]">redo</span>
-                {busy === 'skip' ? 'Đang bỏ qua...' : 'Bỏ qua câu'}
-              </button>
-              {exits.canCancel ? (
-                <button className={SECONDARY_BTN} disabled={locked} onClick={() => setDialog('cancel')} type="button">
-                  <span className="material-symbols-outlined text-[18px]">close</span>
-                  Hủy buổi
-                </button>
-              ) : (
-                <button className={SECONDARY_BTN} disabled={locked} onClick={() => setDialog('end_early')} type="button">
-                  <span className="material-symbols-outlined text-[18px]">flag</span>
-                  Kết thúc sớm
-                </button>
-              )}
-            </div>
-          </>
-        )}
-
-        {!answering && (
-          <div className="p-4 rounded-xl bg-surface-container-low text-on-surface space-y-3" role="status">
-            {busy === 'finish' && <p>Đang tổng hợp báo cáo cuối buổi...</p>}
-            {busy === 'finish' && slow && <p className="font-semibold">{SLOW_AI_NOTICE_TEXT}</p>}
-            {error && busy === null && (
-              <>
-                <p className="text-error">{error.message}</p>
-                <button
-                  className={PRIMARY_BTN}
-                  onClick={() => {
-                    setError(null);
-                    void finish('complete');
-                  }}
-                  type="button"
-                >
-                  Thử tổng hợp lại
-                </button>
+                {/* Practice F5-restored history of already-answered questions */}
+                {isPractice && answeredPractice.length > 0 ? (
+                  <div className="space-y-3 pt-2">
+                    <h2 className="text-sm font-semibold text-ink-secondary">
+                      Câu đã hoàn thành trong buổi Ôn tập ({answeredPractice.length})
+                    </h2>
+                    {answeredPractice
+                      .slice()
+                      .reverse()
+                      .map((aq) =>
+                        aq.practiceFeedback ? (
+                          <PracticeFeedbackCard
+                            key={aq.id}
+                            compact
+                            feedback={aq.practiceFeedback}
+                            questionNumber={aq.orderIndex}
+                            totalQuestions={session.targetQuestionCount}
+                            skillLabel={aq.skillLabel}
+                            levelLabel={LEVEL_LABELS[session.level]}
+                            isAiGenerated={aq.source === 'ai_generated'}
+                          />
+                        ) : null
+                      )}
+                  </div>
+                ) : null}
               </>
-            )}
+            ) : null}
+
+            {/* Finishing / Error state */}
+            {!answering && !reviewingQuestion ? (
+              <div className="dm-card p-5 space-y-3" role="status">
+                {busy === 'finish' ? <p className="text-sm text-ink">Đang tổng hợp báo cáo cuối buổi...</p> : null}
+                {busy === 'finish' && slow ? (
+                  <p className="text-sm font-semibold text-ink">{SLOW_AI_NOTICE_TEXT}</p>
+                ) : null}
+                {error && busy === null ? (
+                  <V2Alert
+                    tone="danger"
+                    title="Không thể tổng hợp báo cáo"
+                    message={error.message}
+                    action={
+                      <button
+                        className="dm-btn-primary"
+                        onClick={() => {
+                          setError(null);
+                          void finish('complete');
+                        }}
+                        type="button"
+                      >
+                        Thử tổng hợp lại
+                      </button>
+                    }
+                  />
+                ) : null}
+              </div>
+            ) : null}
           </div>
-        )}
+        </div>
       </div>
 
       <ConfirmDialog
@@ -533,8 +809,7 @@ export function InterviewPage() {
         title="Hủy buổi phỏng vấn?"
         tone="danger"
       >
-        <p>Bạn chưa trả lời câu nào. Buổi sẽ chuyển sang trạng thái đã hủy:</p>
-        <p>không tạo báo cáo, không hiện trong Lịch sử và không bị trừ vào lượt 3 buổi/ngày.</p>
+        <p>Bạn chưa trả lời câu nào. Buổi sẽ chuyển sang trạng thái đã hủy, không tạo báo cáo và không hiện trong Lịch sử.</p>
       </ConfirmDialog>
 
       <ConfirmDialog
@@ -545,7 +820,7 @@ export function InterviewPage() {
         title="Kết thúc buổi sớm?"
       >
         <p>Các câu đã trả lời được giữ lại để chấm điểm, kể cả câu đang làm dở nếu đã có lượt trả lời được chấm.</p>
-        <p>Các câu chưa làm phía sau tính là bỏ qua (0/0/0). Buổi chuyển sang trạng thái Kết thúc sớm kèm báo cáo.</p>
+        <p>Các câu chưa làm phía sau tính là bỏ qua (0 điểm). Buổi chuyển sang trạng thái Kết thúc sớm kèm báo cáo.</p>
       </ConfirmDialog>
 
       <ConfirmDialog
@@ -557,8 +832,7 @@ export function InterviewPage() {
         title={SKIP_CANCEL_CONFIRM_TEXT}
         tone="danger"
       >
-        <p>Đây là câu cuối và bạn chưa trả lời câu nào. Nếu bỏ qua, buổi sẽ bị hủy:</p>
-        <p>không tạo báo cáo, không hiện trong Lịch sử và không bị trừ vào lượt 3 buổi/ngày.</p>
+        <p>Đây là câu cuối và bạn chưa trả lời câu nào. Nếu bỏ qua, buổi sẽ bị hủy, không tạo báo cáo và không hiện trong Lịch sử.</p>
       </ConfirmDialog>
     </AppLayout>
   );
@@ -586,32 +860,36 @@ function Bubble({
   return (
     <div className={`flex ${isAi ? 'justify-start' : 'justify-end'}`}>
       <div
-        className={`max-w-[85%] p-4 rounded-xl shadow-sm whitespace-pre-wrap ${
+        className={`max-w-[90%] p-4 rounded-lg border whitespace-pre-wrap ${
           isAi
             ? highlight
-              ? 'bg-surface-container-lowest ring-2 ring-primary-container text-on-surface'
-              : 'bg-surface-container-lowest text-on-surface'
-            : 'bg-primary-container text-on-primary'
+              ? 'bg-card border-accent ring-1 ring-accent/30 text-ink'
+              : 'bg-surface-subtle border-hairline text-ink'
+            : 'bg-ink border-ink text-white'
         }`}
       >
-        <div className="flex items-center justify-between gap-3 mb-1">
-          <p className="font-body-sm text-body-sm font-semibold opacity-80">{label}</p>
-          {speak && (
+        <div className="flex items-center justify-between gap-3 mb-1.5">
+          <p className={`text-xs font-semibold ${isAi ? 'text-ink-secondary' : 'text-white/80'}`}>{label}</p>
+          {speak ? (
             <button
               aria-label={speak.active ? 'Dừng đọc câu hỏi' : 'Đọc câu hỏi'}
               aria-pressed={speak.active}
-              className={`inline-flex items-center justify-center w-8 h-8 rounded-full transition-colors ${
-                speak.active ? 'bg-primary-container text-on-primary' : 'text-primary hover:bg-surface-container'
+              className={`inline-flex items-center justify-center w-8 h-8 rounded-md transition-colors ${
+                speak.active
+                  ? 'bg-accent text-white'
+                  : 'text-ink-secondary hover:text-ink hover:bg-surface-subtle'
               }`}
               onClick={speak.onToggle}
               title={speak.active ? 'Dừng đọc' : 'Đọc câu hỏi'}
               type="button"
             >
-              <span className="material-symbols-outlined text-[18px]">{speak.active ? 'stop' : 'volume_up'}</span>
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                {speak.active ? 'stop' : 'volume_up'}
+              </span>
             </button>
-          )}
+          ) : null}
         </div>
-        <p className="font-body-md text-body-md">{text}</p>
+        <p className="text-sm sm:text-base leading-relaxed">{text}</p>
       </div>
     </div>
   );
