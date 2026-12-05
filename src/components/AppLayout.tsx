@@ -8,9 +8,9 @@ interface AppLayoutProps {
 
 export function AppLayout({ children }: AppLayoutProps) {
   return (
-    <div className="bg-surface font-body-md text-body-md text-on-surface antialiased">
+    <div className="bg-canvas text-ink antialiased min-h-screen flex flex-col">
       <AppHeader />
-      <main className="w-full pt-16 bg-surface min-h-[calc(100vh-4rem)]">
+      <main className="w-full pt-16 bg-canvas flex-1">
         <div className="flex flex-col w-full">{children}</div>
       </main>
       <AppFooter />

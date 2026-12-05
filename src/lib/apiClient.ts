@@ -1,3 +1,12 @@
+import type {
+  InterviewLanguage,
+  Level,
+  Role,
+  SelectedSkillInput,
+  SessionMode,
+  TargetQuestionCount,
+} from '../../shared/types';
+
 /**
  * Gọi các endpoint `api/` của chính ứng dụng, tự gắn JWT Supabase.
  * Không phụ thuộc `import.meta.env` để unit test được trong Node.
@@ -33,6 +42,9 @@ export const FRIENDLY_MESSAGES: Record<string, string> = {
     'AI đang bận hoặc phản hồi chậm. Câu trả lời của bạn đã được lưu an toàn — bạn có thể thử lại hoặc bỏ qua follow-up để sang câu tiếp.',
   AI_GENERATION_FAILED:
     'Không thể tạo câu hỏi AI cho kỹ năng tự nhập lúc này. Vui lòng thử lại hoặc chọn kỹ năng có sẵn.',
+  HINT_NOT_ALLOWED_IN_EXAM: 'Gợi ý chỉ khả dụng trong chế độ Ôn tập.',
+  SESSION_IN_PROGRESS: 'Buổi phỏng vấn chưa kết thúc nên chưa có báo cáo.',
+  SESSION_CANCELLED: 'Buổi phỏng vấn đã bị hủy nên không có báo cáo.',
   REGRADE_LIMIT_REACHED: 'Báo cáo này đã sử dụng lượt chấm lại thủ công tối đa (1 lần).',
   SESSION_NOT_FOUND: 'Không tìm thấy buổi phỏng vấn hoặc buổi này không thuộc tài khoản của bạn.',
   NETWORK_ERROR: 'Không thể kết nối máy chủ. Vui lòng kiểm tra mạng và thử lại.',
@@ -94,5 +106,38 @@ export function createApiFetch(deps: ApiClientDeps) {
     }
 
     return payload as T;
+  };
+}
+
+export type ApiFetchFn = ReturnType<typeof createApiFetch>;
+
+export interface CreateSessionRequestPayload {
+  role: Role;
+  level: Level;
+  targetQuestionCount: TargetQuestionCount;
+  mode: SessionMode;
+  language: InterviewLanguage;
+  skills: SelectedSkillInput[];
+}
+
+export interface HintApiResponse {
+  sessionQuestionId: string;
+  hintText: string;
+  hintUsed: true;
+}
+
+export function createSessionApi(apiFetch: ApiFetchFn) {
+  return {
+    createSession(body: CreateSessionRequestPayload) {
+      return apiFetch<{ sessionId: string }>('/api/sessions', { body });
+    },
+    requestHint(sessionId: string, sessionQuestionId: string) {
+      return apiFetch<HintApiResponse>(`/api/sessions/${sessionId}/hint`, {
+        body: { sessionQuestionId },
+      });
+    },
+    getSessionReport<T = { session: { id: string }; questions: unknown[] }>(sessionId: string) {
+      return apiFetch<T>(`/api/sessions/${sessionId}/report`);
+    },
   };
 }
