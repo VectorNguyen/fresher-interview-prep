@@ -139,4 +139,11 @@ describe('combineTranscript', () => {
     expect(combineTranscript('Dòng 1\n', 'dòng 2')).toBe('Dòng 1\ndòng 2');
     expect(combineTranscript('abc', '')).toBe('abc');
   });
+
+  it('cấu hình lang en-US khi phiên ở ngôn ngữ EN (AC-V2-16)', () => {
+    FakeRecognition.instances = [];
+    const { ctrl } = setup({ SpeechRecognition: FakeRecognition as never });
+    ctrl.start('', undefined, 'en-US');
+    expect(FakeRecognition.instances[0].lang).toBe('en-US');
+  });
 });

@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { browserSpeechWindow, createSynthesisController } from '../lib/speech';
+import type { InterviewLanguage } from '../../shared/types';
+import { browserSpeechWindow, createSynthesisController, resolveSpeechLang } from '../lib/speech';
 
-/** 🔊 Đọc câu hỏi bằng window.speechSynthesis (vi-VN); `speakingKey` cho biết bong bóng nào đang được đọc. */
-export function useSpeechSynthesis() {
+/** 🔊 Đọc câu hỏi bằng window.speechSynthesis (`vi-VN`/`en-US`); `speakingKey` cho biết bong bóng nào đang được đọc. */
+export function useSpeechSynthesis(language: InterviewLanguage = 'vi') {
   const [controller] = useState(() => createSynthesisController(browserSpeechWindow()));
   const [speakingKey, setSpeakingKey] = useState<string | null>(null);
+  const speechLang = resolveSpeechLang(language);
 
   const stop = useCallback(() => {
     controller.stop();
@@ -19,9 +21,9 @@ export function useSpeechSynthesis() {
         return;
       }
       setSpeakingKey(key);
-      controller.speak(text, () => setSpeakingKey((k) => (k === key ? null : k)));
+      controller.speak(text, () => setSpeakingKey((k) => (k === key ? null : k)), speechLang);
     },
-    [controller, speakingKey, stop]
+    [controller, speakingKey, stop, speechLang]
   );
 
   useEffect(() => () => controller.stop(), [controller]);

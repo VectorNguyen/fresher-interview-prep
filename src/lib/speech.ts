@@ -4,7 +4,13 @@
  * Logic tách khỏi React để test được với `window` giả.
  */
 
+import type { InterviewLanguage } from '../../shared/types';
+
 export const SPEECH_LANG = 'vi-VN';
+
+export function resolveSpeechLang(language?: InterviewLanguage): 'vi-VN' | 'en-US' {
+  return language === 'en' ? 'en-US' : 'vi-VN';
+}
 
 export const MIC_UNSUPPORTED_TEXT =
   'Trình duyệt này không hỗ trợ nhập câu trả lời bằng giọng nói. Bạn vẫn có thể gõ câu trả lời bình thường.';
@@ -104,10 +110,10 @@ export function createRecognitionController(win: SpeechWindow, callbacks: Recogn
   return {
     getState: () => state,
 
-    start(baseText: string, onTranscript = callbacks.onTranscript) {
+    start(baseText: string, onTranscript = callbacks.onTranscript, lang: string = SPEECH_LANG) {
       if (!Ctor || state.isListening || state.permissionDenied) return;
       const rec = new Ctor();
-      rec.lang = SPEECH_LANG;
+      rec.lang = lang;
       rec.interimResults = true;
       rec.continuous = true;
       rec.onresult = (event) => {
@@ -175,12 +181,17 @@ export function createSynthesisController(win: SpeechWindow) {
   return {
     isSupported,
 
-    speak(text: string, onEnd?: () => void) {
+    speak(text: string, onEnd?: () => void, lang: string = SPEECH_LANG) {
       if (!synth || !Utterance) return;
       synth.cancel();
       const utter = new Utterance(text);
-      utter.lang = SPEECH_LANG;
-      const voice = synth.getVoices?.().find((v) => v.lang.replace('_', '-').toLowerCase() === 'vi-vn');
+      utter.lang = lang;
+      const targetNorm = lang.replace('_', '-').toLowerCase();
+      const targetPrefix = targetNorm.split('-')[0];
+      const voices = synth.getVoices?.() ?? [];
+      const voice =
+        voices.find((v) => v.lang.replace('_', '-').toLowerCase() === targetNorm) ??
+        voices.find((v) => v.lang.replace('_', '-').toLowerCase().startsWith(`${targetPrefix}-`));
       if (voice) utter.voice = voice;
       utter.onend = () => onEnd?.();
       utter.onerror = () => onEnd?.();
