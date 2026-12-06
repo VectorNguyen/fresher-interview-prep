@@ -22,12 +22,13 @@ vi.mock('../../api/_lib/auth', async () => {
 
 const { POST: createPost } = await import('../../api/sessions/index');
 const { GET: sessionGet } = await import('../../api/sessions/[id]/index');
-const { POST: answerPost } = await import('../../api/sessions/[id]/answer');
-const { POST: finishPost } = await import('../../api/sessions/[id]/finish');
-const { POST: skipPost } = await import('../../api/sessions/[id]/skip');
-const { POST: skipFollowupPost } = await import('../../api/sessions/[id]/skip-followup');
-const { POST: cancelPost } = await import('../../api/sessions/[id]/cancel');
-const { POST: regradePost } = await import('../../api/sessions/[id]/regrade');
+const { POST: actionPost } = await import('../../api/sessions/[id]/[action]');
+const answerPost = actionPost;
+const finishPost = actionPost;
+const skipPost = actionPost;
+const skipFollowupPost = actionPost;
+const cancelPost = actionPost;
+const regradePost = actionPost;
 
 function req(path: string, init: { method?: string; body?: unknown; token?: string | null } = {}) {
   const headers: Record<string, string> = { 'content-type': 'application/json' };
