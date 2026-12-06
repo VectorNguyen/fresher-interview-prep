@@ -118,7 +118,7 @@ describe('Issue #77: Covered/Missing Key Points, Practice Solution & V3 Report (
     // Cancel exam so user-1 can start practice
     await repo.updateSession(exam.sessionId, { status: 'cancelled' });
 
-    // 2. Practice session before submitting -> 409; wrong user -> 404
+    // 2. Practice session: wrong user -> 404; future pending Q2 -> 409; current in_progress Q1 -> 200 with 0 Gemini calls
     const practice = await createSession(deps, 'user-1', {
       role: 'frontend',
       level: 'intern',
@@ -128,24 +128,32 @@ describe('Issue #77: Covered/Missing Key Points, Practice Solution & V3 Report (
       answerSeconds: 60,
     });
     const sq1 = practice.currentQuestion.sessionQuestionId;
+    const allSq = await repo.listSessionQuestions(practice.sessionId);
+    const sq2 = allSq.find((q) => q.orderIndex === 2)!.id;
 
     await expect(getPracticeSolution(deps, 'user-2', practice.sessionId, { sessionQuestionId: sq1 })).rejects.toMatchObject({
       status: 404,
     });
-    await expect(getPracticeSolution(deps, 'user-1', practice.sessionId, { sessionQuestionId: sq1 })).rejects.toMatchObject({
+    await expect(getPracticeSolution(deps, 'user-1', practice.sessionId, { sessionQuestionId: sq2 })).rejects.toMatchObject({
       status: 409,
-      code: 'QUESTION_NOT_SUBMITTED',
+      code: 'QUESTION_NOT_REACHED',
     });
 
-    // Submit Q1 -> GET /solution succeeds with 0 extra Gemini calls and returns EN solution
+    const callsBeforeSolution = geminiCalls;
+    const solBeforeSubmit = await getPracticeSolution(deps, 'user-1', practice.sessionId, { sessionQuestionId: sq1 });
+    expect(geminiCalls).toBe(callsBeforeSolution);
+    expect(solBeforeSubmit.sampleAnswer).toContain('Sample solution');
+    expect(solBeforeSubmit.keyPoints).toHaveLength(3);
+
+    // Submit Q1 -> GET /solution still succeeds with 0 extra Gemini calls
     await startQuestion(deps, 'user-1', practice.sessionId, sq1);
     await submitTimedAnswer(deps, 'user-1', practice.sessionId, {
       sessionQuestionId: sq1,
       answerText: 'Em trình bày thành hai phần, giải thích rõ về ý chính kèm ví dụ thực tế trong dự án React.',
     });
-    const callsBeforeSolution = geminiCalls;
+    const callsAfterSubmit = geminiCalls;
     const sol = await getPracticeSolution(deps, 'user-1', practice.sessionId, { sessionQuestionId: sq1 });
-    expect(geminiCalls).toBe(callsBeforeSolution);
+    expect(geminiCalls).toBe(callsAfterSubmit);
     expect(sol.sampleAnswer).toContain('Sample solution');
     expect(sol.keyPoints).toHaveLength(3);
   });

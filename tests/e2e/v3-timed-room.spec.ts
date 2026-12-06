@@ -44,19 +44,16 @@ test('Issue #79 (1): Practice mode — Fake Mic + 3-2-1 + Timer + Shortcuts (H, 
   await page.getByRole('radiogroup', { name: 'Số câu chính' }).getByRole('radio', { name: '3 câu' }).click();
   await page.getByRole('button', { name: 'Bắt đầu phỏng vấn' }).click();
 
-  await expect(page.getByTestId('scene-intro')).toBeVisible({ timeout: 15_000 });
-  const exitFs = page.getByRole('button', { name: /Thoát toàn màn hình/ });
-  if (await exitFs.isVisible()) await exitFs.click();
-
-  await page.getByTestId('skip-intro-btn').click();
-  // Wait for 3-2-1 prep to finish and mic recording to begin
+  // Direct to Q1 -> 3-2-1 prep -> mic recording begins
   await expect(page.getByTestId('mic-meter')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId('answer-timer')).toBeVisible();
 
-  // Shortcut H -> Hint appears + badge (AC-V3-07, AC-V3-13)
+  // Shortcut H -> Hint appears + badge; Shortcut A -> Detailed solution appears BEFORE submitting!
   await page.keyboard.press('h');
   await expect(page.getByTestId('v3-hint-box')).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText('Đã dùng gợi ý')).toBeVisible();
+  await page.keyboard.press('a');
+  await expect(page.getByTestId('v3-inline-solution-box')).toBeVisible({ timeout: 10_000 });
 
   // Shortcut P -> Pause & Resume in Practice mode
   await page.keyboard.press('p');
@@ -64,6 +61,7 @@ test('Issue #79 (1): Practice mode — Fake Mic + 3-2-1 + Timer + Shortcuts (H, 
   await page.screenshot({ path: path.join(SHOT_DIR, 'practice-recording-1440.png'), fullPage: true });
   await page.keyboard.press('p');
   await expect(page.getByTestId('answer-timer')).not.toContainText('TẠM DỪNG');
+  await page.waitForTimeout(800);
 
   // Simulate network failure for initial + 2 auto retries -> verify "Thử gửi lại" preserves audio (AC-V3-10)
   let failedCalls = 0;
@@ -137,16 +135,11 @@ test('Issue #79 (2): Exam mode — No-mic text fallback + F5 restore without ext
   await page.getByRole('radiogroup', { name: 'Chế độ luyện tập' }).getByRole('radio', { name: /Thi thật/ }).click();
   await page.getByRole('radiogroup', { name: 'Số câu chính' }).getByRole('radio', { name: '3 câu' }).click();
   await page.getByRole('button', { name: 'Bắt đầu phỏng vấn' }).click();
-
-  await expect(page.getByTestId('scene-intro')).toBeVisible({ timeout: 15_000 });
-  const exitFs = page.getByRole('button', { name: /Thoát toàn màn hình/ });
-  if (await exitFs.isVisible()) await exitFs.click();
-
-  await page.getByTestId('skip-intro-btn').click();
   await expect(page.getByTestId('text-fallback-input')).toBeVisible({ timeout: 15_000 });
 
-  // Exam mode MUST NOT render Hint or Pause buttons
+  // Exam mode MUST NOT render Hint, Detailed Solution, or Pause buttons
   await expect(page.getByTestId('hint-btn')).toHaveCount(0);
+  await expect(page.getByTestId('solution-btn')).toHaveCount(0);
   await expect(page.getByTestId('pause-btn')).toHaveCount(0);
 
   // Capture 1440px & 375px fallback views

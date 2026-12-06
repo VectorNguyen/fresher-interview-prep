@@ -102,9 +102,7 @@ export async function startSession(
   }
   await page.getByRole('button', { name: 'Bắt đầu phỏng vấn' }).click();
   await expect(page).toHaveURL(/\/sessions\/[0-9a-f-]{36}$/);
-  await expect(page.getByTestId('scene-intro').or(page.getByTestId('tv-question-screen'))).toBeVisible({
-    timeout: 15_000,
-  });
+  await expect(page.getByTestId('tv-question-screen')).toBeVisible({ timeout: 15_000 });
   const pathname = new URL(page.url()).pathname;
   return pathname.split('/').pop() as string;
 }

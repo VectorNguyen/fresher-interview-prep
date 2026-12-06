@@ -96,9 +96,7 @@ test('V2 Flow (2): Kỹ năng tự gõ ngoài danh sách (Flutter) sinh câu AI,
   await expect(page).toHaveURL(/\/sessions\/[0-9a-f-]{36}$/, { timeout: 60_000 });
   const sessionId = new URL(page.url()).pathname.split('/').pop() as string;
 
-  // V3 room: skip intro -> TV question screen displays "Câu do AI tạo"
-  await expect(page.getByTestId('scene-intro')).toBeVisible({ timeout: 15_000 });
-  await page.getByTestId('skip-intro-btn').click();
+  // Direct-to-question clean room displays "Câu do AI tạo"
   await expect(page.getByTestId('tv-question-screen')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('Câu do AI tạo').first()).toBeVisible();
 
@@ -131,10 +129,6 @@ test('V2 Flow (2): Kỹ năng tự gõ ngoài danh sách (Flutter) sinh câu AI,
   await page.getByTestId('skip-btn').click();
   await expect(page.getByTestId('practice-solution-card')).toBeVisible({ timeout: 15_000 });
   await page.getByTestId('next-question-btn').click();
-  await expect(page.getByTestId('scene-outro')).toBeVisible({ timeout: 15_000 });
-  const skipOutro = page.getByTestId('skip-outro-btn');
-  await expect(skipOutro).toBeEnabled({ timeout: 30_000 });
-  await skipOutro.click();
 
   await expect(page).toHaveURL(new RegExp(`/reports/${sessionId}$`), { timeout: 60_000 });
   await expect(page.getByText('Câu do AI tạo').first()).toBeVisible();
