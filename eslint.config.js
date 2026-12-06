@@ -4,7 +4,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 
 export default tseslint.config(
   {
-    ignores: ['dist/**', 'node_modules/**', 'public/avatar/**', 'stitch-export/**', 'reviews/**', 'scripts/**', 'coverage/**'],
+    ignores: ['dist/**', 'node_modules/**', 'stitch-export/**', 'reviews/**', 'scripts/**', 'coverage/**'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

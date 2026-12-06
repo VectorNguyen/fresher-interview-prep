@@ -1,10 +1,9 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AppLayout } from '../components/AppLayout';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { PracticeFeedbackCard } from '../components/v2/PracticeFeedbackCard';
 import { V2Alert, V2Badge, V2EmptyState, V2IconHint, V2IconSpark } from '../components/v2/primitives';
-import type { AvatarStageState } from '../components/v2/types';
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
 import { useSpeechSynthesis } from '../hooks/useSpeechSynthesis';
 import { MIN_ANSWER_LENGTH, SLOW_AI_NOTICE_MS, SLOW_AI_NOTICE_TEXT } from '../constants/setup';
@@ -38,15 +37,12 @@ type SkipResponse =
   | { outcome: 'next_question' | 'ready_to_finish'; answeredCount: number }
   | { outcome: 'confirm_cancel_required' | 'cancelled'; answeredCount: number };
 
-const LazyAvatarPanel = lazy(() => import('../components/avatar/AvatarPanel'));
-
 function toError(e: unknown, fallback: string): Error {
   return e instanceof Error ? e : new Error(fallback);
 }
 
 export function InterviewPage() {
   const { id = '' } = useParams();
-  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
   const [view, setView] = useState<SessionView | null>(null);
@@ -59,30 +55,7 @@ export function InterviewPage() {
   const [dialog, setDialog] = useState<Dialog>(null);
   /** Trong chế độ Ôn tập, giữ ID câu vừa nộp để hiển thị PracticeFeedbackCard trước khi bấm "Câu tiếp theo". */
   const [reviewingQuestionId, setReviewingQuestionId] = useState<string | null>(null);
-  const [avatarSpeaking, setAvatarSpeaking] = useState(false);
-  const [avatarFallbackNotice, setAvatarFallbackNotice] = useState<string | null>(null);
-  const [avatarSpeakTrigger, setAvatarSpeakTrigger] = useState(0);
-  const [avatarStopTrigger, setAvatarStopTrigger] = useState(0);
-  const [avatarSpeakText, setAvatarSpeakText] = useState<string | null>(null);
   const finishing = useRef(false);
-
-  const avatarRequested = searchParams.get('avatar') !== '0';
-  const avatarEnabled = avatarRequested && avatarFallbackNotice === null;
-  const toggleAvatar = () => {
-    const next = new URLSearchParams(searchParams);
-    if (avatarEnabled) {
-      next.set('avatar', '0');
-      setAvatarSpeaking(false);
-    } else {
-      next.set('avatar', '1');
-      setAvatarFallbackNotice(null);
-    }
-    setSearchParams(next, { replace: true });
-  };
-  const handleAvatarFallback = useCallback((reason: string) => {
-    setAvatarFallbackNotice(reason);
-    setAvatarSpeaking(false);
-  }, []);
 
   const loadSession = useCallback(
     () =>
@@ -152,8 +125,6 @@ export function InterviewPage() {
     () => () => {
       stopSpeaking();
       cancelListening();
-      setAvatarSpeakText(null);
-      setAvatarStopTrigger((c) => c + 1);
     },
     [promptKey, stopSpeaking, cancelListening]
   );
@@ -422,27 +393,6 @@ export function InterviewPage() {
   const pending = position.kind === 'answering' ? position.pendingTurn : null;
   const answeredPractice = getAnsweredPracticeQuestions(view);
   const activeQuestion = position.kind === 'answering' ? position.question : null;
-  const avatarState: AvatarStageState =
-    busy === 'answer' || busy === 'finish'
-      ? 'thinking'
-      : mic.isListening
-        ? 'listening'
-        : avatarSpeaking
-          ? 'speaking'
-          : 'idle';
-  const currentPromptText = position.kind === 'answering' ? position.currentPrompt : null;
-  const triggerSpeak = (key: string, text: string) => {
-    if (avatarEnabled) {
-      if (avatarSpeaking) {
-        setAvatarStopTrigger((c) => c + 1);
-      } else {
-        setAvatarSpeakText(text);
-        setAvatarSpeakTrigger((c) => c + 1);
-      }
-    } else {
-      speech.toggle(key, text);
-    }
-  };
 
   return (
     <AppLayout>
@@ -476,14 +426,6 @@ export function InterviewPage() {
               <V2Badge tone="neutral">
                 Đã trả lời {finishedAnswers}/{session.targetQuestionCount}
               </V2Badge>
-              <button
-                type="button"
-                aria-pressed={avatarEnabled}
-                onClick={toggleAvatar}
-                className="min-h-[36px] inline-flex items-center gap-1.5 rounded-md border border-hairline-strong px-2.5 py-1 text-xs font-medium text-ink-secondary hover:text-ink hover:bg-surface-subtle transition-colors"
-              >
-                <span>{avatarEnabled ? 'Avatar 3D: Bật' : 'Avatar 3D: Tắt'}</span>
-              </button>
             </div>
           </div>
 
@@ -495,37 +437,7 @@ export function InterviewPage() {
           </div>
         </div>
 
-        {avatarFallbackNotice ? (
-          <V2Alert tone="warning" title="Đã chuyển sang giọng đọc nhẹ (🔊/🎤)" message={avatarFallbackNotice} />
-        ) : null}
-
-        {/* Main 2-column room (AvatarSlot on left when enabled, Q&A on right) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {avatarEnabled ? (
-            <aside data-testid="avatar-slot" className="lg:col-span-4 lg:sticky lg:top-20">
-              <Suspense
-                fallback={
-                  <div className="dm-card p-4 space-y-3" aria-busy="true">
-                    <div className="dm-skeleton h-5 w-40" />
-                    <div className="dm-skeleton aspect-[4/3] w-full" />
-                    <div className="dm-skeleton h-9 w-full" />
-                  </div>
-                }
-              >
-                <LazyAvatarPanel
-                  language={sessionLanguage}
-                  state={avatarState}
-                  textToSpeak={avatarSpeakText ?? currentPromptText}
-                  speakTrigger={avatarSpeakTrigger}
-                  stopTrigger={avatarStopTrigger}
-                  onSpeakingChange={setAvatarSpeaking}
-                  onFatalFallback={handleAvatarFallback}
-                />
-              </Suspense>
-            </aside>
-          ) : null}
-
-          <div className={avatarEnabled ? 'lg:col-span-8 space-y-5' : 'lg:col-span-12 space-y-5'}>
+        <div className="space-y-5">
             {/* Practice immediate feedback card after submitting a question */}
             {reviewingQuestion && reviewingQuestion.practiceFeedback ? (
               <PracticeFeedbackCard
@@ -590,10 +502,10 @@ export function InterviewPage() {
                         <Bubble
                           label={t.promptType === 'main' ? 'Câu hỏi' : 'Follow-up'}
                           speak={
-                            avatarEnabled || speech.isSupported
+                            speech.isSupported
                               ? {
-                                  active: avatarEnabled ? avatarSpeaking : speech.speakingKey === t.id,
-                                  onToggle: () => triggerSpeak(t.id, t.promptText),
+                                  active: speech.speakingKey === t.id,
+                                  onToggle: () => speech.toggle(t.id, t.promptText),
                                 }
                               : undefined
                           }
@@ -609,10 +521,10 @@ export function InterviewPage() {
                       text={position.currentPrompt}
                       highlight
                       speak={
-                        avatarEnabled || speech.isSupported
+                        speech.isSupported
                           ? {
-                              active: avatarEnabled ? avatarSpeaking : speech.speakingKey === 'current',
-                              onToggle: () => triggerSpeak('current', position.currentPrompt),
+                              active: speech.speakingKey === 'current',
+                              onToggle: () => speech.toggle('current', position.currentPrompt),
                             }
                           : undefined
                       }
@@ -835,7 +747,6 @@ export function InterviewPage() {
                 ) : null}
               </div>
             ) : null}
-          </div>
         </div>
       </div>
 
