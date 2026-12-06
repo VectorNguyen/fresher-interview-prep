@@ -21,6 +21,7 @@ import {
   ROLE_OPTIONS,
 } from '../constants/setup';
 import { apiFetch } from '../lib/api';
+import { getSceneClipConfig, loadSceneManifest, type SceneManifest } from '../lib/scene/sceneAssets';
 import { LEVEL_LABELS, ROLE_LABELS } from '../lib/formatters';
 import { listCuratedSkills, listMySessions, type CuratedSkillRow } from '../lib/sessionData';
 import {
@@ -50,6 +51,17 @@ export function SetupPage() {
   const [state, setState] = useState<SetupState | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [sceneManifest, setSceneManifest] = useState<SceneManifest | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void loadSceneManifest().then((m) => {
+      if (active) setSceneManifest(m);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
   const [submitting, setSubmitting] = useState(false);
 
   const loadData = useCallback(async () => {
@@ -138,6 +150,15 @@ export function SetupPage() {
     if (!canStart) return;
     setSubmitError(null);
     setSubmitting(true);
+    // Yêu cầu toàn màn hình ngay trong user gesture; bị trình duyệt chặn vẫn tiếp tục ở cửa sổ (AC-V3-01).
+    try {
+      const rootEl = document.documentElement;
+      if (!document.fullscreenElement && typeof rootEl.requestFullscreen === 'function') {
+        void rootEl.requestFullscreen().catch(() => undefined);
+      }
+    } catch {
+      // ignore fullscreen denial
+    }
     try {
       const res = await apiFetch<CreateSessionResponse>('/api/sessions', {
         body: {
@@ -147,9 +168,11 @@ export function SetupPage() {
           mode,
           language,
           skills: selectedSkills,
+          answerSeconds: 60,
+          flowVersion: 'v3',
         },
       });
-      navigate(`/sessions/${res.sessionId}?avatar=${avatarEnabled ? '1' : '0'}`);
+      navigate(`/sessions/${res.sessionId}`);
     } catch (e) {
       const action = resolveCreateSessionError(e);
       if (action.kind === 'redirect') {
@@ -161,8 +184,20 @@ export function SetupPage() {
     }
   };
 
+  const introPreloadClip = sceneManifest ? getSceneClipConfig(language, 'intro', sceneManifest) : null;
+
   return (
     <AppLayout>
+      {introPreloadClip?.hasRealVideo ? (
+        <video
+          aria-hidden="true"
+          className="hidden"
+          muted
+          playsInline
+          preload="auto"
+          src={introPreloadClip.videoUrl}
+        />
+      ) : null}
       {loading ? (
         <section
           aria-label="Thiết lập buổi phỏng vấn (đang tải)"
