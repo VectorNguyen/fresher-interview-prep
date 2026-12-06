@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   CHART_MIN_SESSIONS_NOTE,
+  PRACTICE_FILTER_ANALYTICS_NOTE,
   buildHistoryState,
   formatDelta,
+  formatDelta100,
   trendTooltip,
   type HistoryRow,
 } from '../../src/lib/historyLogic';
@@ -137,10 +139,75 @@ describe('trendTooltip (AC-27)', () => {
     expect(tip.lengthLabel).toBe('Buổi 3 câu');
     expect(tip.ratioLabel).toBe('Đã trả lời 2/3 câu');
     expect(tip.scores).toEqual([
-      { key: 'total', label: 'Điểm tổng', value: '2.5' },
-      { key: 'accuracy', label: 'Độ đúng kỹ thuật', value: '3.0' },
-      { key: 'structure', label: 'Cấu trúc trình bày', value: '2.0' },
-      { key: 'examples', label: 'Ví dụ cụ thể', value: '1.0' },
+      { key: 'total', label: 'Điểm tổng', value: '50/100' },
+      { key: 'accuracy', label: 'Độ đúng kỹ thuật', value: '60/100' },
+      { key: 'structure', label: 'Cấu trúc trình bày', value: '40/100' },
+      { key: 'examples', label: 'Ví dụ cụ thể', value: '20/100' },
     ]);
+  });
+});
+
+describe('History V2: /100 conversion, mode filter & Exam-only analytics (AC-V2-20, AC-V2-21, AC-V2-22)', () => {
+  const mixed: HistoryRow[] = [
+    row({
+      id: 'ex2',
+      role: 'fullstack',
+      level: 'fresher',
+      mode: 'exam',
+      language: 'en',
+      started_at: '2026-12-03T02:00:00Z',
+      total_score: '3.8',
+      avg_accuracy: '4.0',
+      avg_structure: '3.5',
+      avg_examples: '3.5',
+    }),
+    row({
+      id: 'pr1',
+      role: 'fullstack',
+      level: 'fresher',
+      mode: 'practice',
+      language: 'vi',
+      started_at: '2026-12-02T02:00:00Z',
+      total_score: '4.5',
+      avg_accuracy: '4.5',
+      avg_structure: '4.5',
+      avg_examples: '4.5',
+    }),
+    row({
+      id: 'ex1',
+      role: 'fullstack',
+      level: 'fresher',
+      mode: 'exam',
+      language: 'vi',
+      started_at: '2026-12-01T02:00:00Z',
+      total_score: '3.4',
+      avg_accuracy: '3.4',
+      avg_structure: '3.4',
+      avg_examples: '3.4',
+    }),
+  ];
+
+  it('converts V1/V2 scores to /100 and excludes practice sessions from Exam KPI/delta/trend', () => {
+    const state = buildHistoryState(mixed, { role: 'all', level: 'all', mode: 'all' });
+    if (state.kind !== 'list') throw new Error('expected list');
+    expect(state.showExamAnalytics).toBe(true);
+    expect(state.showChart).toBe(true);
+    expect(state.metrics.trendPoints.map((p) => p.sessionId)).toEqual(['ex1', 'ex2']);
+    expect(formatDelta100(state.metrics.latestDeltaSameRoleLevel)).toBe('+8');
+
+    const byId = Object.fromEntries(state.rows.map((r) => [r.id, r]));
+    expect(byId.ex2.totalScore100).toBe(76);
+    expect(byId.ex2.delta100).toBe(8);
+    expect(byId.pr1.totalScore100).toBe(90);
+    expect(byId.pr1.delta100).toBeNull();
+  });
+
+  it('hides Exam analytics and shows neutral note when filtering mode=practice', () => {
+    const state = buildHistoryState(mixed, { role: 'all', level: 'all', mode: 'practice' });
+    if (state.kind !== 'list') throw new Error('expected list');
+    expect(state.showExamAnalytics).toBe(false);
+    expect(state.showChart).toBe(false);
+    expect(state.chartNote).toBe(PRACTICE_FILTER_ANALYTICS_NOTE);
+    expect(state.rows.map((r) => r.id)).toEqual(['pr1']);
   });
 });

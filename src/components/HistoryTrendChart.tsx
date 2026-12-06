@@ -1,36 +1,36 @@
 import { useState } from 'react';
-import { trendTooltip, type HistoryTrendPoint, type TrendSeriesKey } from '../lib/historyLogic';
+import { score5To100, trendTooltip, type HistoryTrendPoint, type TrendSeriesKey } from '../lib/historyLogic';
 import { formatDateVN } from '../lib/formatters';
 
-/** Biểu đồ đường SVG thuần (không thư viện chart): Điểm tổng + 3 tiêu chí trên trục 0.0–5.0. */
+/** Biểu đồ đường SVG thuần (Swiss Editorial Slate): Điểm tổng + 3 tiêu chí trên trục Y 0–100 (chỉ Thi thật). */
 
 const WIDTH = 640;
 const HEIGHT = 260;
-const PAD = { top: 16, right: 20, bottom: 36, left: 40 };
+const PAD = { top: 16, right: 20, bottom: 36, left: 42 };
 const PLOT_W = WIDTH - PAD.left - PAD.right;
 const PLOT_H = HEIGHT - PAD.top - PAD.bottom;
-const Y_TICKS = [0, 1, 2, 3, 4, 5];
+const Y_TICKS = [0, 20, 40, 60, 80, 100];
 
 const SERIES: Array<{ key: TrendSeriesKey; label: string; color: string; dash?: string; width: number }> = [
-  { key: 'total', label: 'Điểm tổng', color: '#4f46e5', width: 3 },
-  { key: 'accuracy', label: 'Độ đúng kỹ thuật', color: '#006c4a', width: 2 },
-  { key: 'structure', label: 'Cấu trúc trình bày', color: '#934e00', width: 2, dash: '6 4' },
-  { key: 'examples', label: 'Ví dụ cụ thể', color: '#777587', width: 2, dash: '2 4' },
+  { key: 'total', label: 'Điểm tổng', color: '#1D4ED8', width: 3 },
+  { key: 'accuracy', label: 'Độ đúng kỹ thuật', color: '#0F766E', width: 2 },
+  { key: 'structure', label: 'Cấu trúc trình bày', color: '#B45309', width: 2, dash: '6 4' },
+  { key: 'examples', label: 'Ví dụ cụ thể', color: '#475569', width: 2, dash: '2 4' },
 ];
 
-function valueOf(p: HistoryTrendPoint, key: TrendSeriesKey): number {
-  if (key === 'total') return p.totalScore;
-  if (key === 'accuracy') return p.avgAccuracy;
-  if (key === 'structure') return p.avgStructure;
-  return p.avgExamples;
+function value100Of(p: HistoryTrendPoint, key: TrendSeriesKey): number {
+  if (key === 'total') return score5To100(p.totalScore);
+  if (key === 'accuracy') return score5To100(p.avgAccuracy);
+  if (key === 'structure') return score5To100(p.avgStructure);
+  return score5To100(p.avgExamples);
 }
 
 function xAt(i: number, n: number): number {
   return PAD.left + (n <= 1 ? PLOT_W / 2 : (i / (n - 1)) * PLOT_W);
 }
 
-function yAt(v: number): number {
-  return PAD.top + PLOT_H - (Math.max(0, Math.min(5, v)) / 5) * PLOT_H;
+function yAt(v100: number): number {
+  return PAD.top + PLOT_H - (Math.max(0, Math.min(100, v100)) / 100) * PLOT_H;
 }
 
 export function HistoryTrendChart({ points }: { points: HistoryTrendPoint[] }) {
@@ -43,7 +43,7 @@ export function HistoryTrendChart({ points }: { points: HistoryTrendPoint[] }) {
 
   return (
     <div className="space-y-3">
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 font-body-sm text-body-sm text-on-surface-variant" aria-hidden="true">
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-secondary" aria-hidden="true">
         {SERIES.map((s) => (
           <li className="flex items-center gap-1.5" key={s.key}>
             <svg height="8" width="20">
@@ -55,39 +55,47 @@ export function HistoryTrendChart({ points }: { points: HistoryTrendPoint[] }) {
       </ul>
       <div className="relative" onMouseLeave={() => setActive(null)}>
         <svg
-          aria-label={`Biểu đồ xu hướng điểm qua ${n} buổi đã kết thúc`}
+          aria-label={`Biểu đồ xu hướng điểm thang 100 qua ${n} buổi Thi thật`}
           className="w-full h-auto"
           role="img"
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         >
           {Y_TICKS.map((t) => (
             <g key={t}>
-              <line stroke="#e4e1ee" strokeWidth="1" x1={PAD.left} x2={WIDTH - PAD.right} y1={yAt(t)} y2={yAt(t)} />
-              <text fill="#777587" fontSize="11" textAnchor="end" x={PAD.left - 8} y={yAt(t) + 4}>
-                {t.toFixed(1)}
+              <line stroke="#E2E8F0" strokeWidth="1" x1={PAD.left} x2={WIDTH - PAD.right} y1={yAt(t)} y2={yAt(t)} />
+              <text fill="#64748B" fontSize="11" fontFamily="JetBrains Mono, monospace" textAnchor="end" x={PAD.left - 8} y={yAt(t) + 4}>
+                {t}
               </text>
             </g>
           ))}
           {points.map((p, i) => (
-            <text fill="#777587" fontSize="11" key={p.sessionId} textAnchor="middle" x={xAt(i, n)} y={HEIGHT - 12}>
+            <text
+              fill="#64748B"
+              fontSize="11"
+              fontFamily="JetBrains Mono, monospace"
+              key={p.sessionId}
+              textAnchor="middle"
+              x={xAt(i, n)}
+              y={HEIGHT - 12}
+            >
               {formatDateVN(p.dateIso).slice(0, 5)}
             </text>
           ))}
-          {active !== null && (
+          {active !== null ? (
             <line
-              stroke="#c7c4d8"
+              stroke="#94A3B8"
               strokeDasharray="4 4"
               x1={xAt(active, n)}
               x2={xAt(active, n)}
               y1={PAD.top}
               y2={PAD.top + PLOT_H}
             />
-          )}
+          ) : null}
           {SERIES.map((s) => (
             <g key={s.key}>
               <polyline
                 fill="none"
-                points={points.map((p, i) => `${xAt(i, n)},${yAt(valueOf(p, s.key))}`).join(' ')}
+                points={points.map((p, i) => `${xAt(i, n)},${yAt(value100Of(p, s.key))}`).join(' ')}
                 stroke={s.color}
                 strokeDasharray={s.dash}
                 strokeLinejoin="round"
@@ -96,8 +104,8 @@ export function HistoryTrendChart({ points }: { points: HistoryTrendPoint[] }) {
               {points.map((p, i) => (
                 <circle
                   cx={xAt(i, n)}
-                  cy={yAt(valueOf(p, s.key))}
-                  fill={active === i ? s.color : '#ffffff'}
+                  cy={yAt(value100Of(p, s.key))}
+                  fill={active === i ? s.color : '#FFFFFF'}
                   key={p.sessionId}
                   r={active === i ? 5 : 3.5}
                   stroke={s.color}
@@ -114,7 +122,7 @@ export function HistoryTrendChart({ points }: { points: HistoryTrendPoint[] }) {
                   .map((s) => `${s.label} ${s.value}`)
                   .join(', ')}`}
                 className="cursor-pointer focus:outline-none"
-                fill={active === i ? 'rgba(79,70,229,0.06)' : 'transparent'}
+                fill={active === i ? 'rgba(29,78,216,0.06)' : 'transparent'}
                 height={PLOT_H}
                 key={p.sessionId}
                 onBlur={() => setActive(null)}
@@ -129,26 +137,26 @@ export function HistoryTrendChart({ points }: { points: HistoryTrendPoint[] }) {
             );
           })}
         </svg>
-        {tip && (
+        {tip ? (
           <div
-            className="pointer-events-none absolute top-2 z-10 w-52 -translate-x-1/2 rounded-lg bg-inverse-surface px-3 py-2 text-inverse-on-surface shadow-lg font-body-sm text-body-sm"
+            className="pointer-events-none absolute top-2 z-10 w-56 -translate-x-1/2 rounded-lg bg-ink px-3 py-2 text-white shadow-lg text-xs"
             role="tooltip"
-            style={{ left: `clamp(6.5rem, ${tipLeftPct}%, calc(100% - 6.5rem))` }}
+            style={{ left: `clamp(7rem, ${tipLeftPct}%, calc(100% - 7rem))` }}
           >
-            <p className="font-semibold">{tip.date}</p>
-            <p>
+            <p className="font-semibold font-mono">{tip.date}</p>
+            <p className="text-white/80">
               {tip.lengthLabel} · {tip.ratioLabel}
             </p>
-            <ul className="mt-1 space-y-0.5">
+            <ul className="mt-1.5 space-y-0.5">
               {tip.scores.map((s) => (
                 <li className="flex justify-between gap-3" key={s.key}>
-                  <span>{s.label}</span>
-                  <span className="font-semibold">{s.value}</span>
+                  <span className="text-white/80">{s.label}</span>
+                  <span className="font-mono font-semibold">{s.value}</span>
                 </li>
               ))}
             </ul>
           </div>
-        )}
+        ) : null}
       </div>
     </div>
   );

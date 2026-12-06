@@ -1,4 +1,10 @@
-import type { Criterion, Level, Role, SessionStatus } from '../../shared/types';
+import { toScore100 } from '../../shared/scoring';
+import type { Criterion, Level, Role, SessionMode, SessionStatus } from '../../shared/types';
+
+export const MODE_LABELS: Record<SessionMode, string> = {
+  practice: 'Ôn tập',
+  exam: 'Thi thật',
+};
 
 export const ROLE_LABELS: Record<Role, string> = {
   frontend: 'Frontend',
@@ -53,4 +59,9 @@ export function formatDateVN(iso: string): string {
 
 export function formatScore(score: number | null | undefined): string {
   return score === null || score === undefined ? '--' : score.toFixed(1);
+}
+
+export function formatScore100(score5: number | null | undefined): string {
+  if (score5 === null || score5 === undefined || !Number.isFinite(score5)) return '--';
+  return `${toScore100(score5)}/100`;
 }
