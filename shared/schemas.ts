@@ -6,6 +6,9 @@ export const RoleSchema = z.enum(['frontend', 'backend', 'fullstack', 'mobile', 
 export const LevelSchema = z.enum(['intern', 'fresher']);
 export const SessionModeSchema = z.enum(['exam', 'practice']);
 export const InterviewLanguageSchema = z.enum(['vi', 'en']);
+export const AnswerSecondsSchema = z.union([z.literal(30), z.literal(45), z.literal(60)]);
+export const FlowVersionSchema = z.enum(['v2', 'v3']);
+export const AnswerSourceSchema = z.enum(['text', 'voice']);
 export const TargetQuestionCountSchema = z.union([
   z.literal(3),
   z.literal(5),
@@ -32,6 +35,8 @@ export const CreateSessionSchema = z
     targetQuestionCount: TargetQuestionCountSchema.default(5),
     mode: SessionModeSchema.default('exam'),
     language: InterviewLanguageSchema.default('vi'),
+    answerSeconds: AnswerSecondsSchema.default(60),
+    flowVersion: FlowVersionSchema.optional(),
     skills: z.array(SelectedSkillInputSchema).optional(),
   })
   .superRefine((data, ctx) => {
@@ -103,6 +108,8 @@ export const GeminiGradingSchema = z
     is_off_topic: z.boolean(),
     next_action: z.enum(['follow_up', 'next_question']),
     follow_up_question: z.string().nullable(),
+    covered_key_points: z.array(z.number().int().min(0)).optional(),
+    missing_key_points: z.array(z.number().int().min(0)).optional(),
   })
   .superRefine((data, ctx) => {
     const present = new Set<Criterion>(data.evidence_quotes.map((e) => e.criterion));

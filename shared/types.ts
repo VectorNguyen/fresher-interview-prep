@@ -4,6 +4,9 @@ export type TargetQuestionCount = 3 | 5 | 7;
 export type SessionMode = 'exam' | 'practice';
 export type InterviewLanguage = 'vi' | 'en';
 export type QuestionSource = 'curated' | 'ai_generated';
+export type AnswerSeconds = 30 | 45 | 60;
+export type FlowVersion = 'v2' | 'v3';
+export type AnswerSource = 'text' | 'voice';
 
 export type SelectedSkillInput =
   | { type: 'curated'; slug: string; label: string }
@@ -63,6 +66,8 @@ export interface GeminiGradingResult {
   is_off_topic: boolean;
   next_action: AiNextAction;
   follow_up_question: string | null;
+  covered_key_points?: number[];
+  missing_key_points?: number[];
 }
 
 export interface VerifiedEvidenceItem {
