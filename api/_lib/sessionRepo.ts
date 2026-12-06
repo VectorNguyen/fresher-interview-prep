@@ -1,9 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type {
+  AnswerSeconds,
+  AnswerSource,
   CitationStatus,
   Criterion,
   FinishMode,
+  FlowVersion,
   InterviewLanguage,
   Level,
   QuestionSource,
@@ -29,6 +32,8 @@ export interface SessionRow {
   language: InterviewLanguage;
   selectedSkills: string[];
   targetQuestionCount: TargetQuestionCount;
+  answerSeconds: AnswerSeconds | null;
+  flowVersion: FlowVersion;
   status: SessionStatus;
   answeredCount: number;
   manualRegradeCount: 0 | 1;
@@ -57,6 +62,9 @@ export interface SessionQuestionRow {
   source: QuestionSource;
   skillLabel: string | null;
   hintUsed: boolean;
+  questionStartedAt: string | null;
+  coveredKeyPoints: number[] | null;
+  missingKeyPoints: number[] | null;
   finalAccuracy: number | null;
   finalStructure: number | null;
   finalExamples: number | null;
@@ -90,6 +98,7 @@ export interface TurnRow {
   promptType: TurnPromptType;
   promptText: string;
   userAnswer: string;
+  answerSource: AnswerSource;
   aiFollowUpQuestion: string | null;
   gradingStatus: TurnGradingStatus;
   createdAt: string;
@@ -108,6 +117,8 @@ export interface TurnGradingInsert {
   aiNextAction: 'follow_up' | 'next_question';
   isOffTopic: boolean;
   latencyMs: number;
+  coveredKeyPoints?: number[] | null;
+  missingKeyPoints?: number[] | null;
 }
 
 export interface EvidenceQuoteInsert {
@@ -137,6 +148,9 @@ export interface SessionQuestionPatch {
   followup_count?: number;
   off_topic_warned?: boolean;
   hint_used?: boolean;
+  question_started_at?: string | null;
+  covered_key_points?: number[] | null;
+  missing_key_points?: number[] | null;
   final_accuracy?: number | null;
   final_structure?: number | null;
   final_examples?: number | null;
@@ -181,8 +195,12 @@ export interface SessionRepo extends SessionScoreWriter {
     language: InterviewLanguage;
     selectedSkills: string[];
     targetQuestionCount: TargetQuestionCount;
+    answerSeconds?: AnswerSeconds | null;
+    flowVersion?: FlowVersion;
     questions: ReadonlyArray<{ questionId: string; skillLabel: string | null }>;
   }): Promise<string>;
+  /** Ghi question_started_at một lần duy nhất (idempotent), trả về timestamp đã lưu. */
+  markQuestionStarted(sessionQuestionId: string, startedAtIso: string): Promise<string>;
   getSession(sessionId: string): Promise<SessionRow | null>;
   listSessionQuestions(sessionId: string): Promise<SessionQuestionRow[]>;
   listTurns(sessionId: string): Promise<TurnRow[]>;
@@ -191,12 +209,14 @@ export interface SessionRepo extends SessionScoreWriter {
   listQuestionKnowledge(questionIds: ReadonlyArray<string>): Promise<Map<string, QuestionKnowledgeRow>>;
   listEvidenceQuotes(sessionId: string): Promise<EvidenceQuoteRow[]>;
   insertTurn(input: {
+    id?: string;
     sessionId: string;
     sessionQuestionId: string;
     turnIndex: number;
     promptType: TurnPromptType;
     promptText: string;
     userAnswer: string;
+    answerSource?: AnswerSource;
   }): Promise<TurnRow>;
   updateTurn(turnId: string, patch: TurnPatch): Promise<void>;
   insertTurnGradings(rows: TurnGradingInsert[]): Promise<void>;
@@ -246,6 +266,8 @@ interface DbSession {
   language: InterviewLanguage | null;
   selected_skills: string[] | null;
   target_question_count: TargetQuestionCount;
+  answer_seconds: AnswerSeconds | null;
+  flow_version: FlowVersion | null;
   status: SessionStatus;
   answered_count: number;
   manual_regrade_count: 0 | 1;
@@ -283,6 +305,9 @@ interface DbSessionQuestion {
   low_citation_confidence: boolean;
   skill_label: string | null;
   hint_used: boolean | null;
+  question_started_at: string | null;
+  covered_key_points: number[] | null;
+  missing_key_points: number[] | null;
   final_accuracy: number | null;
   final_structure: number | null;
   final_examples: number | null;
@@ -298,6 +323,7 @@ interface DbTurn {
   prompt_type: TurnPromptType;
   prompt_text: string;
   user_answer: string;
+  answer_source?: AnswerSource | null;
   ai_follow_up_question: string | null;
   grading_status: TurnGradingStatus;
   created_at: string;
@@ -312,6 +338,7 @@ function mapTurn(t: DbTurn): TurnRow {
     promptType: t.prompt_type,
     promptText: t.prompt_text,
     userAnswer: t.user_answer,
+    answerSource: t.answer_source ?? 'text',
     aiFollowUpQuestion: t.ai_follow_up_question,
     gradingStatus: t.grading_status,
     createdAt: t.created_at,
@@ -443,7 +470,18 @@ export function createSupabaseSessionRepo(db: SupabaseClient = getSupabaseAdmin(
       }));
     },
 
-    async createSession({ userId, role, level, mode, language, selectedSkills, targetQuestionCount, questions }) {
+    async createSession({
+      userId,
+      role,
+      level,
+      mode,
+      language,
+      selectedSkills,
+      targetQuestionCount,
+      answerSeconds,
+      flowVersion,
+      questions,
+    }) {
       const { data: session, error } = await db
         .from('interview_sessions')
         .insert({
@@ -454,6 +492,8 @@ export function createSupabaseSessionRepo(db: SupabaseClient = getSupabaseAdmin(
           language,
           selected_skills: selectedSkills,
           target_question_count: targetQuestionCount,
+          answer_seconds: answerSeconds ?? 60,
+          flow_version: flowVersion ?? 'v3',
         })
         .select('id')
         .single();
@@ -482,11 +522,28 @@ export function createSupabaseSessionRepo(db: SupabaseClient = getSupabaseAdmin(
       return session.id as string;
     },
 
+    async markQuestionStarted(sessionQuestionId, startedAtIso) {
+      await db
+        .from('session_questions')
+        .update({ question_started_at: startedAtIso })
+        .eq('id', sessionQuestionId)
+        .is('question_started_at', null);
+      const { data, error } = await db
+        .from('session_questions')
+        .select('question_started_at')
+        .eq('id', sessionQuestionId)
+        .single();
+      if (error || !data?.question_started_at) {
+        throw dbError('markQuestionStarted', error?.message ?? 'missing question_started_at');
+      }
+      return data.question_started_at as string;
+    },
+
     async getSession(sessionId) {
       const { data, error } = await db
         .from('interview_sessions')
         .select(
-          'id, user_id, role, level, mode, language, selected_skills, target_question_count, status, answered_count, manual_regrade_count, finish_mode, started_at, completed_at, total_score, avg_accuracy, avg_structure, avg_examples, valid_citation_ratio'
+          'id, user_id, role, level, mode, language, selected_skills, target_question_count, answer_seconds, flow_version, status, answered_count, manual_regrade_count, finish_mode, started_at, completed_at, total_score, avg_accuracy, avg_structure, avg_examples, valid_citation_ratio'
         )
         .eq('id', sessionId)
         .maybeSingle();
@@ -502,6 +559,8 @@ export function createSupabaseSessionRepo(db: SupabaseClient = getSupabaseAdmin(
         language: s.language ?? 'vi',
         selectedSkills: s.selected_skills ?? [],
         targetQuestionCount: s.target_question_count,
+        answerSeconds: s.answer_seconds ?? null,
+        flowVersion: s.flow_version ?? 'v2',
         status: s.status,
         answeredCount: s.answered_count,
         manualRegradeCount: s.manual_regrade_count,
@@ -520,7 +579,7 @@ export function createSupabaseSessionRepo(db: SupabaseClient = getSupabaseAdmin(
       const { data, error } = await db
         .from('session_questions')
         .select(
-          'id, session_id, question_id, order_index, status, followup_count, off_topic_warned, low_citation_confidence, skill_label, hint_used, final_accuracy, final_structure, final_examples, final_score, questions(prompt_text, prompt_vi, prompt_en, source)'
+          'id, session_id, question_id, order_index, status, followup_count, off_topic_warned, low_citation_confidence, skill_label, hint_used, question_started_at, covered_key_points, missing_key_points, final_accuracy, final_structure, final_examples, final_score, questions(prompt_text, prompt_vi, prompt_en, source)'
         )
         .eq('session_id', sessionId)
         .order('order_index', { ascending: true });
@@ -544,6 +603,9 @@ export function createSupabaseSessionRepo(db: SupabaseClient = getSupabaseAdmin(
           source: q?.source ?? 'curated',
           skillLabel: r.skill_label ?? null,
           hintUsed: Boolean(r.hint_used),
+          questionStartedAt: r.question_started_at ?? null,
+          coveredKeyPoints: r.covered_key_points ?? null,
+          missingKeyPoints: r.missing_key_points ?? null,
           finalAccuracy: r.final_accuracy ?? null,
           finalStructure: r.final_structure ?? null,
           finalExamples: r.final_examples ?? null,
@@ -556,7 +618,7 @@ export function createSupabaseSessionRepo(db: SupabaseClient = getSupabaseAdmin(
       const { data, error } = await db
         .from('turns')
         .select(
-          'id, session_id, session_question_id, turn_index, prompt_type, prompt_text, user_answer, ai_follow_up_question, grading_status, created_at'
+          'id, session_id, session_question_id, turn_index, prompt_type, prompt_text, user_answer, answer_source, ai_follow_up_question, grading_status, created_at'
         )
         .eq('session_id', sessionId)
         .order('turn_index', { ascending: true });
@@ -640,15 +702,17 @@ export function createSupabaseSessionRepo(db: SupabaseClient = getSupabaseAdmin(
       const { data, error } = await db
         .from('turns')
         .insert({
+          ...(input.id ? { id: input.id } : {}),
           session_id: input.sessionId,
           session_question_id: input.sessionQuestionId,
           turn_index: input.turnIndex,
           prompt_type: input.promptType,
           prompt_text: input.promptText,
           user_answer: input.userAnswer,
+          answer_source: input.answerSource ?? 'text',
         })
         .select(
-          'id, session_id, session_question_id, turn_index, prompt_type, prompt_text, user_answer, ai_follow_up_question, grading_status, created_at'
+          'id, session_id, session_question_id, turn_index, prompt_type, prompt_text, user_answer, answer_source, ai_follow_up_question, grading_status, created_at'
         )
         .single();
       if (error) {
@@ -678,6 +742,8 @@ export function createSupabaseSessionRepo(db: SupabaseClient = getSupabaseAdmin(
           raw_scores: r.rawScores,
           raw_feedback: r.rawFeedback,
           raw_evidence_quotes: r.rawEvidenceQuotes,
+          covered_key_points: r.coveredKeyPoints ?? null,
+          missing_key_points: r.missingKeyPoints ?? null,
           ai_next_action: r.aiNextAction,
           is_off_topic: r.isOffTopic,
           latency_ms: r.latencyMs,

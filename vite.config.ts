@@ -23,6 +23,10 @@ function resolveApiFile(root: string, pathname: string): string | null {
       const found = walk(path.join(dir, head), tail);
       if (found) return found;
     }
+    if (tail.length === 0 && fs.existsSync(dir)) {
+      const dynamicFile = fs.readdirSync(dir).find((f) => /^\[.+\]\.ts$/.test(f));
+      if (dynamicFile) return path.join(dir, dynamicFile);
+    }
     const dynamic = fs.existsSync(dir) ? fs.readdirSync(dir).find((d) => /^\[.+\]$/.test(d)) : undefined;
     return dynamic ? walk(path.join(dir, dynamic), tail) : null;
   };

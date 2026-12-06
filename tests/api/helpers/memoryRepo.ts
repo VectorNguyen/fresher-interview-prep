@@ -10,8 +10,11 @@ import type {
   TurnPatch,
 } from '../../../api/_lib/sessionRepo';
 import type {
+  AnswerSeconds,
+  AnswerSource,
   CitationStatus,
   FinishMode,
+  FlowVersion,
   InterviewLanguage,
   Level,
   QuestionSource,
@@ -54,6 +57,8 @@ export interface MemSession {
   language: InterviewLanguage;
   selected_skills: string[];
   target_question_count: TargetQuestionCount;
+  answer_seconds: AnswerSeconds | null;
+  flow_version: FlowVersion;
   status: SessionStatus;
   answered_count: number;
   manual_regrade_count: 0 | 1;
@@ -78,6 +83,9 @@ export interface MemSessionQuestion {
   low_citation_confidence: boolean;
   skill_label: string | null;
   hint_used: boolean;
+  question_started_at: string | null;
+  covered_key_points: number[] | null;
+  missing_key_points: number[] | null;
   final_accuracy: number | null;
   final_structure: number | null;
   final_examples: number | null;
@@ -92,6 +100,7 @@ export interface MemTurn {
   prompt_type: TurnPromptType;
   prompt_text: string;
   user_answer: string;
+  answer_source: AnswerSource;
   ai_follow_up_question: string | null;
   grading_status: TurnGradingStatus;
   created_at: string;
@@ -173,6 +182,8 @@ export class MemoryRepo implements SessionRepo {
       language: 'vi',
       selected_skills: [],
       target_question_count: 3,
+      answer_seconds: null,
+      flow_version: 'v2',
       status: 'completed',
       answered_count: 0,
       manual_regrade_count: 0,
@@ -276,6 +287,8 @@ export class MemoryRepo implements SessionRepo {
     language: InterviewLanguage;
     selectedSkills: string[];
     targetQuestionCount: TargetQuestionCount;
+    answerSeconds?: AnswerSeconds | null;
+    flowVersion?: FlowVersion;
     questions: ReadonlyArray<{ questionId: string; skillLabel: string | null }>;
   }) {
     if (await this.findInProgressSessionId(input.userId)) {
@@ -289,6 +302,8 @@ export class MemoryRepo implements SessionRepo {
       language: input.language,
       selected_skills: [...input.selectedSkills],
       target_question_count: input.targetQuestionCount,
+      answer_seconds: input.answerSeconds ?? null,
+      flow_version: input.flowVersion ?? 'v2',
       status: 'in_progress',
     });
     input.questions.forEach((item, idx) => {
@@ -303,6 +318,9 @@ export class MemoryRepo implements SessionRepo {
         low_citation_confidence: false,
         skill_label: item.skillLabel,
         hint_used: false,
+        question_started_at: null,
+        covered_key_points: null,
+        missing_key_points: null,
         final_accuracy: null,
         final_structure: null,
         final_examples: null,
@@ -310,6 +328,15 @@ export class MemoryRepo implements SessionRepo {
       });
     });
     return s.id;
+  }
+
+  async markQuestionStarted(sessionQuestionId: string, startedAtIso: string) {
+    const sq = this.sessionQuestions.find((x) => x.id === sessionQuestionId);
+    if (!sq) throw new Error('sq not found');
+    if (!sq.question_started_at) {
+      sq.question_started_at = startedAtIso;
+    }
+    return sq.question_started_at;
   }
 
   async getSession(sessionId: string) {
@@ -324,6 +351,8 @@ export class MemoryRepo implements SessionRepo {
       language: s.language,
       selectedSkills: s.selected_skills,
       targetQuestionCount: s.target_question_count,
+      answerSeconds: s.answer_seconds,
+      flowVersion: s.flow_version,
       status: s.status,
       answeredCount: s.answered_count,
       manualRegradeCount: s.manual_regrade_count,
@@ -359,6 +388,9 @@ export class MemoryRepo implements SessionRepo {
           source: q?.source ?? 'curated',
           skillLabel: sq.skill_label,
           hintUsed: sq.hint_used,
+          questionStartedAt: sq.question_started_at,
+          coveredKeyPoints: sq.covered_key_points,
+          missingKeyPoints: sq.missing_key_points,
           finalAccuracy: sq.final_accuracy,
           finalStructure: sq.final_structure,
           finalExamples: sq.final_examples,
@@ -378,6 +410,7 @@ export class MemoryRepo implements SessionRepo {
         promptType: t.prompt_type,
         promptText: t.prompt_text,
         userAnswer: t.user_answer,
+        answerSource: t.answer_source,
         aiFollowUpQuestion: t.ai_follow_up_question,
         gradingStatus: t.grading_status,
         createdAt: t.created_at,
@@ -448,25 +481,31 @@ export class MemoryRepo implements SessionRepo {
   }
 
   async insertTurn(input: {
+    id?: string;
     sessionId: string;
     sessionQuestionId: string;
     turnIndex: number;
     promptType: TurnPromptType;
     promptText: string;
     userAnswer: string;
+    answerSource?: AnswerSource;
   }) {
-    if (this.turns.some((t) => t.session_question_id === input.sessionQuestionId && t.turn_index === input.turnIndex)) {
+    if (
+      (input.id && this.turns.some((t) => t.id === input.id)) ||
+      this.turns.some((t) => t.session_question_id === input.sessionQuestionId && t.turn_index === input.turnIndex)
+    ) {
       throw new ApiError('TURN_ALREADY_EXISTS', 'dup', 409);
     }
     this.log.push('insertTurn');
     const t: MemTurn = {
-      id: randomUUID(),
+      id: input.id ?? randomUUID(),
       session_id: input.sessionId,
       session_question_id: input.sessionQuestionId,
       turn_index: input.turnIndex,
       prompt_type: input.promptType,
       prompt_text: input.promptText,
       user_answer: input.userAnswer,
+      answer_source: input.answerSource ?? 'text',
       ai_follow_up_question: null,
       grading_status: 'pending',
       created_at: new Date().toISOString(),
