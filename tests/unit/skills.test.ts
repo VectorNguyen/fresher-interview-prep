@@ -57,8 +57,15 @@ describe('shared/skills (12 curated skills, 5 roles, 1..min(4,N), floor(N/K))', 
     expect(validateSelectedSkills(four, 5).ok).toBe(true);
     expect(validateSelectedSkills([...four, { type: 'custom', label: 'Flutter' }], 7).ok).toBe(false);
 
-    // Custom skill length & duplicate checks
+    // Custom skill length, sanitization (<, >, `) & duplicate checks
     expect(normalizeCustomSkillName('  Flutter   SDK  ')).toBe('Flutter SDK');
+    expect(normalizeCustomSkillName('C++ <STL> `v2`')).toBe('C++ STL v2');
+    expect(validateSelectedSkills([{ type: 'custom', label: '<<<>>>' }], 5).ok).toBe(false);
+    const stlRes = validateSelectedSkills([{ type: 'custom', label: 'C++ <STL>' }], 3);
+    expect(stlRes.ok).toBe(true);
+    if (stlRes.ok) {
+      expect(stlRes.normalized[0]?.label).toBe('C++ STL');
+    }
     expect(validateSelectedSkills([{ type: 'custom', label: '   ' }], 5).ok).toBe(false);
     expect(
       validateSelectedSkills([{ type: 'custom', label: 'A'.repeat(CUSTOM_SKILL_MAX_LENGTH + 1) }], 5).ok

@@ -42,7 +42,7 @@ export function getSuggestedSkillSlugs(role: Role): string[] {
 }
 
 export function normalizeCustomSkillName(name: string): string {
-  return name.trim().replace(/\s+/g, ' ');
+  return name.replace(/[\r\n\t<>`]/g, '').trim().replace(/\s+/g, ' ');
 }
 
 export type SkillValidationResult =
