@@ -194,15 +194,6 @@ export class MemoryRepo implements SessionRepo {
     return this.sessions.find((s) => s.user_id === userId && s.status === 'in_progress')?.id ?? null;
   }
 
-  async listSessionsStartedBetween(userId: string, startIso: string, endIso: string) {
-    const start = Date.parse(startIso);
-    const end = Date.parse(endIso);
-    return this.sessions
-      .filter((s) => s.user_id === userId)
-      .filter((s) => Date.parse(s.started_at) >= start && Date.parse(s.started_at) < end)
-      .map((s) => ({ status: s.status, startedAt: s.started_at }));
-  }
-
   async listSeenQuestionIds(userId: string, role: Role, level: Level) {
     const sessionIds = new Set(
       this.sessions

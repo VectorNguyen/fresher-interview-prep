@@ -62,6 +62,7 @@ export function InterviewPage() {
   const [avatarSpeaking, setAvatarSpeaking] = useState(false);
   const [avatarFallbackNotice, setAvatarFallbackNotice] = useState<string | null>(null);
   const [avatarSpeakTrigger, setAvatarSpeakTrigger] = useState(0);
+  const [avatarStopTrigger, setAvatarStopTrigger] = useState(0);
   const [avatarSpeakText, setAvatarSpeakText] = useState<string | null>(null);
   const finishing = useRef(false);
 
@@ -151,6 +152,8 @@ export function InterviewPage() {
     () => () => {
       stopSpeaking();
       cancelListening();
+      setAvatarSpeakText(null);
+      setAvatarStopTrigger((c) => c + 1);
     },
     [promptKey, stopSpeaking, cancelListening]
   );
@@ -430,8 +433,12 @@ export function InterviewPage() {
   const currentPromptText = position.kind === 'answering' ? position.currentPrompt : null;
   const triggerSpeak = (key: string, text: string) => {
     if (avatarEnabled) {
-      setAvatarSpeakText(text);
-      setAvatarSpeakTrigger((c) => c + 1);
+      if (avatarSpeaking) {
+        setAvatarStopTrigger((c) => c + 1);
+      } else {
+        setAvatarSpeakText(text);
+        setAvatarSpeakTrigger((c) => c + 1);
+      }
     } else {
       speech.toggle(key, text);
     }
@@ -510,6 +517,7 @@ export function InterviewPage() {
                   state={avatarState}
                   textToSpeak={avatarSpeakText ?? currentPromptText}
                   speakTrigger={avatarSpeakTrigger}
+                  stopTrigger={avatarStopTrigger}
                   onSpeakingChange={setAvatarSpeaking}
                   onFatalFallback={handleAvatarFallback}
                 />

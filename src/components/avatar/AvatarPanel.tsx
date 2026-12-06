@@ -32,10 +32,13 @@ export default function AvatarPanel({
   state,
   textToSpeak,
   speakTrigger,
+  stopTrigger = 0,
   onSpeakingChange,
   onFatalFallback,
 }: AvatarPanelProps) {
+  const wrapRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const visemeCountRef = useRef(0);
   const headRef = useRef<TalkingHeadInternal | null>(null);
   const workerRef = useRef<Worker | null>(null);
   const activeSourceRef = useRef<AudioBufferSourceNode | null>(null);
@@ -53,7 +56,6 @@ export default function AvatarPanel({
   const [isSynthesizing, setIsSynthesizing] = useState(false);
   const [downloadPct, setDownloadPct] = useState<number | null>(null);
   const [usedCache, setUsedCache] = useState(false);
-  const [visemeCount, setVisemeCount] = useState(0);
   const [speakError, setSpeakError] = useState<string | null>(null);
 
   const stopAudio = useCallback(() => {
@@ -137,7 +139,10 @@ export default function AvatarPanel({
             Object.assign(mt, { newvalue: value, needsUpdate: true });
           }
           if (value > 0.05) {
-            setVisemeCount((c) => c + 1);
+            visemeCountRef.current += 1;
+            if (wrapRef.current) {
+              wrapRef.current.dataset.visemeCount = String(visemeCountRef.current);
+            }
           }
         };
         headaudio.onstarted = () => {
@@ -294,6 +299,14 @@ export default function AvatarPanel({
     });
   }, [ready, speakTrigger, textToSpeak, speakNow]);
 
+  // React to stopTrigger from InterviewPage (e.g. clicking 🔊 while speaking or advancing question)
+  const lastStopTriggerRef = useRef(0);
+  useEffect(() => {
+    if (stopTrigger <= 0 || stopTrigger === lastStopTriggerRef.current) return;
+    lastStopTriggerRef.current = stopTrigger;
+    stopAudio();
+  }, [stopTrigger, stopAudio]);
+
   const badgeTone =
     effectiveState === 'speaking'
       ? 'practice'
@@ -315,10 +328,11 @@ export default function AvatarPanel({
       </div>
 
       <div
+        ref={wrapRef}
         className="relative aspect-[4/3] w-full rounded-lg overflow-hidden bg-surface-subtle border border-hairline"
         data-testid="avatar-canvas-wrap"
         data-ready={ready ? '1' : '0'}
-        data-viseme-count={String(visemeCount)}
+        data-viseme-count="0"
       >
         <div ref={containerRef} className="w-full h-full" />
         {!ready ? (

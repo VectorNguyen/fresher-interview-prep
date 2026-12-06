@@ -157,11 +157,6 @@ export interface SessionScoreWriter {
 
 export interface SessionRepo extends SessionScoreWriter {
   findInProgressSessionId(userId: string): Promise<string | null>;
-  listSessionsStartedBetween(
-    userId: string,
-    startIso: string,
-    endIso: string
-  ): Promise<Array<{ status: SessionStatus; startedAt: string }>>;
   listSeenQuestionIds(userId: string, role: Role, level: Level): Promise<string[]>;
   listSeenQuestionIdsForUser(userId: string, level: Level): Promise<string[]>;
   listActiveQuestions(role: Role, level: Level): Promise<Array<{ id: string; promptText: string }>>;
@@ -334,17 +329,6 @@ export function createSupabaseSessionRepo(db: SupabaseClient = getSupabaseAdmin(
         .maybeSingle();
       if (error) throw dbError('findInProgressSessionId', error.message);
       return data?.id ?? null;
-    },
-
-    async listSessionsStartedBetween(userId, startIso, endIso) {
-      const { data, error } = await db
-        .from('interview_sessions')
-        .select('status, started_at')
-        .eq('user_id', userId)
-        .gte('started_at', startIso)
-        .lt('started_at', endIso);
-      if (error) throw dbError('listSessionsStartedBetween', error.message);
-      return (data ?? []).map((r) => ({ status: r.status as SessionStatus, startedAt: r.started_at as string }));
     },
 
     async listSeenQuestionIds(userId, role, level) {

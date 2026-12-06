@@ -44,6 +44,7 @@ export interface AvatarPanelProps {
   state: AvatarStageState;
   textToSpeak: string | null;
   speakTrigger: number;
+  stopTrigger?: number;
   onSpeakingChange: (speaking: boolean) => void;
   onFatalFallback: (reason: string) => void;
 }
