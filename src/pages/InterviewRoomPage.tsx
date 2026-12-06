@@ -245,25 +245,12 @@ export function InterviewRoomPage() {
   const outroClip = getSceneClipConfig(language, 'outro', manifest);
   const activeClip = scene.kind === 'intro' ? introClip : scene.kind === 'outro' ? outroClip : null;
 
-  // Auto-speak intro/outro script via browser Web Speech when using photorealistic room without MP4
-  const activeClipKey = activeClip?.key ?? null;
-  const activeClipHasRealVideo = activeClip?.hasRealVideo ?? true;
-  const activeClipScript = activeClip ? activeClip.subtitles.join(' ') : '';
-  useEffect(() => {
-    if (!activeClipKey || activeClipHasRealVideo || !speech.isSupported) return;
-    speech.toggle(`scene-${activeClipKey}`, activeClipScript);
-    return () => {
-      speech.stop();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeClipKey, activeClipHasRealVideo]);
-
-  // Subtitle progression for placeholder mode
+  // Subtitle progression for photorealistic room mode (synced with pre-generated Gemini Neural TTS audio)
   useEffect(() => {
     if (!activeClip || activeClip.hasRealVideo) return;
     const currentKind = scene.kind;
     let idx = 0;
-    const stepMs = currentKind === 'intro' ? 2800 : 2200;
+    const stepMs = currentKind === 'intro' ? 5600 : 4400;
     const timer = window.setInterval(() => {
       idx += 1;
       if (idx >= activeClip.subtitles.length) {
@@ -855,12 +842,24 @@ export function InterviewRoomPage() {
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <img
-                  key={activeClip.key}
-                  src={activeClip.posterUrl}
-                  alt={scene.kind === 'intro' ? 'Người phỏng vấn chào mừng' : 'Người phỏng vấn cảm ơn'}
-                  className="w-full h-full object-cover scene-ken-burns"
-                />
+                <>
+                  <img
+                    key={activeClip.key}
+                    src={activeClip.posterUrl}
+                    alt={scene.kind === 'intro' ? 'Người phỏng vấn chào mừng' : 'Người phỏng vấn cảm ơn'}
+                    className="w-full h-full object-cover scene-ken-burns"
+                  />
+                  <audio
+                    key={`audio-${activeClip.key}`}
+                    autoPlay
+                    src={activeClip.audioUrl}
+                    onEnded={() =>
+                      scene.kind === 'intro'
+                        ? dispatch({ type: 'INTRO_ENDED', reducedMotion: prefersReducedMotion() })
+                        : dispatch({ type: 'OUTRO_ENDED' })
+                    }
+                  />
+                </>
               )}
 
               {/* Subtle cinematic studio vignette & live camera badge */}

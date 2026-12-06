@@ -11,6 +11,7 @@ export interface SceneManifest {
 export interface SceneClipConfig {
   key: SceneClipKey;
   videoUrl: string;
+  audioUrl: string;
   posterUrl: string;
   hasRealVideo: boolean;
   durationHintSec: number;
@@ -73,6 +74,7 @@ export function getSceneClipConfig(
   return {
     key,
     videoUrl: `/scene/${key}.mp4`,
+    audioUrl: `/scene/${key}.wav`,
     posterUrl: hasRealVideo
       ? `/scene/${key}-poster.jpg`
       : kind === 'outro'

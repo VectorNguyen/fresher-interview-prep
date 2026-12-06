@@ -80,4 +80,25 @@ describe('createSynthesisController (AC-30)', () => {
     expect(utter.lang).toBe('en-US');
     expect(utter.voice).toEqual({ lang: 'en-US', name: 'Samantha' });
   });
+
+  it('ưu tiên giọng Natural/Google Tiếng Việt và không đọc tiếng Việt bằng giọng tiếng Anh nếu thiếu gói vi-VN', () => {
+    const { win: winNatural, synth: synthNatural } = fakeWindow([
+      { lang: 'vi-VN', name: 'Microsoft An' },
+      { lang: 'vi-VN', name: 'Microsoft NamMinh Online (Natural) - Vietnamese' },
+    ]);
+    createSynthesisController(winNatural).speak('Xin chào ứng viên', undefined, 'vi-VN');
+    expect((synthNatural.speak.mock.calls[0][0] as FakeUtterance).voice).toEqual({
+      lang: 'vi-VN',
+      name: 'Microsoft NamMinh Online (Natural) - Vietnamese',
+    });
+
+    const { win: winEnOnly, synth: synthEnOnly } = fakeWindow([
+      { lang: 'en-US', name: 'Microsoft David' },
+      { lang: 'en-US', name: 'Microsoft Zira' },
+    ]);
+    const onEnd = vi.fn();
+    createSynthesisController(winEnOnly).speak('Câu hỏi tiếng Việt', onEnd, 'vi-VN');
+    expect(synthEnOnly.speak).not.toHaveBeenCalled();
+    expect(onEnd).toHaveBeenCalledOnce();
+  });
 });
