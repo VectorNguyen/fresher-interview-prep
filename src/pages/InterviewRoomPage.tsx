@@ -233,16 +233,30 @@ export function InterviewRoomPage() {
     }
   }, []);
 
-  // Transition timer (intro -> TV zoom)
+  // Transition timer (intro -> cinematic camera pan & zoom into wall-mounted TV)
   useEffect(() => {
     if (scene.kind !== 'transition_to_tv') return;
-    const t = window.setTimeout(() => dispatch({ type: 'TRANSITION_DONE' }), 450);
+    speech.stop();
+    const t = window.setTimeout(() => dispatch({ type: 'TRANSITION_DONE' }), 900);
     return () => window.clearTimeout(t);
-  }, [scene.kind]);
+  }, [scene.kind, speech]);
 
   const introClip = getSceneClipConfig(language, 'intro', manifest);
   const outroClip = getSceneClipConfig(language, 'outro', manifest);
   const activeClip = scene.kind === 'intro' ? introClip : scene.kind === 'outro' ? outroClip : null;
+
+  // Auto-speak intro/outro script via browser Web Speech when using photorealistic room without MP4
+  const activeClipKey = activeClip?.key ?? null;
+  const activeClipHasRealVideo = activeClip?.hasRealVideo ?? true;
+  const activeClipScript = activeClip ? activeClip.subtitles.join(' ') : '';
+  useEffect(() => {
+    if (!activeClipKey || activeClipHasRealVideo || !speech.isSupported) return;
+    speech.toggle(`scene-${activeClipKey}`, activeClipScript);
+    return () => {
+      speech.stop();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeClipKey, activeClipHasRealVideo]);
 
   // Subtitle progression for placeholder mode
   useEffect(() => {
@@ -823,9 +837,9 @@ export function InterviewRoomPage() {
           <section
             data-testid={scene.kind === 'intro' ? 'scene-intro' : 'scene-outro'}
             aria-label={scene.kind === 'intro' ? 'Lời chào phỏng vấn' : 'Lời cảm ơn kết thúc phỏng vấn'}
-            className="w-full max-w-4xl space-y-4"
+            className="w-full max-w-5xl space-y-4"
           >
-            <div className="relative aspect-video w-full rounded-xl overflow-hidden border border-slate-700/80 bg-slate-950 shadow-2xl">
+            <div className="relative aspect-video w-full rounded-2xl overflow-hidden border border-slate-700/80 bg-slate-950 shadow-2xl">
               {activeClip.hasRealVideo ? (
                 <video
                   key={activeClip.key}
@@ -842,17 +856,25 @@ export function InterviewRoomPage() {
                 />
               ) : (
                 <img
+                  key={activeClip.key}
                   src={activeClip.posterUrl}
                   alt={scene.kind === 'intro' ? 'Người phỏng vấn chào mừng' : 'Người phỏng vấn cảm ơn'}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-cover scene-ken-burns"
                 />
               )}
+
+              {/* Subtle cinematic studio vignette & live camera badge */}
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-slate-950/30" />
+              <div className="absolute top-3.5 left-3.5 flex items-center gap-2 rounded-full bg-slate-950/75 backdrop-blur-md border border-slate-700/70 px-3 py-1 text-[11px] font-mono tracking-wide text-slate-200">
+                <span className="h-2 w-2 rounded-full bg-red-500 animate-pulse" aria-hidden="true" />
+                <span>{language === 'en' ? 'INTERVIEW ROOM · LIVE' : 'PHÒNG PHỎNG VẤN · TRỰC TIẾP'}</span>
+              </div>
 
               {scene.showSubtitles ? (
                 <div
                   role="status"
                   aria-live="polite"
-                  className="absolute inset-x-4 bottom-4 rounded-lg bg-slate-950/85 border border-slate-700/80 px-4 py-3 text-sm sm:text-base text-slate-100 leading-relaxed"
+                  className="absolute inset-x-4 bottom-4 rounded-xl bg-slate-950/80 backdrop-blur-md border border-slate-700/70 px-4 py-3 text-sm sm:text-base text-slate-50 leading-relaxed shadow-lg"
                 >
                   {activeClip.subtitles[
                     Math.min(
@@ -877,7 +899,10 @@ export function InterviewRoomPage() {
                 <button
                   type="button"
                   data-testid="skip-intro-btn"
-                  onClick={() => dispatch({ type: 'SKIP_INTRO', reducedMotion: prefersReducedMotion() })}
+                  onClick={() => {
+                    speech.stop();
+                    dispatch({ type: 'SKIP_INTRO', reducedMotion: prefersReducedMotion() });
+                  }}
                   className="dm-btn-accent"
                 >
                   Bỏ qua lời chào →
@@ -887,7 +912,10 @@ export function InterviewRoomPage() {
                   type="button"
                   data-testid="skip-outro-btn"
                   disabled={!finishReady}
-                  onClick={() => dispatch({ type: 'SKIP_OUTRO' })}
+                  onClick={() => {
+                    speech.stop();
+                    dispatch({ type: 'SKIP_OUTRO' });
+                  }}
                   className="dm-btn-accent disabled:opacity-50"
                 >
                   {finishReady ? 'Xem bảng kết quả →' : 'Đang tổng hợp...'}
@@ -912,13 +940,22 @@ export function InterviewRoomPage() {
           <section
             data-testid="scene-transition"
             aria-label="Chuyển cảnh sang màn hình câu hỏi"
-            className="w-full max-w-4xl scene-zoom-enter"
+            className="w-full max-w-5xl"
           >
-            <div className="relative aspect-video w-full rounded-xl overflow-hidden border border-slate-700 bg-slate-950">
-              <img src={officeBackdrop} alt="Đang chuyển sang màn hình TV" className="w-full h-full object-cover" />
-              <div className="absolute inset-0 flex items-center justify-center bg-slate-950/40">
-                <span className="rounded-md bg-slate-900/90 border border-slate-700 px-4 py-2 text-sm font-medium text-slate-100">
-                  Đang mở câu hỏi 1/{totalQuestions}...
+            <div className="relative aspect-video w-full rounded-2xl overflow-hidden border border-slate-700/80 bg-slate-950 shadow-2xl">
+              <img
+                src={officeBackdrop}
+                alt="Màn hình TV câu hỏi trong phòng họp"
+                className="absolute inset-0 w-full h-full object-cover scene-tv-reveal"
+              />
+              <img
+                src={introClip.posterUrl}
+                alt="Chuyển góc máy sang màn hình TV"
+                className="absolute inset-0 w-full h-full object-cover scene-pan-to-tv"
+              />
+              <div className="absolute inset-0 flex items-center justify-center bg-slate-950/25">
+                <span className="rounded-full bg-slate-950/85 backdrop-blur-md border border-slate-700/80 px-4 py-2 text-xs sm:text-sm font-medium text-slate-100 shadow-lg">
+                  Đang phóng vào màn hình câu hỏi 1/{totalQuestions}...
                 </span>
               </div>
             </div>
@@ -981,16 +1018,16 @@ export function InterviewRoomPage() {
             className="w-full max-w-5xl scene-zoom-enter"
           >
             <div
-              className="relative w-full rounded-2xl overflow-hidden border border-slate-700/80 shadow-2xl p-4 sm:p-8"
+              className="relative w-full rounded-2xl overflow-hidden border border-slate-700/80 shadow-2xl p-4 sm:p-10"
               style={{
-                backgroundImage: `linear-gradient(rgba(15, 23, 42, 0.72), rgba(15, 23, 42, 0.88)), url(${officeBackdrop})`,
+                backgroundImage: `linear-gradient(rgba(15, 23, 42, 0.34), rgba(15, 23, 42, 0.56)), url(${officeBackdrop})`,
                 backgroundSize: 'cover',
                 backgroundPosition: 'center',
               }}
             >
               <div
                 data-testid="tv-question-screen"
-                className="mx-auto max-w-3xl rounded-xl border-2 border-slate-600 bg-slate-950/95 p-5 sm:p-7 shadow-xl space-y-5"
+                className="relative mx-auto max-w-3xl rounded-xl border-[3px] border-slate-800 ring-1 ring-slate-500/40 bg-slate-950/92 backdrop-blur-sm p-5 sm:p-7 shadow-[0_24px_60px_rgba(0,0,0,0.65)] space-y-5"
               >
                 {/* TV Header: Question index, Skill, AI badge, Countdown clock */}
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
