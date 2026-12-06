@@ -154,9 +154,6 @@
   --input-bg: hsl(var(--color-surface));
   --input-border: hsl(var(--color-border-strong));
   --input-radius: var(--radius-md);
-
-  --avatar-stage-bg: hsl(var(--primitive-slate-900));
-  --avatar-stage-border: hsl(var(--primitive-slate-700));
 }
 
 @media (prefers-reduced-motion: reduce) {

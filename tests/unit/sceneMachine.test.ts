@@ -54,4 +54,16 @@ describe('src/lib/scene/sceneMachine (AC-V3-01, 02, 11)', () => {
     const resumed = sceneReducer(createInitialSceneState(3), { type: 'RESUME_AT_QUESTION', questionIndex: 2 });
     expect(resumed).toEqual({ kind: 'question', totalQuestions: 3, questionIndex: 2, paused: false, showSubtitles: true });
   });
+
+  it('syncs SET_TOTAL_QUESTIONS so 7-question sessions advance through Q6/Q7 and resume cleanly', () => {
+    let state = createInitialSceneState(5);
+    state = sceneReducer(state, { type: 'SET_TOTAL_QUESTIONS', totalQuestions: 7 });
+    state = sceneReducer(state, { type: 'RESUME_AT_QUESTION', questionIndex: 6 });
+    expect(state).toEqual({ kind: 'question', totalQuestions: 7, questionIndex: 6, paused: false, showSubtitles: true });
+    state = sceneReducer(state, { type: 'NEXT_QUESTION' });
+    expect(state).toEqual({ kind: 'question', totalQuestions: 7, questionIndex: 7, paused: false, showSubtitles: true });
+    expect(shouldPreloadOutro(state)).toBe(true);
+    state = sceneReducer(state, { type: 'NEXT_QUESTION' });
+    expect(state).toEqual({ kind: 'outro', totalQuestions: 7, showSubtitles: true });
+  });
 });

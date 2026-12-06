@@ -7,6 +7,7 @@ import { V2Alert, V2Badge, V2EmptyState } from '../components/v2/primitives';
 import { useSpeechSynthesis } from '../hooks/useSpeechSynthesis';
 import { useTimedRecorder } from '../hooks/useTimedRecorder';
 import { apiFetch } from '../lib/api';
+import { ApiClientError } from '../lib/apiClient';
 import { LEVEL_LABELS, ROLE_LABELS } from '../lib/formatters';
 import {
   blobToBase64,
@@ -135,6 +136,8 @@ export function InterviewRoomPage() {
   const escHoldTimerRef = useRef<number | null>(null);
   const pausedOffsetMsRef = useRef<number>(0);
   const pauseStartedAtRef = useRef<number | null>(null);
+  const clockOffsetMsRef = useRef<number>(0);
+  const activeQuestionIdRef = useRef<string | null>(null);
 
   const [finishReady, setFinishReady] = useState(false);
   const [finishFailed, setFinishFailed] = useState<string | null>(null);
@@ -145,6 +148,17 @@ export function InterviewRoomPage() {
 
   const speech = useSpeechSynthesis(language);
   const recorder = useTimedRecorder();
+  const {
+    startRecording,
+    pauseRecording,
+    resumeRecording,
+    stopAndCollect,
+    cancelRecording,
+  } = recorder;
+  const micStateRef = useRef(recorder.micState);
+  useEffect(() => {
+    micStateRef.current = recorder.micState;
+  }, [recorder.micState]);
 
   const loadSession = useCallback(async (): Promise<RoomSessionView | null> => {
     if (!id) return null;
@@ -160,6 +174,7 @@ export function InterviewRoomPage() {
         return null;
       }
       setData(view);
+      dispatch({ type: 'SET_TOTAL_QUESTIONS', totalQuestions: view.session.targetQuestionCount });
 
       // Hydrate restored practice hints on F5
       const restoredHints: Record<string, string> = {};
@@ -267,6 +282,9 @@ export function InterviewRoomPage() {
         }>(`/api/sessions/${id}/start-question`, {
           body: { sessionQuestionId: sq.id },
         });
+        if (activeQuestionIdRef.current !== sq.id) return;
+        const expectedServerNowMs = Date.parse(res.questionStartedAt) + Math.max(0, limitSec - res.remainingSeconds) * 1000;
+        clockOffsetMsRef.current = Number.isFinite(expectedServerNowMs) ? expectedServerNowMs - Date.now() : 0;
         pausedOffsetMsRef.current = 0;
         pauseStartedAtRef.current = null;
         setStartedAtIso(res.questionStartedAt);
@@ -285,12 +303,12 @@ export function InterviewRoomPage() {
           }
           return;
         }
-        await recorder.startRecording();
+        await startRecording();
       } catch (err) {
         setActionError(err instanceof Error ? err.message : 'Không thể bắt đầu tính giờ câu hỏi.');
       }
     },
-    [id, isPractice, loadSession, recorder]
+    [id, isPractice, limitSec, loadSession, startRecording]
   );
 
   useEffect(() => {
@@ -300,6 +318,10 @@ export function InterviewRoomPage() {
   const currentQuestionId = currentQuestion?.id ?? null;
   const currentQuestionStartedAt = currentQuestion?.questionStartedAt ?? null;
   const hasPracticeSolution = Boolean(practiceSolution);
+
+  useEffect(() => {
+    activeQuestionIdRef.current = currentQuestionId;
+  }, [currentQuestionId]);
 
   useEffect(() => {
     if (scene.kind !== 'question' || !currentQuestionId || hasPracticeSolution) return;
@@ -388,6 +410,19 @@ export function InterviewRoomPage() {
           dispatch({ type: 'NEXT_QUESTION' });
         }
       } catch (err) {
+        if (err instanceof ApiClientError && err.code === 'ANSWER_SUBMISSION_LATE') {
+          setPendingUpload(null);
+          setDraftAnswer('');
+          setStartedAtIso(null);
+          const refreshed = await loadSession();
+          const hasMore = refreshed?.questions.some((q) => q.status === 'in_progress');
+          if (hasMore) {
+            dispatch({ type: 'NEXT_QUESTION' });
+          } else {
+            dispatch({ type: 'GO_TO_OUTRO' });
+          }
+          return;
+        }
         const msg = err instanceof Error ? err.message : 'Gửi câu trả lời thất bại sau 2 lần thử lại.';
         setPendingUpload(payload);
         setActionError(`${msg} Câu trả lời của bạn vẫn được giữ an toàn — bấm "Thử gửi lại".`);
@@ -400,11 +435,15 @@ export function InterviewRoomPage() {
 
   const handleSubmitCurrent = useCallback(async () => {
     if (!id || !currentQuestion || busy || practiceSolution || prepCount > 0) return;
+    if (pendingUpload) {
+      await executeUpload(pendingUpload, currentQuestion);
+      return;
+    }
     speech.stop();
     const attemptId = generateAttemptUuid();
 
-    if (recorder.micState === 'recording' || recorder.micState === 'paused') {
-      const recorded = await recorder.stopAndCollect();
+    if (micStateRef.current === 'recording' || micStateRef.current === 'paused') {
+      const recorded = await stopAndCollect();
       if (recorded) {
         const audioBase64 = await blobToBase64(recorded.blob);
         const payload: PendingUploadPayload = {
@@ -424,7 +463,7 @@ export function InterviewRoomPage() {
       answerText: draftAnswer,
     };
     await executeUpload(payload, currentQuestion);
-  }, [id, currentQuestion, busy, practiceSolution, prepCount, speech, recorder, draftAnswer, executeUpload]);
+  }, [id, currentQuestion, busy, practiceSolution, prepCount, pendingUpload, speech, stopAndCollect, draftAnswer, executeUpload]);
 
   // Countdown tick synced to server `startedAtIso` (pauses only in Practice mode)
   const isPaused = scene.kind === 'question' && scene.paused;
@@ -434,7 +473,7 @@ export function InterviewRoomPage() {
     if (isPaused) {
       if (pauseStartedAtRef.current === null) {
         pauseStartedAtRef.current = Date.now();
-        recorder.pauseRecording();
+        pauseRecording();
       }
       return;
     }
@@ -442,11 +481,11 @@ export function InterviewRoomPage() {
     if (pauseStartedAtRef.current !== null) {
       pausedOffsetMsRef.current += Date.now() - pauseStartedAtRef.current;
       pauseStartedAtRef.current = null;
-      recorder.resumeRecording();
+      resumeRecording();
     }
 
     const tick = () => {
-      const effectiveNow = Date.now() - pausedOffsetMsRef.current;
+      const effectiveNow = Date.now() + clockOffsetMsRef.current - pausedOffsetMsRef.current;
       const rem = remainingSeconds(startedAtIso, limitSec, effectiveNow);
       setRemainingSec(rem);
       if (rem <= 0 && currentQuestion && autoExpiredQuestionIdRef.current !== currentQuestion.id) {
@@ -465,7 +504,8 @@ export function InterviewRoomPage() {
     busy,
     pendingUpload,
     currentQuestion,
-    recorder,
+    pauseRecording,
+    resumeRecording,
     handleSubmitCurrent,
   ]);
 
@@ -487,7 +527,7 @@ export function InterviewRoomPage() {
   const handleSkipQuestion = useCallback(async () => {
     if (!id || !currentQuestion || busy || practiceSolution) return;
     speech.stop();
-    recorder.cancelRecording();
+    cancelRecording();
     setBusy(true);
     setActionError(null);
     setPendingUpload(null);
@@ -534,7 +574,7 @@ export function InterviewRoomPage() {
     } finally {
       setBusy(false);
     }
-  }, [id, currentQuestion, busy, practiceSolution, speech, recorder, navigate, isPractice, loadSession]);
+  }, [id, currentQuestion, busy, practiceSolution, speech, cancelRecording, navigate, isPractice, loadSession]);
 
   const handleAdvanceFromPracticeSolution = useCallback(() => {
     if (!practiceSolution) return;
@@ -641,12 +681,23 @@ export function InterviewRoomPage() {
     toggleFullscreen,
   ]);
 
-  // Trigger finish API in parallel with outro clip
+  // Trigger finish API (or cancel when 0 questions answered) in parallel with outro clip
   useEffect(() => {
     if (scene.kind !== 'outro' || !id || finishStartedRef.current) return;
     finishStartedRef.current = true;
-    recorder.cancelRecording();
+    cancelRecording();
     speech.stop();
+    if (data && data.session.answeredCount === 0) {
+      void apiFetch(`/api/sessions/${id}/cancel`, { body: {} })
+        .catch(() => undefined)
+        .finally(() => {
+          if (document.fullscreenElement) {
+            void document.exitFullscreen?.().catch(() => undefined);
+          }
+          navigate('/setup', { replace: true });
+        });
+      return;
+    }
     const mode = data && data.session.answeredCount < data.session.targetQuestionCount ? 'early_exit' : 'complete';
     void apiFetch(`/api/sessions/${id}/finish`, { body: { mode } })
       .then(() => setFinishReady(true))
@@ -654,7 +705,7 @@ export function InterviewRoomPage() {
         setFinishFailed(err instanceof Error ? err.message : 'Không thể tổng hợp báo cáo.');
         setFinishReady(true);
       });
-  }, [scene.kind, id, data, recorder, speech]);
+  }, [scene.kind, id, data, cancelRecording, speech, navigate]);
 
   // Navigate to results once outro ends AND finish completes
   useEffect(() => {

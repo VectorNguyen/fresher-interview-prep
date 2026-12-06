@@ -54,7 +54,6 @@ test('V2 Flow (1): Không giới hạn lượt ngày (AC-V2-02) & Chặn mở bu
     level: 'Intern',
     count: '3',
     mode: 'Ôn tập',
-    avatarOff: true,
   });
   expect(sessionId).toMatch(/^[0-9a-f-]{36}$/);
 
@@ -81,25 +80,26 @@ test('V2 Flow (2): Kỹ năng tự gõ ngoài danh sách (Flutter) sinh câu AI,
   await page.getByRole('radiogroup', { name: 'Chế độ luyện tập' }).getByRole('radio', { name: /Ôn tập/ }).click();
   await page.getByRole('radiogroup', { name: 'Số câu chính' }).getByRole('radio', { name: '3 câu' }).click();
 
-  // Bỏ chọn hết kỹ năng chuẩn mặc định đang bật rồi chỉ chọn "Flutter" để 100% câu là AI-generated (3/3 câu).
+  // Bỏ bớt kỹ năng chuẩn về còn 1, thêm "Flutter", rồi bỏ nốt kỹ năng chuẩn cuối -> 100% câu là AI-generated (3/3 câu).
   const activeCurated = page.locator('[aria-label="Danh sách 12 kỹ năng chuẩn"] button[aria-pressed="true"]');
-  while ((await activeCurated.count()) > 0) {
+  while ((await activeCurated.count()) > 1) {
     await activeCurated.first().click();
   }
   await page.locator('#v2-custom-skill').fill('Flutter');
   await page.getByRole('button', { name: 'Thêm kỹ năng' }).click();
-  await expect(page.getByText('Flutter', { exact: true }).first()).toBeVisible();
-
-  const sw = page.getByRole('switch');
-  if ((await sw.getAttribute('aria-checked')) === 'true') {
-    await sw.click();
+  await expect(page.getByRole('button', { name: 'Bỏ kỹ năng Flutter' })).toBeVisible();
+  while ((await activeCurated.count()) > 0) {
+    await activeCurated.first().click();
   }
 
   await page.getByRole('button', { name: 'Bắt đầu phỏng vấn' }).click();
-  await expect(page).toHaveURL(/\/sessions\/[0-9a-f-]{36}\?avatar=0$/, { timeout: 60_000 });
+  await expect(page).toHaveURL(/\/sessions\/[0-9a-f-]{36}$/, { timeout: 60_000 });
   const sessionId = new URL(page.url()).pathname.split('/').pop() as string;
 
-  // AC-V2-05: Nhãn "Câu do AI tạo" hiển thị rõ ở màn Phỏng vấn.
+  // V3 room: skip intro -> TV question screen displays "Câu do AI tạo"
+  await expect(page.getByTestId('scene-intro')).toBeVisible({ timeout: 15_000 });
+  await page.getByTestId('skip-intro-btn').click();
+  await expect(page.getByTestId('tv-question-screen')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('Câu do AI tạo').first()).toBeVisible();
 
   // Kiểm tra DB: source = 'ai_generated', created_by = user.id.
@@ -115,16 +115,26 @@ test('V2 Flow (2): Kỹ năng tự gõ ngoài danh sách (Flutter) sinh câu AI,
     expect(q?.created_by).toBe(user!.id);
   }
 
-  // Nộp 1 câu trong Ôn tập -> hiện đáp án chuẩn -> Kết thúc sớm -> kiểm tra Report có nhãn "Câu do AI tạo".
-  await page.locator('#answerInput').fill(FLUTTER_ANSWER);
-  await page.getByRole('button', { name: 'Gửi câu trả lời' }).click();
-  await expect(page.getByText('Đáp án chuẩn & các ý chính cần đạt')).toBeVisible({ timeout: 45_000 });
+  // Nộp 1 câu trong Ôn tập (gõ chữ dự phòng) -> hiện thẻ Lời giải -> bỏ qua 2 câu còn lại -> Outro -> Report có nhãn "Câu do AI tạo".
+  const switchText = page.getByRole('button', { name: /Chuyển sang gõ chữ/ });
+  await expect(switchText.or(page.getByTestId('text-fallback-input'))).toBeVisible({ timeout: 15_000 });
+  if (await switchText.isVisible()) await switchText.click();
+  await page.getByTestId('text-fallback-input').fill(FLUTTER_ANSWER);
+  await page.getByTestId('answer-done-btn').click();
+  await expect(page.getByTestId('practice-solution-card')).toBeVisible({ timeout: 45_000 });
 
-  await page.getByRole('button', { name: 'Câu tiếp theo' }).click();
-  await page.getByRole('button', { name: 'Kết thúc sớm' }).click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog).toBeVisible();
-  await dialog.getByRole('button', { name: 'Kết thúc sớm' }).click();
+  await page.getByTestId('next-question-btn').click();
+  await page.getByTestId('skip-btn').click();
+  await expect(page.getByTestId('practice-solution-card')).toBeVisible({ timeout: 15_000 });
+  await page.getByTestId('next-question-btn').click();
+  await expect(page.getByText('Câu 3/3')).toBeVisible({ timeout: 15_000 });
+  await page.getByTestId('skip-btn').click();
+  await expect(page.getByTestId('practice-solution-card')).toBeVisible({ timeout: 15_000 });
+  await page.getByTestId('next-question-btn').click();
+  await expect(page.getByTestId('scene-outro')).toBeVisible({ timeout: 15_000 });
+  const skipOutro = page.getByTestId('skip-outro-btn');
+  await expect(skipOutro).toBeEnabled({ timeout: 30_000 });
+  await skipOutro.click();
 
   await expect(page).toHaveURL(new RegExp(`/reports/${sessionId}$`), { timeout: 60_000 });
   await expect(page.getByText('Câu do AI tạo').first()).toBeVisible();

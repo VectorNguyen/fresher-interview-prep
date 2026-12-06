@@ -102,7 +102,7 @@ describe('api/sessions handlers', () => {
   });
 
   it('POST answer: câu trả lời < 10 ký tự → 400 ANSWER_TOO_SHORT', async () => {
-    const created = await (await createPost(req('/api/sessions', { body: { role: 'backend', level: 'intern', targetQuestionCount: 3 } })).then(json));
+    const created = await (await createPost(req('/api/sessions', { body: { role: 'backend', level: 'intern', targetQuestionCount: 3, flowVersion: 'v2' } })).then(json));
     const r = await answerPost(
       req(`/api/sessions/${created.sessionId}/answer`, {
         body: { sessionQuestionId: created.currentQuestion.sessionQuestionId, answerText: 'abc' },
