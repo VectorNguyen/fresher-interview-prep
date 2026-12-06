@@ -80,7 +80,7 @@ export function optionRadio(page: Page, group: string, label: string) {
     .getByRole('radio', { name: new RegExp('(^|\\s)' + escaped + '(\\s|$)') });
 }
 
-/** Chọn cấu hình ở màn Setup V2 rồi bắt đầu buổi, trả về sessionId. */
+/** Chọn cấu hình ở màn Setup V3 rồi bắt đầu buổi, trả về sessionId. */
 export async function startSession(
   page: Page,
   opts: {
@@ -89,7 +89,6 @@ export async function startSession(
     count: '3' | '5' | '7';
     mode?: 'Ôn tập' | 'Thi thật';
     language?: 'Tiếng Việt' | 'English';
-    avatarOff?: boolean;
   }
 ): Promise<string> {
   await page.getByRole('radiogroup', { name: 'Chọn vị trí ứng tuyển' }).getByRole('radio', { name: opts.role }).click();
@@ -101,15 +100,11 @@ export async function startSession(
   if (opts.language) {
     await page.getByRole('radiogroup', { name: 'Ngôn ngữ phỏng vấn' }).getByRole('radio', { name: opts.language }).click();
   }
-  if (opts.avatarOff !== false) {
-    const sw = page.getByRole('switch');
-    if ((await sw.getAttribute('aria-checked')) === 'true') {
-      await sw.click();
-    }
-  }
   await page.getByRole('button', { name: 'Bắt đầu phỏng vấn' }).click();
-  await expect(page).toHaveURL(/\/sessions\/[0-9a-f-]{36}(\?avatar=[01])?$/);
-  await expect(page.locator('#answerInput')).toBeVisible();
+  await expect(page).toHaveURL(/\/sessions\/[0-9a-f-]{36}$/);
+  await expect(page.getByTestId('scene-intro').or(page.getByTestId('tv-question-screen'))).toBeVisible({
+    timeout: 15_000,
+  });
   const pathname = new URL(page.url()).pathname;
   return pathname.split('/').pop() as string;
 }

@@ -17,6 +17,7 @@ export type SceneAction =
   | { type: 'SKIP_OUTRO' }
   | { type: 'TOGGLE_PAUSE'; mode: SessionMode }
   | { type: 'TOGGLE_SUBTITLES' }
+  | { type: 'SET_TOTAL_QUESTIONS'; totalQuestions: number }
   | { type: 'RESUME_AT_QUESTION'; questionIndex: number };
 
 export function createInitialSceneState(totalQuestions: number, showSubtitles = true): SceneState {
@@ -31,6 +32,12 @@ export function sceneReducer(state: SceneState, action: SceneAction): SceneState
   switch (action.type) {
     case 'TOGGLE_SUBTITLES':
       return { ...state, showSubtitles: !state.showSubtitles };
+
+    case 'SET_TOTAL_QUESTIONS': {
+      const total = Math.max(1, action.totalQuestions);
+      if (state.totalQuestions === total) return state;
+      return { ...state, totalQuestions: total };
+    }
 
     case 'INTRO_ENDED':
     case 'SKIP_INTRO': {

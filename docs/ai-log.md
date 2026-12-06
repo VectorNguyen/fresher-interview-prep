@@ -60,3 +60,10 @@
   - Cập nhật `README.md` và `docs/demo-guide.md` sang kiến trúc V3 (bỏ bảng giấy phép Avatar 3D, thêm hướng dẫn video người phỏng vấn & API V3).
   - Bổ sung kiểm tra network 0 request `.glb`/`.onnx`/`three`/`piper`/`AvatarPanel` vào `tests/e2e/v3-room-scene.spec.ts`.
 - **Kiểm chứng:** `npm run lint`, `npm test` (34/34 files, 214/214 tests), `npm run typecheck:api`, `npm run build` (`index-*.js` = `182.57 kB` gzip ≤ `188.35 kB` trần `AC-V3-14`, giảm > 4.3 MB gzip asset 3D/WASM), Playwright `v3-room-scene.spec.ts` (1/1 PASS, 0 forbidden requests, 0 console errors).
+
+### Issue #82 (`[V3-09]` E2E toàn luồng V3, đối chiếu 15 AC-V3 & rà soát phát hành) — 2026-12-06
+- **Thực hiện:**
+  - Chạy subagent **V3 Final Code Reviewer** độc lập trên toàn bộ diff V3; khắc phục triệt để **5 lỗi Must Fix** (throttle & memoize `useTimedRecorder` chống đứng đồng hồ/Esc khi ghi âm, đồng bộ `SET_TOTAL_QUESTIONS` cho phiên 7 câu, xử lý `409 ANSWER_SUBMISSION_LATE` chuyển câu tiếp, chặn bypass đồng hồ Thi thật khi thiếu `/start-question` hoặc gọi `/answer` cũ, hủy phiên 0 câu ở outro bằng `/cancel`) và **4 điểm Should Fix** (chống leak `MediaStream`/`AudioContext`, bù lệch đồng hồ client/server, bấm `Enter` ưu tiên retry `pendingUpload`, dọn `--avatar-stage-*` dư).
+  - Bổ sung unit/API regression tests (`tests/unit/sceneMachine.test.ts`, `tests/api/v3TimedAudio.test.ts`), cập nhật bộ E2E V2 còn liên quan (`support.ts`, `v2-auth-setup.spec.ts`, `v2-flows.spec.ts`), gỡ 2 spec chat cũ (`main-flow.spec.ts`, `v2-interview-room.spec.ts`) và bổ sung `tests/e2e/v3-full-release.spec.ts` (Thi thật VI + Ôn tập EN trọn luồng + kiểm rò rỉ mạng + 0 request 3D/ONNX).
+  - Lập báo cáo `reviews/v3-e2e.md` (15/15 `AC-V3` PASS), `reviews/v3-final.md` (bảo mật + code review + bundle + checklist video `public/scene/`) và `reviews/v3-issue-82.md`.
+- **Kiểm chứng:** `npm run lint` (0 lỗi/0 cảnh báo), `npm test` (34/34 files, 215/215 tests), `npm run typecheck:api`, `npm run build` (`182.98 kB` gzip ≤ `188.35 kB`), `npm run test:rls` (11/11 PASS trên Supabase thật), `npm run test:e2e` (10/10 PASS trong 1.8m, 0 console errors).

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { pickSupportedAudioMime } from '../lib/scene/recorderUtils';
 
 export type MicState = 'idle' | 'recording' | 'paused' | 'text_fallback';
@@ -23,8 +23,12 @@ export function useTimedRecorder() {
   const mimeRef = useRef<string>('audio/webm');
   const audioCtxRef = useRef<AudioContext | null>(null);
   const rafRef = useRef<number | null>(null);
+  const mountedRef = useRef(true);
+  const startSeqRef = useRef(0);
+  const lastMeterUpdateRef = useRef(0);
 
   const cleanupStreams = useCallback(() => {
+    startSeqRef.current += 1;
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
@@ -41,10 +45,17 @@ export function useTimedRecorder() {
     setVolumeLevel(0);
   }, []);
 
-  useEffect(() => cleanupStreams, [cleanupStreams]);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      cleanupStreams();
+    };
+  }, [cleanupStreams]);
 
   const startRecording = useCallback(async (): Promise<boolean> => {
     cleanupStreams();
+    const seq = startSeqRef.current;
     chunksRef.current = [];
     setMicNotice(null);
 
@@ -60,6 +71,10 @@ export function useTimedRecorder() {
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!mountedRef.current || startSeqRef.current !== seq) {
+        stream.getTracks().forEach((t) => t.stop());
+        return false;
+      }
       streamRef.current = stream;
 
       const mime = pickSupportedAudioMime((t) => MediaRecorder.isTypeSupported(t));
@@ -73,7 +88,7 @@ export function useTimedRecorder() {
         }
       };
 
-      // Live volume meter via Web Audio AnalyserNode
+      // Live volume meter via Web Audio AnalyserNode (throttled ~100ms to avoid 60fps React churn)
       try {
         const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
         if (AudioCtx) {
@@ -85,15 +100,19 @@ export function useTimedRecorder() {
           source.connect(analyser);
           const data = new Uint8Array(analyser.frequencyBinCount);
           const tick = () => {
-            if (!audioCtxRef.current) return;
-            analyser.getByteTimeDomainData(data);
-            let sum = 0;
-            for (let i = 0; i < data.length; i += 1) {
-              const v = (data[i]! - 128) / 128;
-              sum += v * v;
+            if (!audioCtxRef.current || !mountedRef.current) return;
+            const now = performance.now();
+            if (now - lastMeterUpdateRef.current >= 100) {
+              lastMeterUpdateRef.current = now;
+              analyser.getByteTimeDomainData(data);
+              let sum = 0;
+              for (let i = 0; i < data.length; i += 1) {
+                const v = (data[i]! - 128) / 128;
+                sum += v * v;
+              }
+              const rms = Math.sqrt(sum / data.length);
+              setVolumeLevel(Math.min(1, rms * 4));
             }
-            const rms = Math.sqrt(sum / data.length);
-            setVolumeLevel(Math.min(1, rms * 4));
             rafRef.current = requestAnimationFrame(tick);
           };
           rafRef.current = requestAnimationFrame(tick);
@@ -106,6 +125,7 @@ export function useTimedRecorder() {
       setMicState('recording');
       return true;
     } catch {
+      if (!mountedRef.current) return false;
       cleanupStreams();
       setMicState('text_fallback');
       setMicNotice('Không truy cập được micro (hoặc bạn đã từ chối quyền) — đã chuyển sang ô gõ câu trả lời.');
@@ -179,15 +199,28 @@ export function useTimedRecorder() {
     [cleanupStreams]
   );
 
-  return {
-    micState,
-    micNotice,
-    volumeLevel,
-    startRecording,
-    pauseRecording,
-    resumeRecording,
-    stopAndCollect,
-    cancelRecording,
-    switchToTextFallback,
-  };
+  return useMemo(
+    () => ({
+      micState,
+      micNotice,
+      volumeLevel,
+      startRecording,
+      pauseRecording,
+      resumeRecording,
+      stopAndCollect,
+      cancelRecording,
+      switchToTextFallback,
+    }),
+    [
+      micState,
+      micNotice,
+      volumeLevel,
+      startRecording,
+      pauseRecording,
+      resumeRecording,
+      stopAndCollect,
+      cancelRecording,
+      switchToTextFallback,
+    ]
+  );
 }

@@ -519,6 +519,13 @@ export async function submitAnswer(
 
   const session = await loadOwnedSession(repo, userId, sessionId);
   assertInProgress(session);
+  if (session.flowVersion === 'v3' && session.mode === 'exam') {
+    throw new ApiError(
+      'USE_TIMED_ANSWER_ENDPOINT',
+      'Phiên Thi thật V3 yêu cầu nộp câu trả lời qua /answer-audio để kiểm soát thời gian.',
+      409
+    );
+  }
 
   const [sessionQuestions, allTurns] = await Promise.all([
     repo.listSessionQuestions(sessionId),

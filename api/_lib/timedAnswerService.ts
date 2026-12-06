@@ -165,9 +165,16 @@ export async function submitTimedAnswer(
     throw new ApiError('INVALID_QUESTION_STATE', 'Câu hỏi này không ở trạng thái đang làm.', 409);
   }
 
-  // 2. Server-side timer check in Exam mode (> answerSeconds + 10s grace -> mark skipped & 409)
+  // 2. Server-side timer check in Exam mode: require start-question first, and reject > answerSeconds + 10s grace
   const nowMs = nowOf(deps);
   const limitSec = session.answerSeconds ?? DEFAULT_ANSWER_SECONDS;
+  if (!isPractice && !sq.questionStartedAt) {
+    throw new ApiError(
+      'QUESTION_NOT_STARTED',
+      'Câu hỏi chưa được bắt đầu tính giờ trên máy chủ. Vui lòng tải lại câu hỏi.',
+      409
+    );
+  }
   if (!isPractice && sq.questionStartedAt && isLateSubmission(sq.questionStartedAt, limitSec, nowMs, SUBMISSION_GRACE_SECONDS)) {
     await repo.updateSessionQuestion(sq.id, {
       status: 'skipped',

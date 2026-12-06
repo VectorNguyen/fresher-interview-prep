@@ -80,10 +80,10 @@ test('Issue #54: Auth & Setup V2 (real Supabase skills, RF #3 warning, create se
   expect(await hasHorizontalOverflow(page)).toBe(false);
   await page.screenshot({ path: path.join(SHOT_DIR, 'setup-375.png'), fullPage: true });
 
-  // 6. Real POST /api/sessions -> redirects to /sessions/:id?avatar=1
+  // 6. Real POST /api/sessions -> redirects to /sessions/:id (V3 room)
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole('button', { name: 'Bắt đầu phỏng vấn' }).click();
-  await expect(page).toHaveURL(/\/sessions\/[0-9a-f-]{36}\?avatar=1$/);
+  await expect(page).toHaveURL(/\/sessions\/[0-9a-f-]{36}$/);
 
   expect(consoleErrors).toEqual([]);
 });

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { createSession, getSessionView } from '../../api/_lib/sessionService';
+import { createSession, getSessionView, submitAnswer } from '../../api/_lib/sessionService';
 import { startQuestion, submitTimedAnswer } from '../../api/_lib/timedAnswerService';
 import { MAX_AUDIO_BYTES } from '../../api/_lib/audioTranscribe';
 import { ApiError } from '../../api/_lib/http';
@@ -244,8 +244,29 @@ describe('V3 Timed Audio Interview API (Issue #76 / AC-V3-04, 05, 09, 10)', () =
       level: 'intern',
       mode: 'exam',
       targetQuestionCount: 3,
+      answerSeconds: 60,
+      flowVersion: 'v3',
     });
     const sqId = created.currentQuestion.sessionQuestionId;
+
+    // Exam timer bypass guards (Must Fix #4):
+    // 1) Cannot submit via /answer-audio before calling /start-question
+    await expect(
+      submitTimedAnswer(deps, 'user-1', created.sessionId, {
+        sessionQuestionId: sqId,
+        answerText: 'Cố nộp câu trả lời khi chưa bấm bắt đầu tính giờ.',
+      })
+    ).rejects.toMatchObject({ status: 409, code: 'QUESTION_NOT_STARTED' });
+
+    // 2) Cannot bypass V3 Exam timer via legacy POST /answer
+    await expect(
+      submitAnswer(deps, 'user-1', created.sessionId, {
+        sessionQuestionId: sqId,
+        answerText: 'Cố nộp câu trả lời qua API cũ để né đồng hồ thi thật.',
+      })
+    ).rejects.toMatchObject({ status: 409, code: 'USE_TIMED_ANSWER_ENDPOINT' });
+
+    await startQuestion(deps, 'user-1', created.sessionId, sqId);
 
     await expect(
       submitTimedAnswer(deps, 'user-2', created.sessionId, {
