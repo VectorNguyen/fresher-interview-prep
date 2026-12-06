@@ -1,9 +1,9 @@
 {
   "clips": {
-    "intro-vi": false,
-    "intro-en": false,
-    "outro-vi": false,
-    "outro-en": false
+    "intro-vi": true,
+    "intro-en": true,
+    "outro-vi": true,
+    "outro-en": true
   },
   "officeTvBackdrop": true
 }
