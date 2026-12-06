@@ -1032,13 +1032,13 @@ export function InterviewRoomPage() {
           <section
             data-testid="scene-tv"
             aria-label={`Màn hình TV câu hỏi ${currentQuestion.orderIndex}/${totalQuestions}`}
-            className="w-full max-w-3xl scene-zoom-enter"
+            className="w-full max-w-3xl lg:max-w-[52vw] lg:translate-x-[8%] scene-zoom-enter"
           >
-            {/* Realistic Wall-Mounted 4K TV Bezel projected directly on the real office slate wall */}
+            {/* Realistic Wall-Mounted 4K TV Bezel mounted cleanly on the dark slate office wall under the LED light */}
             <div className="relative rounded-[14px] bg-[#090D14] p-2 sm:p-3 shadow-[0_32px_90px_rgba(0,0,0,0.88),0_0_50px_rgba(37,99,235,0.14)] ring-1 ring-white/15">
               <div
                 data-testid="tv-question-screen"
-                className="relative overflow-hidden rounded-[8px] border border-slate-800/90 bg-gradient-to-br from-[#0F172A] via-[#0B1220] to-[#090E1A] p-5 sm:p-7 space-y-5"
+                className="relative overflow-hidden rounded-[8px] border border-slate-800/90 bg-gradient-to-br from-[#0F172A] via-[#0B1220] to-[#090E1A] p-5 sm:p-7 min-h-[300px] sm:min-h-[360px] flex flex-col justify-between gap-5"
               >
                 {/* Subtle glass TV screen sheen */}
                 <div
