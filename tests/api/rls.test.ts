@@ -660,4 +660,114 @@ describe('Supabase RLS & Privilege Revocation (AC-03 + V2 Security)', () => {
     expect(otherUserRead.error).toBeNull();
     expect(otherUserRead.data).toEqual([]);
   });
+
+  it('test_v3_timed_columns_and_exam_key_points_trigger_isolation', async () => {
+    // 1. CHECK constraint rejects invalid answer_seconds (20)
+    const badSec = await adminClient.from('interview_sessions').insert({
+      user_id: userAId,
+      role: 'frontend',
+      level: 'intern',
+      mode: 'exam',
+      language: 'vi',
+      target_question_count: 3,
+      answer_seconds: 20,
+      flow_version: 'v3',
+      status: 'in_progress',
+    });
+    expect(badSec.error).not.toBeNull();
+
+    // 2. Valid V3 exam session with answer_seconds = 45 & flow_version = 'v3' (use userBId since userAId has an earlier in_progress test session)
+    const { data: v3Exam, error: eErr } = await adminClient
+      .from('interview_sessions')
+      .insert({
+        user_id: userBId,
+        role: 'frontend',
+        level: 'intern',
+        mode: 'exam',
+        language: 'vi',
+        target_question_count: 3,
+        answer_seconds: 45,
+        flow_version: 'v3',
+        status: 'in_progress',
+      })
+      .select('id, answer_seconds, flow_version')
+      .single();
+    expect(eErr).toBeNull();
+    expect(v3Exam?.answer_seconds).toBe(45);
+    expect(v3Exam?.flow_version).toBe('v3');
+    createdSessionIds.push(v3Exam!.id as string);
+
+    const startedAt = new Date().toISOString();
+    const { data: sqExam, error: sqErr } = await adminClient
+      .from('session_questions')
+      .insert({
+        session_id: v3Exam!.id,
+        question_id: seedQuestionId,
+        order_index: 1,
+        status: 'in_progress',
+        question_started_at: startedAt,
+      })
+      .select('id')
+      .single();
+    expect(sqErr).toBeNull();
+
+    // 3. Trigger MUST block writing covered_key_points/missing_key_points while exam is in_progress
+    const blockedKp = await adminClient
+      .from('session_questions')
+      .update({ covered_key_points: [0, 1], missing_key_points: [2] })
+      .eq('id', sqExam!.id);
+    expect(blockedKp.error).not.toBeNull();
+
+    // 4. Voice turn is stored cleanly and isolated from User A
+    const { data: voiceTurn, error: tErr } = await adminClient
+      .from('turns')
+      .insert({
+        session_id: v3Exam!.id,
+        session_question_id: sqExam!.id,
+        turn_index: 1,
+        prompt_type: 'main',
+        prompt_text: 'Câu hỏi V3 có giờ',
+        user_answer: 'Bản chép lời giọng nói kiểm thử V3 đủ dài trên 10 ký tự.',
+        answer_source: 'voice',
+        grading_status: 'pending',
+      })
+      .select('id, answer_source')
+      .single();
+    expect(tErr).toBeNull();
+    expect(voiceTurn?.answer_source).toBe('voice');
+
+    // While exam is in_progress, RLS hides session_questions directly from client (only API returns safe fields)
+    const activeSq = await userBClient
+      .from('session_questions')
+      .select('id, question_started_at, covered_key_points, missing_key_points')
+      .eq('id', sqExam!.id);
+    expect(activeSq.error).toBeNull();
+    expect(activeSq.data).toEqual([]);
+
+    // Once completed, service_role can persist covered/missing_key_points and owner (User B) can read them; User A gets 0 rows
+    const { error: finErr } = await adminClient
+      .from('interview_sessions')
+      .update({ status: 'completed', completed_at: new Date().toISOString() })
+      .eq('id', v3Exam!.id);
+    expect(finErr).toBeNull();
+
+    const { error: kpOkErr } = await adminClient
+      .from('session_questions')
+      .update({ status: 'answered', covered_key_points: [0, 1], missing_key_points: [2] })
+      .eq('id', sqExam!.id);
+    expect(kpOkErr).toBeNull();
+
+    const ownerSq = await userBClient
+      .from('session_questions')
+      .select('id, question_started_at, covered_key_points, missing_key_points')
+      .eq('id', sqExam!.id);
+    expect(ownerSq.error).toBeNull();
+    expect(ownerSq.data).toHaveLength(1);
+    expect(ownerSq.data?.[0]?.covered_key_points).toEqual([0, 1]);
+    expect(ownerSq.data?.[0]?.missing_key_points).toEqual([2]);
+
+    const otherTurn = await userAClient.from('turns').select('id, answer_source').eq('id', voiceTurn!.id);
+    expect(otherTurn.error).toBeNull();
+    expect(otherTurn.data).toEqual([]);
+  });
 });
