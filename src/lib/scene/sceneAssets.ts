@@ -18,9 +18,10 @@ export interface SceneClipConfig {
 }
 
 export const SCENE_MANIFEST_URL = '/scene/manifest.json';
-export const PLACEHOLDER_INTERVIEWER_URL = '/scene/placeholder-interviewer.svg';
-export const PLACEHOLDER_OFFICE_TV_URL = '/scene/office-tv-placeholder.svg';
-export const REAL_OFFICE_TV_URL = '/scene/office-tv.jpg';
+export const PLACEHOLDER_INTERVIEWER_URL = '/scene/interviewer-intro.jpg';
+export const PLACEHOLDER_INTERVIEWER_OUTRO_URL = '/scene/interviewer-outro.jpg';
+export const PLACEHOLDER_OFFICE_TV_URL = '/scene/office-tv-backdrop.jpg';
+export const REAL_OFFICE_TV_URL = '/scene/office-tv-backdrop.jpg';
 
 export const DEFAULT_SCENE_MANIFEST: SceneManifest = {
   clips: {
@@ -72,7 +73,11 @@ export function getSceneClipConfig(
   return {
     key,
     videoUrl: `/scene/${key}.mp4`,
-    posterUrl: hasRealVideo ? `/scene/${key}-poster.jpg` : PLACEHOLDER_INTERVIEWER_URL,
+    posterUrl: hasRealVideo
+      ? `/scene/${key}-poster.jpg`
+      : kind === 'outro'
+        ? PLACEHOLDER_INTERVIEWER_OUTRO_URL
+        : PLACEHOLDER_INTERVIEWER_URL,
     hasRealVideo,
     durationHintSec: DURATION_HINT_SEC[kind],
     subtitles: SCENE_SUBTITLES[key],

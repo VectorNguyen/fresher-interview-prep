@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_SCENE_MANIFEST,
+  PLACEHOLDER_INTERVIEWER_OUTRO_URL,
   PLACEHOLDER_INTERVIEWER_URL,
   PLACEHOLDER_OFFICE_TV_URL,
+  REAL_OFFICE_TV_URL,
   getOfficeBackdropUrl,
   getSceneClipConfig,
   loadSceneManifest,
@@ -20,7 +22,7 @@ describe('src/lib/scene/sceneAssets (AC-V3-15)', () => {
 
     const outroEn = getSceneClipConfig('en', 'outro', DEFAULT_SCENE_MANIFEST);
     expect(outroEn.videoUrl).toBe('/scene/outro-en.mp4');
-    expect(outroEn.posterUrl).toBe(PLACEHOLDER_INTERVIEWER_URL);
+    expect(outroEn.posterUrl).toBe(PLACEHOLDER_INTERVIEWER_OUTRO_URL);
     expect(outroEn.hasRealVideo).toBe(false);
     expect(outroEn.subtitles.join(' ')).toMatch(/thank you/i);
   });
@@ -44,7 +46,7 @@ describe('src/lib/scene/sceneAssets (AC-V3-15)', () => {
     expect(introEn.hasRealVideo).toBe(false);
     expect(introEn.posterUrl).toBe(PLACEHOLDER_INTERVIEWER_URL);
 
-    expect(getOfficeBackdropUrl(manifest)).toBe('/scene/office-tv.jpg');
+    expect(getOfficeBackdropUrl(manifest)).toBe(REAL_OFFICE_TV_URL);
     expect(getOfficeBackdropUrl(DEFAULT_SCENE_MANIFEST)).toBe(PLACEHOLDER_OFFICE_TV_URL);
   });
 
