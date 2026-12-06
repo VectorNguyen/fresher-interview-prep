@@ -83,7 +83,4 @@ function localApiPlugin(): Plugin {
 
 export default defineConfig({
   plugins: [react(), localApiPlugin()],
-  worker: {
-    format: 'es',
-  },
 });

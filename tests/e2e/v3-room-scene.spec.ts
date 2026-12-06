@@ -26,10 +26,17 @@ test('Issue #78 (V3-05): Fullscreen Room Scene — Intro placeholder -> Skip -> 
   page,
 }) => {
   const consoleErrors: string[] = [];
+  const forbiddenRequests: string[] = [];
   page.on('console', (m) => {
     if (m.type() === 'error') consoleErrors.push(m.text());
   });
   page.on('pageerror', (e) => consoleErrors.push(e.message));
+  page.on('request', (req) => {
+    const url = req.url();
+    if (/\.glb|\.onnx|talkinghead|headaudio|piper|three\.module|AvatarPanel/i.test(url)) {
+      forbiddenRequests.push(url);
+    }
+  });
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await login(page, user!);
@@ -87,5 +94,6 @@ test('Issue #78 (V3-05): Fullscreen Room Scene — Intro placeholder -> Skip -> 
   await skipOutro.click();
 
   await expect(page).toHaveURL(/\/reports\/[0-9a-f-]{36}$/, { timeout: 20_000 });
+  expect(forbiddenRequests).toEqual([]);
   expect(consoleErrors).toEqual([]);
 });
