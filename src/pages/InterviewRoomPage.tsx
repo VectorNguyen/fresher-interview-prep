@@ -773,7 +773,7 @@ export function InterviewRoomPage() {
 
   return (
     <div
-      className="min-h-screen w-full bg-[#0F172A] text-slate-100 flex flex-col justify-between overflow-x-hidden"
+      className="relative min-h-screen w-full bg-[#0A0F1A] text-slate-100 flex flex-col justify-between overflow-x-hidden"
       data-testid="v3-interview-room"
       data-scene-kind={scene.kind}
     >
@@ -781,17 +781,89 @@ export function InterviewRoomPage() {
         <video aria-hidden="true" className="hidden" muted playsInline preload="auto" src={outroClip.videoUrl} />
       ) : null}
 
-      {/* Top studio bar */}
-      <header className="w-full px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-950/75 backdrop-blur-sm z-20">
+      {/* Full-bleed edge-to-edge background layer (fills 100% viewport — real office & interviewer) */}
+      <div className="fixed inset-0 z-0 overflow-hidden bg-[#0A0F1A]" aria-hidden="true">
+        {(scene.kind === 'intro' || scene.kind === 'outro') && activeClip ? (
+          <>
+            {activeClip.hasRealVideo ? (
+              <video
+                key={activeClip.key}
+                autoPlay
+                playsInline
+                poster={activeClip.posterUrl}
+                src={activeClip.videoUrl}
+                onEnded={() =>
+                  scene.kind === 'intro'
+                    ? dispatch({ type: 'INTRO_ENDED', reducedMotion: prefersReducedMotion() })
+                    : dispatch({ type: 'OUTRO_ENDED' })
+                }
+                className="w-full h-full object-cover object-center"
+              />
+            ) : (
+              <>
+                <img
+                  key={activeClip.key}
+                  src={activeClip.posterUrl}
+                  alt=""
+                  className="w-full h-full object-cover object-center scene-ken-burns"
+                />
+                <audio
+                  key={`audio-${activeClip.key}`}
+                  autoPlay
+                  src={activeClip.audioUrl}
+                  onEnded={() =>
+                    scene.kind === 'intro'
+                      ? dispatch({ type: 'INTRO_ENDED', reducedMotion: prefersReducedMotion() })
+                      : dispatch({ type: 'OUTRO_ENDED' })
+                  }
+                />
+              </>
+            )}
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/10 to-slate-950/50" />
+          </>
+        ) : scene.kind === 'transition_to_tv' ? (
+          <>
+            <img
+              src={officeBackdrop}
+              alt=""
+              className="absolute inset-0 w-full h-full object-cover object-center scene-tv-reveal"
+            />
+            <img
+              src={introClip.posterUrl}
+              alt=""
+              className="absolute inset-0 w-full h-full object-cover object-center scene-pan-to-tv"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-slate-950/20" />
+          </>
+        ) : (
+          <>
+            <img
+              src={officeBackdrop}
+              alt=""
+              className="w-full h-full object-cover object-center"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/45 via-slate-950/15 to-slate-950/55" />
+          </>
+        )}
+      </div>
+
+      {/* Top translucent studio HUD bar */}
+      <header className="relative z-20 w-full px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-slate-950/50 backdrop-blur-md">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex h-7 w-7 items-center justify-center rounded bg-white text-slate-950 font-mono text-xs font-bold">
             DM
           </span>
           <V2Badge tone={isPractice ? 'practice' : 'exam'}>{isPractice ? 'Ôn tập' : 'Thi thật'}</V2Badge>
           <V2Badge tone="neutral">{language.toUpperCase()}</V2Badge>
-          <span className="text-xs text-slate-300 hidden sm:inline">
+          <span className="text-xs text-slate-200 hidden sm:inline">
             {ROLE_LABELS[data.session.role]} · {LEVEL_LABELS[data.session.level]}
           </span>
+          {(scene.kind === 'intro' || scene.kind === 'outro') ? (
+            <span className="hidden md:inline-flex items-center gap-1.5 rounded-full bg-slate-950/70 border border-white/15 px-2.5 py-0.5 text-[11px] font-mono tracking-wide text-slate-100">
+              <span className="h-2 w-2 rounded-full bg-red-500 animate-pulse" aria-hidden="true" />
+              <span>{language === 'en' ? 'INTERVIEW ROOM · LIVE' : 'PHÒNG PHỎNG VẤN · TRỰC TIẾP'}</span>
+            </span>
+          ) : null}
         </div>
 
         <div className="flex items-center gap-2">
@@ -802,7 +874,7 @@ export function InterviewRoomPage() {
             type="button"
             aria-label="Bật hoặc tắt phụ đề video (phím C)"
             onClick={() => dispatch({ type: 'TOGGLE_SUBTITLES' })}
-            className="min-h-[36px] rounded-md border border-slate-700 bg-slate-900/90 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="min-h-[36px] rounded-md border border-white/15 bg-slate-950/65 px-2.5 py-1 text-xs font-medium text-slate-100 hover:bg-slate-900/90 focus:outline-none focus:ring-2 focus:ring-blue-500"
             aria-pressed={scene.showSubtitles}
           >
             {scene.showSubtitles ? 'Phụ đề: Bật (C)' : 'Phụ đề: Tắt (C)'}
@@ -811,82 +883,42 @@ export function InterviewRoomPage() {
             type="button"
             aria-label={isFullscreen ? 'Thoát toàn màn hình (phím F)' : 'Mở toàn màn hình (phím F)'}
             onClick={toggleFullscreen}
-            className="min-h-[36px] rounded-md border border-slate-700 bg-slate-900/90 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="min-h-[36px] rounded-md border border-white/15 bg-slate-950/65 px-2.5 py-1 text-xs font-medium text-slate-100 hover:bg-slate-900/90 focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
             {isFullscreen ? 'Thoát toàn màn hình (F)' : 'Toàn màn hình (F)'}
           </button>
         </div>
       </header>
 
-      {/* Main stage */}
-      <main className="flex-1 flex items-center justify-center p-4 sm:p-6">
+      {/* Main foreground stage overlaid directly over the full-bleed office room */}
+      <main
+        className={`relative z-10 flex-1 flex flex-col items-center p-4 sm:p-6 ${
+          scene.kind === 'intro' || scene.kind === 'outro' ? 'justify-end' : 'justify-center'
+        }`}
+      >
         {(scene.kind === 'intro' || scene.kind === 'outro') && activeClip ? (
           <section
             data-testid={scene.kind === 'intro' ? 'scene-intro' : 'scene-outro'}
             aria-label={scene.kind === 'intro' ? 'Lời chào phỏng vấn' : 'Lời cảm ơn kết thúc phỏng vấn'}
-            className="w-full max-w-5xl space-y-4"
+            className="mt-auto w-full max-w-4xl space-y-3 pb-2 sm:pb-4"
           >
-            <div className="relative aspect-video w-full rounded-2xl overflow-hidden border border-slate-700/80 bg-slate-950 shadow-2xl">
-              {activeClip.hasRealVideo ? (
-                <video
-                  key={activeClip.key}
-                  autoPlay
-                  playsInline
-                  poster={activeClip.posterUrl}
-                  src={activeClip.videoUrl}
-                  onEnded={() =>
-                    scene.kind === 'intro'
-                      ? dispatch({ type: 'INTRO_ENDED', reducedMotion: prefersReducedMotion() })
-                      : dispatch({ type: 'OUTRO_ENDED' })
-                  }
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <>
-                  <img
-                    key={activeClip.key}
-                    src={activeClip.posterUrl}
-                    alt={scene.kind === 'intro' ? 'Người phỏng vấn chào mừng' : 'Người phỏng vấn cảm ơn'}
-                    className="w-full h-full object-cover scene-ken-burns"
-                  />
-                  <audio
-                    key={`audio-${activeClip.key}`}
-                    autoPlay
-                    src={activeClip.audioUrl}
-                    onEnded={() =>
-                      scene.kind === 'intro'
-                        ? dispatch({ type: 'INTRO_ENDED', reducedMotion: prefersReducedMotion() })
-                        : dispatch({ type: 'OUTRO_ENDED' })
-                    }
-                  />
-                </>
-              )}
-
-              {/* Subtle cinematic studio vignette & live camera badge */}
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-slate-950/30" />
-              <div className="absolute top-3.5 left-3.5 flex items-center gap-2 rounded-full bg-slate-950/75 backdrop-blur-md border border-slate-700/70 px-3 py-1 text-[11px] font-mono tracking-wide text-slate-200">
-                <span className="h-2 w-2 rounded-full bg-red-500 animate-pulse" aria-hidden="true" />
-                <span>{language === 'en' ? 'INTERVIEW ROOM · LIVE' : 'PHÒNG PHỎNG VẤN · TRỰC TIẾP'}</span>
+            {scene.showSubtitles ? (
+              <div
+                role="status"
+                aria-live="polite"
+                className="rounded-xl bg-slate-950/75 backdrop-blur-md border border-white/15 px-5 py-3.5 text-sm sm:text-base text-slate-50 leading-relaxed shadow-2xl"
+              >
+                {activeClip.subtitles[
+                  Math.min(
+                    subtitleState.kind === scene.kind ? subtitleState.idx : 0,
+                    activeClip.subtitles.length - 1
+                  )
+                ]}
               </div>
+            ) : null}
 
-              {scene.showSubtitles ? (
-                <div
-                  role="status"
-                  aria-live="polite"
-                  className="absolute inset-x-4 bottom-4 rounded-xl bg-slate-950/80 backdrop-blur-md border border-slate-700/70 px-4 py-3 text-sm sm:text-base text-slate-50 leading-relaxed shadow-lg"
-                >
-                  {activeClip.subtitles[
-                    Math.min(
-                      subtitleState.kind === scene.kind ? subtitleState.idx : 0,
-                      activeClip.subtitles.length - 1
-                    )
-                  ]}
-                </div>
-              ) : null}
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs text-slate-400">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-950/60 backdrop-blur-md border border-white/10 px-4 py-2.5">
+              <p className="text-xs sm:text-sm text-slate-200">
                 {scene.kind === 'intro'
                   ? `Buổi phỏng vấn gồm ${totalQuestions} câu hỏi · ${limitSec} giây/câu.`
                   : finishReady
@@ -939,31 +971,17 @@ export function InterviewRoomPage() {
           <section
             data-testid="scene-transition"
             aria-label="Chuyển cảnh sang màn hình câu hỏi"
-            className="w-full max-w-5xl"
+            className="flex items-center justify-center"
           >
-            <div className="relative aspect-video w-full rounded-2xl overflow-hidden border border-slate-700/80 bg-slate-950 shadow-2xl">
-              <img
-                src={officeBackdrop}
-                alt="Màn hình TV câu hỏi trong phòng họp"
-                className="absolute inset-0 w-full h-full object-cover scene-tv-reveal"
-              />
-              <img
-                src={introClip.posterUrl}
-                alt="Chuyển góc máy sang màn hình TV"
-                className="absolute inset-0 w-full h-full object-cover scene-pan-to-tv"
-              />
-              <div className="absolute inset-0 flex items-center justify-center bg-slate-950/25">
-                <span className="rounded-full bg-slate-950/85 backdrop-blur-md border border-slate-700/80 px-4 py-2 text-xs sm:text-sm font-medium text-slate-100 shadow-lg">
-                  Đang phóng vào màn hình câu hỏi 1/{totalQuestions}...
-                </span>
-              </div>
-            </div>
+            <span className="rounded-full bg-slate-950/80 backdrop-blur-md border border-white/15 px-5 py-2.5 text-xs sm:text-sm font-medium text-slate-100 shadow-2xl">
+              Đang phóng vào màn hình TV câu hỏi 1/{totalQuestions}...
+            </span>
           </section>
         ) : scene.kind === 'question' && practiceSolution ? (
           <section
             data-testid="practice-solution-card"
             aria-label="Lời giải tham khảo chế độ Ôn tập"
-            className="w-full max-w-3xl rounded-2xl border border-emerald-700/60 bg-slate-950/95 p-5 sm:p-7 shadow-2xl space-y-5"
+            className="w-full max-w-3xl rounded-2xl border-[6px] sm:border-[8px] border-[#0E131B] ring-1 ring-emerald-500/40 bg-slate-950/94 backdrop-blur-md p-5 sm:p-7 shadow-[0_28px_80px_rgba(0,0,0,0.85)] space-y-5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
               <div className="flex flex-wrap items-center gap-2">
@@ -1014,22 +1032,22 @@ export function InterviewRoomPage() {
           <section
             data-testid="scene-tv"
             aria-label={`Màn hình TV câu hỏi ${currentQuestion.orderIndex}/${totalQuestions}`}
-            className="w-full max-w-5xl scene-zoom-enter"
+            className="w-full max-w-3xl scene-zoom-enter"
           >
-            <div
-              className="relative w-full rounded-2xl overflow-hidden border border-slate-700/80 shadow-2xl p-4 sm:p-10"
-              style={{
-                backgroundImage: `linear-gradient(rgba(15, 23, 42, 0.34), rgba(15, 23, 42, 0.56)), url(${officeBackdrop})`,
-                backgroundSize: 'cover',
-                backgroundPosition: 'center',
-              }}
-            >
+            {/* Realistic Wall-Mounted 4K TV Bezel projected directly on the real office slate wall */}
+            <div className="relative rounded-[14px] bg-[#090D14] p-2 sm:p-3 shadow-[0_32px_90px_rgba(0,0,0,0.88),0_0_50px_rgba(37,99,235,0.14)] ring-1 ring-white/15">
               <div
                 data-testid="tv-question-screen"
-                className="relative mx-auto max-w-3xl rounded-xl border-[3px] border-slate-800 ring-1 ring-slate-500/40 bg-slate-950/92 backdrop-blur-sm p-5 sm:p-7 shadow-[0_24px_60px_rgba(0,0,0,0.65)] space-y-5"
+                className="relative overflow-hidden rounded-[8px] border border-slate-800/90 bg-gradient-to-br from-[#0F172A] via-[#0B1220] to-[#090E1A] p-5 sm:p-7 space-y-5"
               >
+                {/* Subtle glass TV screen sheen */}
+                <div
+                  className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-white/[0.04] to-transparent"
+                  aria-hidden="true"
+                />
+
                 {/* TV Header: Question index, Skill, AI badge, Countdown clock */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+                <div className="relative flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/90 pb-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-xs font-semibold uppercase tracking-wider text-blue-400">
                       Câu {currentQuestion.orderIndex}/{totalQuestions}
@@ -1057,7 +1075,7 @@ export function InterviewRoomPage() {
                 </div>
 
                 {/* Question prompt */}
-                <h1 className="text-lg sm:text-2xl font-semibold text-white leading-snug">
+                <h1 className="relative text-lg sm:text-2xl font-semibold text-white leading-snug">
                   {currentQuestion.promptText}
                 </h1>
 
@@ -1135,7 +1153,7 @@ export function InterviewRoomPage() {
                   ) : (
                     <div
                       data-testid="mic-meter"
-                      className="rounded-xl border border-slate-700 bg-slate-900/90 p-4 space-y-3"
+                      className="rounded-xl border border-slate-700/80 bg-slate-900/85 p-4 space-y-3"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
@@ -1172,18 +1190,27 @@ export function InterviewRoomPage() {
                   )
                 ) : null}
               </div>
+
+              {/* TV bottom bezel chin + power LED */}
+              <div className="flex items-center justify-between px-3 pt-1.5 pb-0.5 text-[10px] font-mono tracking-[0.22em] text-slate-600 select-none" aria-hidden="true">
+                <span>HDMI 1 · LIVE</span>
+                <span>DEVMOCK 4K</span>
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.9)]" />
+              </div>
             </div>
           </section>
         ) : (
-          <div className="text-sm text-slate-300">Đang chuyển tới bảng kết quả...</div>
+          <div className="text-sm text-slate-200 bg-slate-950/75 px-4 py-2 rounded-lg backdrop-blur-md">
+            Đang chuyển tới bảng kết quả...
+          </div>
         )}
       </main>
 
-      {/* Bottom Function Key Bar (Section 3.4) */}
+      {/* Bottom Function Key Bar (Section 3.4) docked cleanly over the oak conference desk */}
       {scene.kind === 'question' && currentQuestion && !practiceSolution ? (
         <footer
           aria-label="Thanh phím chức năng phòng phỏng vấn"
-          className="w-full px-4 sm:px-6 py-3 border-t border-slate-800 bg-slate-950/90 backdrop-blur-sm"
+          className="relative z-20 w-full px-4 sm:px-6 py-3 border-t border-white/10 bg-slate-950/75 backdrop-blur-md"
         >
           <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
