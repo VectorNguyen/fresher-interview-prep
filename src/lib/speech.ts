@@ -51,10 +51,15 @@ interface UtteranceLike {
   onerror: (() => void) | null;
 }
 
+interface VoiceLike {
+  lang: string;
+  name?: string;
+}
+
 interface SynthesisLike {
   speak(utterance: UtteranceLike): void;
   cancel(): void;
-  getVoices?(): Array<{ lang: string }>;
+  getVoices?(): VoiceLike[];
 }
 
 export interface SpeechWindow {
@@ -173,6 +178,25 @@ export function micStatus(state: RecognitionState): { showButton: boolean; notic
 
 // --- 🔊 Đọc câu hỏi ---------------------------------------------------------
 
+function pickBestVoice(voices: VoiceLike[], lang: string): VoiceLike | undefined {
+  const targetNorm = lang.replace('_', '-').toLowerCase();
+  const targetPrefix = targetNorm.split('-')[0];
+  const matches = voices.filter((v) => {
+    const norm = v.lang.replace('_', '-').toLowerCase();
+    return norm === targetNorm || norm.startsWith(`${targetPrefix}-`) || norm === targetPrefix;
+  });
+  if (matches.length === 0) return undefined;
+
+  const score = (v: VoiceLike): number => {
+    const name = (v.name ?? '').toLowerCase();
+    let s = v.lang.replace('_', '-').toLowerCase() === targetNorm ? 10 : 5;
+    if (/natural|neural|google/i.test(name)) s += 20;
+    if (/namminh|hoaimy|linh|an\b/i.test(name)) s += 10;
+    return s;
+  };
+  return matches.slice().sort((a, b) => score(b) - score(a))[0];
+}
+
 export function createSynthesisController(win: SpeechWindow) {
   const synth = win.speechSynthesis;
   const Utterance = win.SpeechSynthesisUtterance;
@@ -184,14 +208,16 @@ export function createSynthesisController(win: SpeechWindow) {
     speak(text: string, onEnd?: () => void, lang: string = SPEECH_LANG) {
       if (!synth || !Utterance) return;
       synth.cancel();
+      const voices = synth.getVoices?.() ?? [];
+      const voice = pickBestVoice(voices, lang);
+      // Nếu trình duyệt đã nạp danh sách giọng mà hoàn toàn KHÔNG có giọng khớp ngôn ngữ (vd Chrome Windows thiếu giọng vi-VN),
+      // không đọc bằng giọng tiếng Anh mặc định gây giọng nước ngoài khó nghe.
+      if (voices.length > 0 && !voice) {
+        onEnd?.();
+        return;
+      }
       const utter = new Utterance(text);
       utter.lang = lang;
-      const targetNorm = lang.replace('_', '-').toLowerCase();
-      const targetPrefix = targetNorm.split('-')[0];
-      const voices = synth.getVoices?.() ?? [];
-      const voice =
-        voices.find((v) => v.lang.replace('_', '-').toLowerCase() === targetNorm) ??
-        voices.find((v) => v.lang.replace('_', '-').toLowerCase().startsWith(`${targetPrefix}-`));
       if (voice) utter.voice = voice;
       utter.onend = () => onEnd?.();
       utter.onerror = () => onEnd?.();
