@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import type {
+  AnswerSeconds,
+  AnswerSource,
   CitationStatus,
   Criterion,
   FinishMode,
+  FlowVersion,
   InterviewLanguage,
   Level,
   QuestionSource,
@@ -41,6 +44,8 @@ import {
   LOW_CONFIDENCE_QUESTION_TEXT,
   SKIPPED_QUESTION_TEXT,
   describeEvidence,
+  formatDurationVN,
+  hasGradingQuestions,
   questionScore100Text,
 } from '../lib/reportLogic';
 
@@ -78,6 +83,11 @@ interface ApiReportQuestion {
   finalScore100: number | null;
   criteria: { accuracy: number; structure: number; examples: number } | null;
   criteria100: { accuracy: number; structure: number; examples: number } | null;
+  coveredKeyPoints?: string[];
+  missingKeyPoints?: string[];
+  transcript?: string | null;
+  answerSource?: AnswerSource | null;
+  gradingState?: 'graded' | 'grading' | 'ungraded';
   evidence: ApiReportEvidence[];
   referenceAnswer: { keyPoints: string[]; sampleAnswer: string | null } | null;
   turns: ApiReportTurn[];
@@ -92,6 +102,8 @@ interface ApiReportPayload {
     language: InterviewLanguage;
     selectedSkills: string[];
     targetQuestionCount: TargetQuestionCount;
+    answerSeconds?: AnswerSeconds | null;
+    flowVersion?: FlowVersion;
     answeredCount: number;
     status: Extract<SessionStatus, 'completed' | 'ended_early' | 'grading_failed'>;
     finishMode: FinishMode | null;
@@ -154,6 +166,28 @@ export function ReportPage() {
       active = false;
     };
   }, [loadReport]);
+
+  // Bounded auto-poll (max 6 x 3s) if any question is still in `grading` state (AC-V3-12)
+  const isGradingPending = state.kind === 'ok' && hasGradingQuestions(state.data.questions);
+  useEffect(() => {
+    if (!isGradingPending) return;
+    let polls = 0;
+    let active = true;
+    const timer = window.setInterval(() => {
+      polls += 1;
+      if (polls > 6) {
+        window.clearInterval(timer);
+        return;
+      }
+      void loadReport().then((next) => {
+        if (active) setState(next);
+      });
+    }, 3000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [isGradingPending, loadReport]);
 
   const retry = () => {
     setState({ kind: 'loading' });
@@ -326,9 +360,16 @@ function ReportContent({
                 label="Tỷ lệ hoàn thành"
                 value={`${session.answeredCount}/${session.targetQuestionCount} câu`}
                 sub={
-                  session.validCitationRatio !== null
-                    ? `Trích dẫn hợp lệ: ${Math.round(session.validCitationRatio * 100)}%`
-                    : undefined
+                  [
+                    formatDurationVN(session.startedAt, session.completedAt) !== '--'
+                      ? `Thời gian: ${formatDurationVN(session.startedAt, session.completedAt)}`
+                      : null,
+                    session.validCitationRatio !== null
+                      ? `Trích dẫn: ${Math.round(session.validCitationRatio * 100)}%`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ') || undefined
                 }
               />
             </div>
@@ -397,6 +438,8 @@ function ReportContent({
                       <span>Đã dùng gợi ý</span>
                     </V2Badge>
                   ) : null}
+                  {q.answerSource === 'voice' ? <V2Badge tone="neutral">Trả lời bằng giọng</V2Badge> : null}
+                  {q.gradingState === 'grading' ? <V2Badge tone="warning">Đang chấm điểm...</V2Badge> : null}
                 </div>
                 {!isFailed ? (
                   <span className="font-mono text-sm font-bold text-ink">
@@ -450,6 +493,65 @@ function ReportContent({
                       })}
                     </div>
                   </>
+                ) : null}
+
+                {/* V3 Covered / Missing Key Points (✔ Làm được / ✘ Chưa được — AC-V3-12) */}
+                {!isFailed &&
+                ((q.coveredKeyPoints && q.coveredKeyPoints.length > 0) ||
+                  (q.missingKeyPoints && q.missingKeyPoints.length > 0)) ? (
+                  <div
+                    data-testid="v3-keypoint-breakdown"
+                    className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+                  >
+                    <div className="rounded-lg border border-practice-border bg-practice-subtle/40 p-3.5 space-y-2">
+                      <h3 className="text-xs font-semibold uppercase tracking-wide text-practice">
+                        ✔ Làm được ({q.coveredKeyPoints?.length ?? 0})
+                      </h3>
+                      {q.coveredKeyPoints && q.coveredKeyPoints.length > 0 ? (
+                        <ul className="space-y-1 text-xs sm:text-sm text-ink">
+                          {q.coveredKeyPoints.map((pt) => (
+                            <li key={pt} className="flex items-start gap-1.5">
+                              <span className="text-practice font-bold shrink-0">✔</span>
+                              <span>{pt}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-xs text-ink-subtle italic">Chưa nêu được ý chính nào.</p>
+                      )}
+                    </div>
+
+                    <div className="rounded-lg border border-danger/25 bg-danger/5 p-3.5 space-y-2">
+                      <h3 className="text-xs font-semibold uppercase tracking-wide text-danger">
+                        ✘ Chưa được ({q.missingKeyPoints?.length ?? 0})
+                      </h3>
+                      {q.missingKeyPoints && q.missingKeyPoints.length > 0 ? (
+                        <ul className="space-y-1 text-xs sm:text-sm text-ink">
+                          {q.missingKeyPoints.map((pt) => (
+                            <li key={pt} className="flex items-start gap-1.5">
+                              <span className="text-danger font-bold shrink-0">✘</span>
+                              <span>{pt}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-xs text-ink-subtle italic">Đã bao phủ đủ các ý chính.</p>
+                      )}
+                    </div>
+                  </div>
+                ) : null}
+
+                {/* V3 Transcript block */}
+                {q.transcript ? (
+                  <div
+                    data-testid="v3-transcript"
+                    className="rounded-lg border border-hairline bg-surface-subtle p-3.5 space-y-1.5"
+                  >
+                    <p className="text-xs font-semibold uppercase tracking-wide text-ink-secondary">
+                      Bản chép lời câu trả lời {q.answerSource === 'voice' ? '(giọng nói)' : '(văn bản)'}
+                    </p>
+                    <p className="text-sm text-ink whitespace-pre-wrap leading-relaxed">{q.transcript}</p>
+                  </div>
                 ) : null}
 
                 {/* Reference Answer (shown for BOTH answered and skipped questions when finished — AC-V2-12/13) */}

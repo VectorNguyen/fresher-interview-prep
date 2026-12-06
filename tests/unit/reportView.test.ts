@@ -5,6 +5,8 @@ import {
   UNVERIFIED_TEXT,
   citationBanner,
   describeEvidence,
+  formatDurationVN,
+  hasGradingQuestions,
   isQuestionLowConfidence,
   questionScore100Text,
   questionScoreText,
@@ -200,5 +202,19 @@ describe('turnsByQuestion (mục mở rộng lượt hỏi-đáp gốc)', () => 
     };
     expect(turnsByQuestion(view).q1.map((t) => t.id)).toEqual(['t1', 't2']);
     expect(turnsByQuestion(null)).toEqual({});
+  });
+});
+
+describe('V3 report helpers (formatDurationVN, hasGradingQuestions — AC-V3-12)', () => {
+  it('formats elapsed session duration cleanly in Vietnamese', () => {
+    expect(formatDurationVN('2026-12-06T10:00:00Z', '2026-12-06T10:02:15Z')).toBe('2 phút 15 giây');
+    expect(formatDurationVN('2026-12-06T10:00:00Z', '2026-12-06T10:00:45Z')).toBe('45 giây');
+    expect(formatDurationVN('2026-12-06T10:00:00Z', '2026-12-06T10:03:00Z')).toBe('3 phút');
+    expect(formatDurationVN('2026-12-06T10:00:00Z', null)).toBe('--');
+  });
+
+  it('detects whether any question is still in grading state', () => {
+    expect(hasGradingQuestions([{ gradingState: 'graded' }, { gradingState: 'grading' }])).toBe(true);
+    expect(hasGradingQuestions([{ gradingState: 'graded' }, { gradingState: 'ungraded' }])).toBe(false);
   });
 });

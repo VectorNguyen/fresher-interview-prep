@@ -57,3 +57,21 @@ export function turnsByQuestion(view: SessionView | null): Record<string, TurnVi
   }
   return result;
 }
+
+/** Định dạng thời gian làm buổi phỏng vấn (vd "2 phút 15 giây", "45 giây"). */
+export function formatDurationVN(startedAt: string | null | undefined, completedAt: string | null | undefined): string {
+  if (!startedAt || !completedAt) return '--';
+  const start = Date.parse(startedAt);
+  const end = Date.parse(completedAt);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return '--';
+  const totalSec = Math.round((end - start) / 1000);
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  if (mins === 0) return `${secs} giây`;
+  if (secs === 0) return `${mins} phút`;
+  return `${mins} phút ${secs} giây`;
+}
+
+export function hasGradingQuestions(questions: ReadonlyArray<{ gradingState?: string }>): boolean {
+  return questions.some((q) => q.gradingState === 'grading');
+}

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CUSTOM_SKILL_MAX_LENGTH, MAX_SELECTED_SKILLS } from '../../shared/skills';
+import { ANSWER_SECONDS_OPTIONS, DEFAULT_ANSWER_SECONDS } from '../../shared/timer';
 import type {
+  AnswerSeconds,
   InterviewLanguage,
   Level,
   Role,
@@ -41,7 +43,7 @@ export function SetupPage() {
   const [count, setCount] = useState<TargetQuestionCount>(DEFAULT_QUESTION_COUNT);
   const [mode, setMode] = useState<SessionMode>('practice');
   const [language, setLanguage] = useState<InterviewLanguage>('vi');
-  const [avatarEnabled, setAvatarEnabled] = useState(true);
+  const [answerSeconds, setAnswerSeconds] = useState<AnswerSeconds>(DEFAULT_ANSWER_SECONDS);
 
   const [curatedSkills, setCuratedSkills] = useState<CuratedSkillRow[]>([]);
   const [selectedSkills, setSelectedSkills] = useState<SelectedSkillInput[]>(() => buildSuggestedSkills('fullstack'));
@@ -168,7 +170,7 @@ export function SetupPage() {
           mode,
           language,
           skills: selectedSkills,
-          answerSeconds: 60,
+          answerSeconds,
           flowVersion: 'v3',
         },
       });
@@ -546,25 +548,25 @@ export function SetupPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <span className="block text-sm font-semibold text-ink">Avatar 3D &amp; Giọng đọc</span>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={avatarEnabled}
-                    onClick={() => setAvatarEnabled((prev) => !prev)}
-                    className="w-full min-h-[44px] rounded-md border border-hairline-strong px-3.5 py-2 flex items-center justify-between gap-2 text-sm hover:bg-surface-subtle"
-                  >
-                    <span className="font-medium text-ink text-left">
-                      {avatarEnabled ? 'Đang bật (Piper TTS + Lip-sync)' : 'Đang tắt (dùng 🔊/🎤 nhẹ)'}
-                    </span>
-                    <span
-                      className={`inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors ${
-                        avatarEnabled ? 'bg-accent justify-end' : 'bg-surface-strong justify-start'
-                      }`}
-                    >
-                      <span className="h-4 w-4 rounded-full bg-white shadow-xs" />
-                    </span>
-                  </button>
+                  <span className="block text-sm font-semibold text-ink">Thời gian trả lời / câu</span>
+                  <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Thời gian trả lời">
+                    {ANSWER_SECONDS_OPTIONS.map((sec) => (
+                      <button
+                        key={sec}
+                        type="button"
+                        role="radio"
+                        aria-checked={answerSeconds === sec}
+                        onClick={() => setAnswerSeconds(sec)}
+                        className={`min-h-[44px] rounded-md border font-mono text-sm font-semibold transition-colors ${
+                          answerSeconds === sec
+                            ? 'bg-ink text-white border-ink'
+                            : 'bg-card text-ink border-hairline-strong hover:bg-surface-subtle'
+                        }`}
+                      >
+                        {sec} giây
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
@@ -597,10 +599,14 @@ export function SetupPage() {
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-ink-secondary">Avatar 3D</dt>
-                  <dd className="font-medium text-ink">{avatarEnabled ? 'Bật (lazy-load)' : 'Tắt'}</dd>
+                  <dt className="text-ink-secondary">Thời gian / câu</dt>
+                  <dd className="font-mono font-medium text-ink">{answerSeconds} giây</dd>
                 </div>
               </dl>
+
+              <p className="text-xs text-ink-secondary leading-relaxed bg-accent-subtle/60 border border-accent/20 rounded-md p-3">
+                Phòng phỏng vấn sẽ mở toàn màn hình và ghi âm bằng micro (nếu không cấp quyền micro, hệ thống tự chuyển sang ô gõ chữ).
+              </p>
 
               <p className="text-xs text-ink-secondary leading-relaxed bg-surface-subtle border border-hairline rounded-md p-3">
                 {AI_DISCLAIMER_TEXT}
