@@ -4,7 +4,7 @@ import { AuthProvider } from './contexts/AuthContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AuthPage } from './pages/AuthPage';
 import { SetupPage } from './pages/SetupPage';
-import { InterviewPage } from './pages/InterviewPage';
+import { InterviewRoomPage } from './pages/InterviewRoomPage';
 import { ReportPage } from './pages/ReportPage';
 import { HistoryPage } from './pages/HistoryPage';
 
@@ -31,7 +31,7 @@ export function App() {
             path="/sessions/:id"
             element={
               <ProtectedRoute>
-                <InterviewPage />
+                <InterviewRoomPage />
               </ProtectedRoute>
             }
           />

@@ -1,4 +1,6 @@
 import type {
+  AnswerSeconds,
+  FlowVersion,
   InterviewLanguage,
   Level,
   Role,
@@ -118,6 +120,8 @@ export interface CreateSessionRequestPayload {
   mode: SessionMode;
   language: InterviewLanguage;
   skills: SelectedSkillInput[];
+  answerSeconds?: AnswerSeconds;
+  flowVersion?: FlowVersion;
 }
 
 export interface HintApiResponse {

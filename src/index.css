@@ -99,3 +99,24 @@
     @apply animate-pulse rounded-md bg-surface-strong;
   }
 }
+
+@keyframes sceneZoomToTv {
+  0% {
+    opacity: 0.72;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.scene-zoom-enter {
+  animation: sceneZoomToTv 450ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-zoom-enter {
+    animation: none;
+  }
+}
