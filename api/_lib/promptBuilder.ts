@@ -99,6 +99,7 @@ export function buildGradingPrompt(params: BuildGradingPromptParams): BuiltPromp
     '- Chỉ được đặt missing_content = true (và quote = "") khi điểm của tiêu chí đó là 0 hoặc 1 do ứng viên hoàn toàn thiếu nội dung tương ứng (ví dụ không đưa bất kỳ ví dụ nào). Nếu điểm >= 2, BẮT BUỘC missing_content = false và phải có quote nguyên văn.',
     `- Số lượt follow-up đã hỏi trước lượt này: ${params.followupCount}/2. Nếu đã là 2 hoặc câu trả lời đã đầy đủ rõ ràng thì đặt next_action = "next_question" và follow_up_question = null.`,
     `- Trạng thái đã nhắc lạc đề trước đó: ${params.offTopicWarned ? 'ĐÃ NHẮC' : 'CHƯA NHẮC'}. Nếu câu trả lời lạc đề/vô nghĩa: đặt is_off_topic = true; nếu CHƯA NHẮC và followupCount < 2 thì nhắc ngắn gọn quay lại trọng tâm qua follow_up_question; nếu ĐÃ NHẮC thì đặt next_action = "next_question" và follow_up_question = null.`,
+    '- BẮT BUỘC điền covered_key_points (mảng chỉ số 0-based của các key_points ứng viên đã nêu đúng) và missing_key_points (mảng chỉ số 0-based của các key_points ứng viên còn thiếu hoặc nêu sai).',
     '- Chỉ trả về đúng JSON hợp lệ theo responseSchema.',
   ].join('\n');
 

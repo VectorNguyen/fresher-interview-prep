@@ -232,6 +232,8 @@ export interface FinalizeQuestionInput {
   structure: number;
   examples: number;
   lowCitationConfidence: boolean;
+  coveredKeyPoints?: number[] | null;
+  missingKeyPoints?: number[] | null;
 }
 
 export async function finalizeAndPersistSessionScores(params: {
@@ -289,6 +291,8 @@ export async function finalizeAndPersistSessionScores(params: {
       final_examples: finalExamples,
       final_score: finalScore,
       low_citation_confidence: isAnswered ? q.lowCitationConfidence : false,
+      ...(isAnswered && q.coveredKeyPoints !== undefined ? { covered_key_points: q.coveredKeyPoints } : {}),
+      ...(isAnswered && q.missingKeyPoints !== undefined ? { missing_key_points: q.missingKeyPoints } : {}),
     });
   }
 
@@ -413,6 +417,8 @@ async function persistForcedGrading(
       aiNextAction: a.result.next_action,
       isOffTopic: a.result.is_off_topic,
       latencyMs: a.latencyMs,
+      coveredKeyPoints: a.result.covered_key_points ?? null,
+      missingKeyPoints: a.result.missing_key_points ?? null,
     }))
   );
   const finalAttempt = graded.attempts.find((a) => a.isFinalForQuestion) ?? graded.attempts[graded.attempts.length - 1];

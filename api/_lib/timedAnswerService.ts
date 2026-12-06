@@ -363,3 +363,46 @@ export async function submitTimedAnswer(
       : {}),
   };
 }
+
+/**
+ * GET /api/sessions/:id/solution?sessionQuestionId=<uuid>|order=<n>
+ * Trả lời giải (sampleAnswer + keyPoints) CHỈ KHI:
+ * 1) Đúng chủ sở hữu (404 nếu sai)
+ * 2) Buổi ở chế độ practice (403 nếu exam)
+ * 3) Câu đã nộp hoặc bỏ qua (409 nếu pending/in_progress)
+ * 0 lần gọi Gemini.
+ */
+export async function getPracticeSolution(
+  deps: ServiceDeps,
+  userId: string,
+  sessionId: string,
+  selector: { sessionQuestionId?: string; orderIndex?: number }
+): Promise<PracticeSolutionPayload & { sessionQuestionId: string; orderIndex: number }> {
+  const session = await loadOwnedSession(deps.repo, userId, sessionId);
+  if (session.mode !== 'practice') {
+    throw new ApiError('FORBIDDEN_IN_EXAM', 'Chế độ Thi thật không cho phép xem lời giải trong buổi phỏng vấn.', 403);
+  }
+
+  const questions = await deps.repo.listSessionQuestions(sessionId);
+  const sq = selector.sessionQuestionId
+    ? questions.find((q) => q.id === selector.sessionQuestionId)
+    : selector.orderIndex !== undefined
+      ? questions.find((q) => q.orderIndex === selector.orderIndex)
+      : undefined;
+
+  if (!sq) {
+    throw new ApiError('QUESTION_NOT_FOUND', 'Không tìm thấy câu hỏi trong buổi phỏng vấn.', 404);
+  }
+  if (sq.status === 'pending' || sq.status === 'in_progress') {
+    throw new ApiError('QUESTION_NOT_SUBMITTED', 'Chỉ xem được lời giải sau khi đã trả lời hoặc bỏ qua câu hỏi.', 409);
+  }
+
+  const knowledge = resolveKnowledgeForLanguage(await deps.repo.getQuestionKnowledge(sq.questionId), session.language);
+  return {
+    sessionQuestionId: sq.id,
+    orderIndex: sq.orderIndex,
+    keyPoints: knowledge.keyPoints,
+    sampleAnswer: knowledge.sampleAnswer,
+    hintUsed: sq.hintUsed,
+  };
+}

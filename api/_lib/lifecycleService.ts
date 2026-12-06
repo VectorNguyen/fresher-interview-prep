@@ -9,7 +9,10 @@ import type {
 import { calculateValidCitationRatio, toScore100, toScore100OrNull } from '../../shared/scoring.js';
 import { resolveEarlyExitQuestionStatuses, resolveSkipOutcome } from '../../shared/stateMachine.js';
 import type {
+  AnswerSeconds,
+  AnswerSource,
   FinishMode,
+  FlowVersion,
   GeminiGradingResult,
   InterviewLanguage,
   Level,
@@ -244,7 +247,7 @@ async function finalizeOrMarkFailed(
     repo.listFinalGradings(session.id),
     repo.listEvidenceStatuses(session.id),
   ]);
-  const scoresBySq = new Map(finalGradings.map((g) => [g.sessionQuestionId, g.rawScores]));
+  const gradingBySq = new Map(finalGradings.map((g) => [g.sessionQuestionId, g]));
 
   // Không gọi lại Gemini: điểm câu = lượt chấm chốt cuối (AC-20).
   return finalizeAndPersistSessionScores({
@@ -255,7 +258,8 @@ async function finalizeOrMarkFailed(
     manualRegradeCount,
     evidenceStatuses,
     questions: questions.map((q) => {
-      const scores = scoresBySq.get(q.id);
+      const fg = gradingBySq.get(q.id);
+      const scores = fg?.rawScores;
       const isAnswered = q.status === 'answered' && scores !== undefined;
       return {
         sessionQuestionId: q.id,
@@ -264,6 +268,8 @@ async function finalizeOrMarkFailed(
         structure: scores?.structure ?? 0,
         examples: scores?.examples ?? 0,
         lowCitationConfidence: q.lowCitationConfidence,
+        coveredKeyPoints: fg?.coveredKeyPoints ?? q.coveredKeyPoints ?? null,
+        missingKeyPoints: fg?.missingKeyPoints ?? q.missingKeyPoints ?? null,
       };
     }),
   });
@@ -468,6 +474,8 @@ export async function regradeSession(
 // GET /api/sessions/:id/report — Báo cáo V2 thang 100 + đáp án chuẩn song ngữ
 // ---------------------------------------------------------------------------
 
+export type ReportGradingState = 'graded' | 'grading' | 'ungraded';
+
 export interface SessionReportQuestionPayload {
   id: string;
   orderIndex: number;
@@ -481,6 +489,11 @@ export interface SessionReportQuestionPayload {
   finalScore100: number | null;
   criteria: { accuracy: number; structure: number; examples: number } | null;
   criteria100: { accuracy: number; structure: number; examples: number } | null;
+  coveredKeyPoints: string[];
+  missingKeyPoints: string[];
+  transcript: string | null;
+  answerSource: AnswerSource | null;
+  gradingState: ReportGradingState;
   evidence: VerifiedEvidenceItem[];
   referenceAnswer: { keyPoints: string[]; sampleAnswer: string | null } | null;
   turns: Array<{
@@ -489,10 +502,40 @@ export interface SessionReportQuestionPayload {
     promptType: TurnRow['promptType'];
     promptText: string;
     userAnswer: string;
+    answerSource: AnswerSource;
     aiFollowUpQuestion: string | null;
     gradingStatus: TurnRow['gradingStatus'];
     createdAt: string;
   }>;
+}
+
+function resolveKeyPointBreakdown(
+  keyPoints: readonly string[],
+  coveredIdx: readonly number[] | null | undefined,
+  missingIdx: readonly number[] | null | undefined,
+  status: QuestionStatus
+): { coveredKeyPoints: string[]; missingKeyPoints: string[] } {
+  if (keyPoints.length === 0) return { coveredKeyPoints: [], missingKeyPoints: [] };
+  if (status === 'skipped') {
+    return { coveredKeyPoints: [], missingKeyPoints: [...keyPoints] };
+  }
+  if (!coveredIdx && !missingIdx) {
+    // Legacy V1/V2 sessions without key-point breakdown stay safely empty
+    return { coveredKeyPoints: [], missingKeyPoints: [] };
+  }
+  const coveredSet = new Set(
+    (coveredIdx ?? []).filter((i) => Number.isInteger(i) && i >= 0 && i < keyPoints.length)
+  );
+  const missingSet = new Set(
+    (missingIdx ?? []).filter((i) => Number.isInteger(i) && i >= 0 && i < keyPoints.length && !coveredSet.has(i))
+  );
+  const coveredKeyPoints = Array.from(coveredSet)
+    .sort((a, b) => a - b)
+    .map((i) => keyPoints[i]!);
+  const missingKeyPoints = Array.from(missingSet)
+    .sort((a, b) => a - b)
+    .map((i) => keyPoints[i]!);
+  return { coveredKeyPoints, missingKeyPoints };
 }
 
 export interface SessionReportPayload {
@@ -504,6 +547,8 @@ export interface SessionReportPayload {
     language: InterviewLanguage;
     selectedSkills: string[];
     targetQuestionCount: TargetQuestionCount;
+    answerSeconds: AnswerSeconds | null;
+    flowVersion: FlowVersion;
     answeredCount: number;
     status: Extract<SessionStatus, 'completed' | 'ended_early' | 'grading_failed'>;
     finishMode: FinishMode | null;
@@ -552,16 +597,29 @@ export async function getSessionReport(
     : [[], new Map()];
 
   const mappedQuestions: SessionReportQuestionPayload[] = questions.map((sq) => {
-    const sqTurns = turnsOf(turns, sq.id).map((t) => ({
+    const rawSqTurns = turnsOf(turns, sq.id);
+    const sqTurns = rawSqTurns.map((t) => ({
       id: t.id,
       turnIndex: t.turnIndex,
       promptType: t.promptType,
       promptText: t.promptText,
       userAnswer: t.userAnswer,
+      answerSource: t.answerSource,
       aiFollowUpQuestion: t.aiFollowUpQuestion,
       gradingStatus: t.gradingStatus,
       createdAt: t.createdAt,
     }));
+    const transcript =
+      rawSqTurns.length > 0 ? rawSqTurns.map((t) => t.userAnswer.trim()).filter(Boolean).join('\n\n') || null : null;
+    const answerSource: AnswerSource | null = rawSqTurns[0]?.answerSource ?? null;
+    const gradingState: ReportGradingState =
+      sq.status === 'ungraded'
+        ? 'ungraded'
+        : rawSqTurns.some((t) => t.gradingStatus === 'pending')
+          ? 'grading'
+          : !isFinished
+            ? 'ungraded'
+            : 'graded';
 
     if (!isFinished) {
       return {
@@ -577,6 +635,11 @@ export async function getSessionReport(
         finalScore100: null,
         criteria: null,
         criteria100: null,
+        coveredKeyPoints: [],
+        missingKeyPoints: [],
+        transcript,
+        answerSource,
+        gradingState,
         evidence: [],
         referenceAnswer: null,
         turns: sqTurns,
@@ -584,6 +647,12 @@ export async function getSessionReport(
     }
 
     const knowledge = resolveKnowledgeForLanguage(knowledgeMap.get(sq.questionId), session.language);
+    const { coveredKeyPoints, missingKeyPoints } = resolveKeyPointBreakdown(
+      knowledge.keyPoints,
+      sq.coveredKeyPoints,
+      sq.missingKeyPoints,
+      sq.status
+    );
     const sqEvidence: VerifiedEvidenceItem[] = evidenceRows
       .filter((e) => e.sessionQuestionId === sq.id)
       .map((e) => ({
@@ -617,6 +686,11 @@ export async function getSessionReport(
             examples: toScore100(examples),
           }
         : null,
+      coveredKeyPoints,
+      missingKeyPoints,
+      transcript,
+      answerSource,
+      gradingState,
       evidence: sqEvidence,
       referenceAnswer: {
         keyPoints: knowledge.keyPoints,
@@ -635,6 +709,8 @@ export async function getSessionReport(
       language: session.language,
       selectedSkills: session.selectedSkills,
       targetQuestionCount: session.targetQuestionCount,
+      answerSeconds: session.answerSeconds,
+      flowVersion: session.flowVersion,
       answeredCount: session.answeredCount,
       status: session.status,
       finishMode: session.finishMode,

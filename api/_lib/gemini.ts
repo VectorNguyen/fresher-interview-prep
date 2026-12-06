@@ -97,6 +97,14 @@ export const GEMINI_GRADING_RESPONSE_SCHEMA: Schema = {
       type: Type.STRING,
       nullable: true,
     },
+    covered_key_points: {
+      type: Type.ARRAY,
+      items: { type: Type.INTEGER },
+    },
+    missing_key_points: {
+      type: Type.ARRAY,
+      items: { type: Type.INTEGER },
+    },
   },
   required: [
     'scores',
