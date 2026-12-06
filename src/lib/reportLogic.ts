@@ -1,3 +1,4 @@
+import type { QuestionStatus } from '../../shared/types';
 import { formatScore } from './formatters';
 import type { ReportEvidence, ReportQuestion, ReportView, SessionView, TurnView } from './viewModels';
 
@@ -27,6 +28,10 @@ export function describeEvidence(e: ReportEvidence): EvidenceDisplay {
 
 export function questionScoreText(q: ReportQuestion): string {
   return `${formatScore(q.status === 'skipped' ? 0 : q.score)} / 5.0`;
+}
+
+export function questionScore100Text(score100: number | null, status: QuestionStatus): string {
+  return `${status === 'skipped' ? 0 : score100 ?? 0} / 100`;
 }
 
 /** Cảnh báo mức câu khi ≥ 2/3 tiêu chí `unverified` (cờ `low_citation_confidence` từ DB hoặc tự đếm). */

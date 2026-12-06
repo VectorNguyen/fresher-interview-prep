@@ -6,6 +6,7 @@ import {
   citationBanner,
   describeEvidence,
   isQuestionLowConfidence,
+  questionScore100Text,
   questionScoreText,
   turnsByQuestion,
 } from '../../src/lib/reportLogic';
@@ -94,8 +95,10 @@ describe('questionScoreText / câu bỏ qua (Spec 5.3)', () => {
     expect(SKIPPED_QUESTION_TEXT).toBe('Câu hỏi bị bỏ qua — không có nội dung trả lời');
   });
 
-  it('câu đã chấm hiện điểm 1 chữ số thập phân', () => {
+  it('câu đã chấm hiện điểm 1 chữ số thập phân và thang /100 V2', () => {
     expect(questionScoreText(question({ score: 3.25 }))).toBe('3.3 / 5.0');
+    expect(questionScore100Text(76, 'answered')).toBe('76 / 100');
+    expect(questionScore100Text(null, 'skipped')).toBe('0 / 100');
   });
 });
 
