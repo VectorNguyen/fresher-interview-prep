@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { AppLayout } from '../components/AppLayout';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { PracticeFeedbackCard } from '../components/v2/PracticeFeedbackCard';
 import { V2Alert, V2Badge, V2EmptyState, V2IconHint, V2IconSpark } from '../components/v2/primitives';
+import type { AvatarStageState } from '../components/v2/types';
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
 import { useSpeechSynthesis } from '../hooks/useSpeechSynthesis';
 import { MIN_ANSWER_LENGTH, SLOW_AI_NOTICE_MS, SLOW_AI_NOTICE_TEXT } from '../constants/setup';
@@ -37,6 +38,8 @@ type SkipResponse =
   | { outcome: 'next_question' | 'ready_to_finish'; answeredCount: number }
   | { outcome: 'confirm_cancel_required' | 'cancelled'; answeredCount: number };
 
+const LazyAvatarPanel = lazy(() => import('../components/avatar/AvatarPanel'));
+
 function toError(e: unknown, fallback: string): Error {
   return e instanceof Error ? e : new Error(fallback);
 }
@@ -56,14 +59,29 @@ export function InterviewPage() {
   const [dialog, setDialog] = useState<Dialog>(null);
   /** Trong chế độ Ôn tập, giữ ID câu vừa nộp để hiển thị PracticeFeedbackCard trước khi bấm "Câu tiếp theo". */
   const [reviewingQuestionId, setReviewingQuestionId] = useState<string | null>(null);
+  const [avatarSpeaking, setAvatarSpeaking] = useState(false);
+  const [avatarFallbackNotice, setAvatarFallbackNotice] = useState<string | null>(null);
+  const [avatarSpeakTrigger, setAvatarSpeakTrigger] = useState(0);
+  const [avatarSpeakText, setAvatarSpeakText] = useState<string | null>(null);
   const finishing = useRef(false);
 
-  const avatarEnabled = searchParams.get('avatar') !== '0';
+  const avatarRequested = searchParams.get('avatar') !== '0';
+  const avatarEnabled = avatarRequested && avatarFallbackNotice === null;
   const toggleAvatar = () => {
     const next = new URLSearchParams(searchParams);
-    next.set('avatar', avatarEnabled ? '0' : '1');
+    if (avatarEnabled) {
+      next.set('avatar', '0');
+      setAvatarSpeaking(false);
+    } else {
+      next.set('avatar', '1');
+      setAvatarFallbackNotice(null);
+    }
     setSearchParams(next, { replace: true });
   };
+  const handleAvatarFallback = useCallback((reason: string) => {
+    setAvatarFallbackNotice(reason);
+    setAvatarSpeaking(false);
+  }, []);
 
   const loadSession = useCallback(
     () =>
@@ -401,6 +419,23 @@ export function InterviewPage() {
   const pending = position.kind === 'answering' ? position.pendingTurn : null;
   const answeredPractice = getAnsweredPracticeQuestions(view);
   const activeQuestion = position.kind === 'answering' ? position.question : null;
+  const avatarState: AvatarStageState =
+    busy === 'answer' || busy === 'finish'
+      ? 'thinking'
+      : mic.isListening
+        ? 'listening'
+        : avatarSpeaking
+          ? 'speaking'
+          : 'idle';
+  const currentPromptText = position.kind === 'answering' ? position.currentPrompt : null;
+  const triggerSpeak = (key: string, text: string) => {
+    if (avatarEnabled) {
+      setAvatarSpeakText(text);
+      setAvatarSpeakTrigger((c) => c + 1);
+    } else {
+      speech.toggle(key, text);
+    }
+  };
 
   return (
     <AppLayout>
@@ -453,36 +488,32 @@ export function InterviewPage() {
           </div>
         </div>
 
+        {avatarFallbackNotice ? (
+          <V2Alert tone="warning" title="Đã chuyển sang giọng đọc nhẹ (🔊/🎤)" message={avatarFallbackNotice} />
+        ) : null}
+
         {/* Main 2-column room (AvatarSlot on left when enabled, Q&A on right) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {avatarEnabled ? (
-            <aside
-              data-testid="avatar-slot"
-              className="lg:col-span-4 dm-card p-4 space-y-3 lg:sticky lg:top-20"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wide text-ink-secondary">
-                  Người phỏng vấn 3D
-                </span>
-                <V2Badge tone="neutral">
-                  {busy === 'answer'
-                    ? 'Đang suy nghĩ'
-                    : mic.isListening
-                      ? 'Đang nghe'
-                      : speech.speakingKey
-                        ? 'Đang nói'
-                        : 'Sẵn sàng'}
-                </V2Badge>
-              </div>
-              <div className="aspect-[4/3] w-full rounded-lg bg-surface-subtle border border-hairline flex flex-col items-center justify-center p-4 text-center space-y-2">
-                <span className="h-14 w-14 rounded-full bg-ink text-white font-mono text-lg font-bold flex items-center justify-center">
-                  AI
-                </span>
-                <p className="text-xs text-ink-secondary">
-                  Khung Avatar 3D ({sessionLanguage.toUpperCase()}) sẵn sàng — bấm 🔊 trên câu hỏi hoặc tắt Avatar để
-                  chuyển sang giao diện gọn nhẹ.
-                </p>
-              </div>
+            <aside data-testid="avatar-slot" className="lg:col-span-4 lg:sticky lg:top-20">
+              <Suspense
+                fallback={
+                  <div className="dm-card p-4 space-y-3" aria-busy="true">
+                    <div className="dm-skeleton h-5 w-40" />
+                    <div className="dm-skeleton aspect-[4/3] w-full" />
+                    <div className="dm-skeleton h-9 w-full" />
+                  </div>
+                }
+              >
+                <LazyAvatarPanel
+                  language={sessionLanguage}
+                  state={avatarState}
+                  textToSpeak={avatarSpeakText ?? currentPromptText}
+                  speakTrigger={avatarSpeakTrigger}
+                  onSpeakingChange={setAvatarSpeaking}
+                  onFatalFallback={handleAvatarFallback}
+                />
+              </Suspense>
             </aside>
           ) : null}
 
@@ -551,10 +582,10 @@ export function InterviewPage() {
                         <Bubble
                           label={t.promptType === 'main' ? 'Câu hỏi' : 'Follow-up'}
                           speak={
-                            speech.isSupported
+                            avatarEnabled || speech.isSupported
                               ? {
-                                  active: speech.speakingKey === t.id,
-                                  onToggle: () => speech.toggle(t.id, t.promptText),
+                                  active: avatarEnabled ? avatarSpeaking : speech.speakingKey === t.id,
+                                  onToggle: () => triggerSpeak(t.id, t.promptText),
                                 }
                               : undefined
                           }
@@ -570,10 +601,10 @@ export function InterviewPage() {
                       text={position.currentPrompt}
                       highlight
                       speak={
-                        speech.isSupported
+                        avatarEnabled || speech.isSupported
                           ? {
-                              active: speech.speakingKey === 'current',
-                              onToggle: () => speech.toggle('current', position.currentPrompt),
+                              active: avatarEnabled ? avatarSpeaking : speech.speakingKey === 'current',
+                              onToggle: () => triggerSpeak('current', position.currentPrompt),
                             }
                           : undefined
                       }
