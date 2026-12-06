@@ -80,18 +80,38 @@ export function optionRadio(page: Page, group: string, label: string) {
     .getByRole('radio', { name: new RegExp('(^|\\s)' + escaped + '(\\s|$)') });
 }
 
-/** Chọn cấu hình ở màn Setup rồi bắt đầu buổi, trả về sessionId. */
+/** Chọn cấu hình ở màn Setup V2 rồi bắt đầu buổi, trả về sessionId. */
 export async function startSession(
   page: Page,
-  opts: { role: string; level: string; count: '3' | '5' | '7' }
+  opts: {
+    role: string;
+    level: string;
+    count: '3' | '5' | '7';
+    mode?: 'Ôn tập' | 'Thi thật';
+    language?: 'Tiếng Việt' | 'English';
+    avatarOff?: boolean;
+  }
 ): Promise<string> {
-  await optionRadio(page, 'Vị trí', opts.role).click();
-  await optionRadio(page, 'Mức độ', opts.level).click();
-  await optionRadio(page, 'Số câu hỏi', `${opts.count} câu`).click();
+  await page.getByRole('radiogroup', { name: 'Chọn vị trí ứng tuyển' }).getByRole('radio', { name: opts.role }).click();
+  if (opts.mode) {
+    await page.getByRole('radiogroup', { name: 'Chế độ luyện tập' }).getByRole('radio', { name: new RegExp(opts.mode) }).click();
+  }
+  await page.getByRole('radiogroup', { name: 'Mức độ' }).getByRole('radio', { name: opts.level }).click();
+  await page.getByRole('radiogroup', { name: 'Số câu chính' }).getByRole('radio', { name: `${opts.count} câu` }).click();
+  if (opts.language) {
+    await page.getByRole('radiogroup', { name: 'Ngôn ngữ phỏng vấn' }).getByRole('radio', { name: opts.language }).click();
+  }
+  if (opts.avatarOff !== false) {
+    const sw = page.getByRole('switch');
+    if ((await sw.getAttribute('aria-checked')) === 'true') {
+      await sw.click();
+    }
+  }
   await page.getByRole('button', { name: 'Bắt đầu phỏng vấn' }).click();
-  await expect(page).toHaveURL(/\/sessions\/[0-9a-f-]{36}$/);
+  await expect(page).toHaveURL(/\/sessions\/[0-9a-f-]{36}(\?avatar=[01])?$/);
   await expect(page.locator('#answerInput')).toBeVisible();
-  return page.url().split('/').pop() as string;
+  const pathname = new URL(page.url()).pathname;
+  return pathname.split('/').pop() as string;
 }
 
 /** Chuẩn hóa giống tinh thần shared/citation: gộp khoảng trắng, chữ thường, bỏ ngoặc kép bao ngoài. */
