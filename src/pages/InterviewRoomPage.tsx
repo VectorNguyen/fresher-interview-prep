@@ -1,10 +1,19 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { DEFAULT_ANSWER_SECONDS, remainingSeconds } from '../../shared/timer';
 import type { AnswerSeconds, FlowVersion, InterviewLanguage, QuestionSource, SessionMode } from '../../shared/types';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { V2Alert, V2Badge, V2EmptyState } from '../components/v2/primitives';
+import { useSpeechSynthesis } from '../hooks/useSpeechSynthesis';
+import { useTimedRecorder } from '../hooks/useTimedRecorder';
 import { apiFetch } from '../lib/api';
 import { LEVEL_LABELS, ROLE_LABELS } from '../lib/formatters';
+import {
+  blobToBase64,
+  formatCountdownMmSs,
+  resolveShortcutAction,
+  uploadWithAutoRetry,
+} from '../lib/scene/recorderUtils';
 import {
   DEFAULT_SCENE_MANIFEST,
   getOfficeBackdropUrl,
@@ -23,6 +32,7 @@ interface RoomQuestion {
   skillLabel: string | null;
   source: QuestionSource;
   hintUsed: boolean;
+  hintText?: string | null;
   questionStartedAt: string | null;
   remainingSeconds: number | null;
 }
@@ -44,9 +54,51 @@ interface RoomSessionView {
   questions: RoomQuestion[];
 }
 
+interface PracticeSolutionView {
+  questionOrder: number;
+  promptText: string;
+  transcript: string;
+  skippedShort: boolean;
+  keyPoints: string[];
+  sampleAnswer: string | null;
+  hintUsed: boolean;
+  hasNextQuestion: boolean;
+}
+
+interface PendingUploadPayload {
+  sessionQuestionId: string;
+  clientAttemptId: string;
+  audioBase64?: string;
+  mimeType?: string;
+  answerText?: string;
+}
+
+interface TimedAnswerApiResponse {
+  turnId: string | null;
+  outcome: 'next_question' | 'ready_to_finish' | 'skipped_short';
+  transcript: string;
+  answeredCount: number;
+  nextQuestion?: { orderIndex: number };
+  practiceSolution?: {
+    keyPoints: string[];
+    sampleAnswer: string | null;
+    hintUsed: boolean;
+  };
+}
+
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function generateAttemptUuid(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+  });
 }
 
 export function InterviewRoomPage() {
@@ -58,33 +110,65 @@ export function InterviewRoomPage() {
   const [manifest, setManifest] = useState<SceneManifest>(DEFAULT_SCENE_MANIFEST);
   const [scene, dispatch] = useReducer(sceneReducer, createInitialSceneState(5));
   const [subtitleState, setSubtitleState] = useState<{ kind: string; idx: number }>({ kind: 'intro', idx: 0 });
+
+  // Per-question runtime state
+  const [prepCount, setPrepCount] = useState<number>(0);
+  const [startedAtIso, setStartedAtIso] = useState<string | null>(null);
+  const [remainingSec, setRemainingSec] = useState<number>(DEFAULT_ANSWER_SECONDS);
   const [draftAnswer, setDraftAnswer] = useState('');
+  const [hintMap, setHintMap] = useState<Record<string, string>>({});
+  const [hintBusy, setHintBusy] = useState(false);
+  const [practiceSolution, setPracticeSolution] = useState<PracticeSolutionView | null>(null);
+  const [pendingUpload, setPendingUpload] = useState<PendingUploadPayload | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirmExit, setConfirmExit] = useState(false);
+  const [escHolding, setEscHolding] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(() =>
     typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false
   );
 
   const initializedSceneRef = useRef(false);
+  const autoExpiredQuestionIdRef = useRef<string | null>(null);
+  const beginAnswerWindowRef = useRef<(sq: RoomQuestion) => Promise<void>>(async () => {});
   const finishStartedRef = useRef(false);
+  const escHoldTimerRef = useRef<number | null>(null);
+  const pausedOffsetMsRef = useRef<number>(0);
+  const pauseStartedAtRef = useRef<number | null>(null);
+
   const [finishReady, setFinishReady] = useState(false);
   const [finishFailed, setFinishFailed] = useState<string | null>(null);
 
-  const loadSession = useCallback(async () => {
-    if (!id) return;
+  const language: InterviewLanguage = data?.session.language ?? 'vi';
+  const isPractice = data?.session.mode === 'practice';
+  const limitSec = data?.session.answerSeconds ?? DEFAULT_ANSWER_SECONDS;
+
+  const speech = useSpeechSynthesis(language);
+  const recorder = useTimedRecorder();
+
+  const loadSession = useCallback(async (): Promise<RoomSessionView | null> => {
+    if (!id) return null;
     try {
       const view = await apiFetch<RoomSessionView>(`/api/sessions/${id}`);
       setLoadError(null);
       if (view.session.status === 'cancelled') {
         navigate('/setup', { replace: true });
-        return;
+        return null;
       }
       if (view.session.status !== 'in_progress') {
         navigate(`/reports/${id}`, { replace: true });
-        return;
+        return null;
       }
       setData(view);
+
+      // Hydrate restored practice hints on F5
+      const restoredHints: Record<string, string> = {};
+      for (const q of view.questions) {
+        if (q.hintUsed && q.hintText) restoredHints[q.id] = q.hintText;
+      }
+      if (Object.keys(restoredHints).length > 0) {
+        setHintMap((prev) => ({ ...restoredHints, ...prev }));
+      }
 
       if (!initializedSceneRef.current) {
         initializedSceneRef.current = true;
@@ -99,8 +183,10 @@ export function InterviewRoomPage() {
           dispatch({ type: 'GO_TO_OUTRO' });
         }
       }
+      return view;
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : 'Không tải được phòng phỏng vấn.');
+      return null;
     }
   }, [id, navigate]);
 
@@ -139,12 +225,11 @@ export function InterviewRoomPage() {
     return () => window.clearTimeout(t);
   }, [scene.kind]);
 
-  const language: InterviewLanguage = data?.session.language ?? 'vi';
   const introClip = getSceneClipConfig(language, 'intro', manifest);
   const outroClip = getSceneClipConfig(language, 'outro', manifest);
   const activeClip = scene.kind === 'intro' ? introClip : scene.kind === 'outro' ? outroClip : null;
 
-  // Subtitle progression for placeholder mode (when no real MP4 exists yet)
+  // Subtitle progression for placeholder mode
   useEffect(() => {
     if (!activeClip || activeClip.hasRealVideo) return;
     const currentKind = scene.kind;
@@ -166,82 +251,277 @@ export function InterviewRoomPage() {
     return () => window.clearInterval(timer);
   }, [scene.kind, activeClip]);
 
-  // Mark question started on server when entering TV question stage
   const currentQuestion =
     data?.questions.find((q) => q.status === 'in_progress') ??
     (scene.kind === 'question' ? data?.questions.find((q) => q.orderIndex === scene.questionIndex) : undefined);
 
-  useEffect(() => {
-    if (scene.kind !== 'question' || !id || !currentQuestion || currentQuestion.questionStartedAt) return;
-    void apiFetch(`/api/sessions/${id}/start-question`, {
-      body: { sessionQuestionId: currentQuestion.id },
-    }).catch(() => undefined);
-  }, [scene.kind, id, currentQuestion]);
-
-  // Trigger finish API in parallel with outro clip
-  useEffect(() => {
-    if (scene.kind !== 'outro' || !id || finishStartedRef.current) return;
-    finishStartedRef.current = true;
-    const mode = data && data.session.answeredCount < data.session.targetQuestionCount ? 'early_exit' : 'complete';
-    void apiFetch(`/api/sessions/${id}/finish`, { body: { mode } })
-      .then(() => setFinishReady(true))
-      .catch((err: unknown) => {
-        setFinishFailed(err instanceof Error ? err.message : 'Không thể tổng hợp báo cáo.');
-        setFinishReady(true);
-      });
-  }, [scene.kind, id, data]);
-
-  // Navigate to results once outro ends AND finish completes
-  useEffect(() => {
-    if (scene.kind === 'results' && finishReady && id && !finishFailed) {
-      if (document.fullscreenElement) {
-        void document.exitFullscreen?.().catch(() => undefined);
-      }
-      navigate(`/reports/${id}`, { replace: true });
-    }
-  }, [scene.kind, finishReady, finishFailed, id, navigate]);
-
-  const handleTemporarySubmit = async () => {
-    if (!id || !currentQuestion || busy) return;
-    setBusy(true);
-    setActionError(null);
-    try {
-      const res = await apiFetch<{ outcome: string; nextQuestion?: { orderIndex: number } }>(
-        `/api/sessions/${id}/answer-audio`,
-        {
-          body: {
-            sessionQuestionId: currentQuestion.id,
-            answerText: draftAnswer,
-          },
+  // Start question lifecycle: 3-2-1 prep (or instant resume on F5) -> server start-question -> start MediaRecorder
+  const beginAnswerWindow = useCallback(
+    async (sq: RoomQuestion) => {
+      if (!id) return;
+      try {
+        const res = await apiFetch<{
+          questionStartedAt: string;
+          remainingSeconds: number;
+          expired: boolean;
+        }>(`/api/sessions/${id}/start-question`, {
+          body: { sessionQuestionId: sq.id },
+        });
+        pausedOffsetMsRef.current = 0;
+        pauseStartedAtRef.current = null;
+        setStartedAtIso(res.questionStartedAt);
+        setRemainingSec(res.remainingSeconds);
+        if (res.expired && !isPractice) {
+          // F5 after timer expired in Exam mode -> auto-skip cleanly (AC-V3-09)
+          await apiFetch(`/api/sessions/${id}/skip`, {
+            body: { sessionQuestionId: sq.id, confirmCancelIfEmpty: true },
+          }).catch(() => undefined);
+          const refreshed = await loadSession();
+          const hasMore = refreshed?.questions.some((q) => q.status === 'in_progress');
+          if (hasMore) {
+            dispatch({ type: 'NEXT_QUESTION' });
+          } else {
+            dispatch({ type: 'GO_TO_OUTRO' });
+          }
+          return;
         }
-      );
-      setDraftAnswer('');
-      if (res.outcome === 'ready_to_finish' || !res.nextQuestion) {
-        await loadSession();
-        dispatch({ type: 'GO_TO_OUTRO' });
-      } else {
-        await loadSession();
-        dispatch({ type: 'NEXT_QUESTION' });
+        await recorder.startRecording();
+      } catch (err) {
+        setActionError(err instanceof Error ? err.message : 'Không thể bắt đầu tính giờ câu hỏi.');
       }
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Không thể gửi câu trả lời.');
-    } finally {
-      setBusy(false);
-    }
-  };
+    },
+    [id, isPractice, loadSession, recorder]
+  );
 
-  const handleSkipQuestion = async () => {
-    if (!id || !currentQuestion || busy) return;
+  useEffect(() => {
+    beginAnswerWindowRef.current = beginAnswerWindow;
+  }, [beginAnswerWindow]);
+
+  const currentQuestionId = currentQuestion?.id ?? null;
+  const currentQuestionStartedAt = currentQuestion?.questionStartedAt ?? null;
+  const hasPracticeSolution = Boolean(practiceSolution);
+
+  useEffect(() => {
+    if (scene.kind !== 'question' || !currentQuestionId || hasPracticeSolution) return;
+    const sqSnapshot = currentQuestion;
+    if (!sqSnapshot) return;
+    autoExpiredQuestionIdRef.current = null;
+
+    let cancelled = false;
+    let intervalId: number | null = null;
+
+    if (currentQuestionStartedAt) {
+      // F5 restore: skip 3-2-1 prep and resume immediately with server remaining time
+      const t = window.setTimeout(() => {
+        if (!cancelled) {
+          setPrepCount(0);
+          void beginAnswerWindowRef.current(sqSnapshot);
+        }
+      }, 0);
+      return () => {
+        cancelled = true;
+        window.clearTimeout(t);
+      };
+    }
+
+    // Fresh question: 3-2-1 prep countdown then start recording + server clock
+    let step = 3;
+    const initTimer = window.setTimeout(() => {
+      if (cancelled) return;
+      setPrepCount(step);
+      intervalId = window.setInterval(() => {
+        step -= 1;
+        if (step <= 0) {
+          if (intervalId !== null) window.clearInterval(intervalId);
+          setPrepCount(0);
+          if (!cancelled) void beginAnswerWindowRef.current(sqSnapshot);
+        } else {
+          setPrepCount(step);
+        }
+      }, 700);
+    }, 0);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(initTimer);
+      if (intervalId !== null) window.clearInterval(intervalId);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scene.kind, currentQuestionId, currentQuestionStartedAt, hasPracticeSolution]);
+
+  // Upload payload with 2x auto-retry; keeps payload in state on failure for "Thử gửi lại" (AC-V3-10)
+  const executeUpload = useCallback(
+    async (payload: PendingUploadPayload, sqForCard: RoomQuestion) => {
+      if (!id) return;
+      setBusy(true);
+      setActionError(null);
+      try {
+        const res = await uploadWithAutoRetry(
+          () =>
+            apiFetch<TimedAnswerApiResponse>(`/api/sessions/${id}/answer-audio`, {
+              body: payload,
+            }),
+          2,
+          500
+        );
+        setPendingUpload(null);
+        setDraftAnswer('');
+        setStartedAtIso(null);
+
+        if (isPractice && res.practiceSolution) {
+          setPracticeSolution({
+            questionOrder: sqForCard.orderIndex,
+            promptText: sqForCard.promptText ?? '',
+            transcript: res.transcript,
+            skippedShort: res.outcome === 'skipped_short',
+            keyPoints: res.practiceSolution.keyPoints,
+            sampleAnswer: res.practiceSolution.sampleAnswer,
+            hintUsed: res.practiceSolution.hintUsed,
+            hasNextQuestion: Boolean(res.nextQuestion),
+          });
+          await loadSession();
+        } else if (res.outcome === 'ready_to_finish' || !res.nextQuestion) {
+          await loadSession();
+          dispatch({ type: 'GO_TO_OUTRO' });
+        } else {
+          await loadSession();
+          dispatch({ type: 'NEXT_QUESTION' });
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Gửi câu trả lời thất bại sau 2 lần thử lại.';
+        setPendingUpload(payload);
+        setActionError(`${msg} Câu trả lời của bạn vẫn được giữ an toàn — bấm "Thử gửi lại".`);
+      } finally {
+        setBusy(false);
+      }
+    },
+    [id, isPractice, loadSession]
+  );
+
+  const handleSubmitCurrent = useCallback(async () => {
+    if (!id || !currentQuestion || busy || practiceSolution || prepCount > 0) return;
+    speech.stop();
+    const attemptId = generateAttemptUuid();
+
+    if (recorder.micState === 'recording' || recorder.micState === 'paused') {
+      const recorded = await recorder.stopAndCollect();
+      if (recorded) {
+        const audioBase64 = await blobToBase64(recorded.blob);
+        const payload: PendingUploadPayload = {
+          sessionQuestionId: currentQuestion.id,
+          clientAttemptId: attemptId,
+          audioBase64,
+          mimeType: recorded.mimeType,
+        };
+        await executeUpload(payload, currentQuestion);
+        return;
+      }
+    }
+
+    const payload: PendingUploadPayload = {
+      sessionQuestionId: currentQuestion.id,
+      clientAttemptId: attemptId,
+      answerText: draftAnswer,
+    };
+    await executeUpload(payload, currentQuestion);
+  }, [id, currentQuestion, busy, practiceSolution, prepCount, speech, recorder, draftAnswer, executeUpload]);
+
+  // Countdown tick synced to server `startedAtIso` (pauses only in Practice mode)
+  const isPaused = scene.kind === 'question' && scene.paused;
+  useEffect(() => {
+    if (scene.kind !== 'question' || !startedAtIso || practiceSolution || busy || pendingUpload) return;
+
+    if (isPaused) {
+      if (pauseStartedAtRef.current === null) {
+        pauseStartedAtRef.current = Date.now();
+        recorder.pauseRecording();
+      }
+      return;
+    }
+
+    if (pauseStartedAtRef.current !== null) {
+      pausedOffsetMsRef.current += Date.now() - pauseStartedAtRef.current;
+      pauseStartedAtRef.current = null;
+      recorder.resumeRecording();
+    }
+
+    const tick = () => {
+      const effectiveNow = Date.now() - pausedOffsetMsRef.current;
+      const rem = remainingSeconds(startedAtIso, limitSec, effectiveNow);
+      setRemainingSec(rem);
+      if (rem <= 0 && currentQuestion && autoExpiredQuestionIdRef.current !== currentQuestion.id) {
+        autoExpiredQuestionIdRef.current = currentQuestion.id;
+        void handleSubmitCurrent();
+      }
+    };
+    const timer = window.setInterval(tick, 250);
+    return () => window.clearInterval(timer);
+  }, [
+    scene.kind,
+    startedAtIso,
+    limitSec,
+    isPaused,
+    practiceSolution,
+    busy,
+    pendingUpload,
+    currentQuestion,
+    recorder,
+    handleSubmitCurrent,
+  ]);
+
+  const handleRequestHint = useCallback(async () => {
+    if (!id || !currentQuestion || !isPractice || hintBusy || hintMap[currentQuestion.id]) return;
+    setHintBusy(true);
+    try {
+      const res = await apiFetch<{ hintText: string }>(`/api/sessions/${id}/hint`, {
+        body: { sessionQuestionId: currentQuestion.id },
+      });
+      setHintMap((prev) => ({ ...prev, [currentQuestion.id]: res.hintText }));
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Không thể tải gợi ý.');
+    } finally {
+      setHintBusy(false);
+    }
+  }, [id, currentQuestion, isPractice, hintBusy, hintMap]);
+
+  const handleSkipQuestion = useCallback(async () => {
+    if (!id || !currentQuestion || busy || practiceSolution) return;
+    speech.stop();
+    recorder.cancelRecording();
     setBusy(true);
     setActionError(null);
+    setPendingUpload(null);
     try {
       const res = await apiFetch<{ outcome: string }>(`/api/sessions/${id}/skip`, {
         body: { sessionQuestionId: currentQuestion.id, confirmCancelIfEmpty: true },
       });
       setDraftAnswer('');
+      setStartedAtIso(null);
       if (res.outcome === 'cancelled') {
         navigate('/setup', { replace: true });
         return;
+      }
+      if (isPractice) {
+        // In Practice mode, fetch solution for skipped question via GET /solution (0 Gemini calls)
+        try {
+          const sol = await apiFetch<{ keyPoints: string[]; sampleAnswer: string | null; hintUsed: boolean }>(
+            `/api/sessions/${id}/solution?sessionQuestionId=${currentQuestion.id}`
+          );
+          setPracticeSolution({
+            questionOrder: currentQuestion.orderIndex,
+            promptText: currentQuestion.promptText ?? '',
+            transcript: '',
+            skippedShort: true,
+            keyPoints: sol.keyPoints,
+            sampleAnswer: sol.sampleAnswer,
+            hintUsed: sol.hintUsed,
+            hasNextQuestion: res.outcome !== 'ready_to_finish',
+          });
+          await loadSession();
+          return;
+        } catch {
+          // fallback: advance directly
+        }
       }
       if (res.outcome === 'ready_to_finish') {
         dispatch({ type: 'GO_TO_OUTRO' });
@@ -254,11 +534,143 @@ export function InterviewRoomPage() {
     } finally {
       setBusy(false);
     }
-  };
+  }, [id, currentQuestion, busy, practiceSolution, speech, recorder, navigate, isPractice, loadSession]);
+
+  const handleAdvanceFromPracticeSolution = useCallback(() => {
+    if (!practiceSolution) return;
+    const hasNext = practiceSolution.hasNextQuestion;
+    setPracticeSolution(null);
+    if (hasNext) {
+      dispatch({ type: 'NEXT_QUESTION' });
+    } else {
+      dispatch({ type: 'GO_TO_OUTRO' });
+    }
+  }, [practiceSolution]);
+
+  const handleSpeakQuestion = useCallback(() => {
+    if (!currentQuestion?.promptText) return;
+    speech.toggle(`v3-${currentQuestion.id}`, currentQuestion.promptText);
+  }, [currentQuestion, speech]);
+
+  // Keyboard shortcuts (Section 3.4: Enter, H, S, R, C, P, Esc held 1s, F)
+  useEffect(() => {
+    const mode = data?.session.mode ?? 'exam';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (confirmExit) return;
+      const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
+      const isTyping = tag === 'textarea' || tag === 'input';
+
+      if (e.key === 'Escape' && !e.repeat) {
+        setEscHolding(true);
+        if (escHoldTimerRef.current !== null) window.clearTimeout(escHoldTimerRef.current);
+        escHoldTimerRef.current = window.setTimeout(() => {
+          setEscHolding(false);
+          setConfirmExit(true);
+        }, 1000);
+        return;
+      }
+
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && isTyping && scene.kind === 'question') {
+        e.preventDefault();
+        void handleSubmitCurrent();
+        return;
+      }
+
+      const action = resolveShortcutAction({
+        key: e.key,
+        mode,
+        stage: scene.kind,
+        isTyping,
+      });
+      if (!action) return;
+      e.preventDefault();
+
+      switch (action) {
+        case 'submit':
+          if (practiceSolution) handleAdvanceFromPracticeSolution();
+          else void handleSubmitCurrent();
+          break;
+        case 'hint':
+          void handleRequestHint();
+          break;
+        case 'skip':
+          void handleSkipQuestion();
+          break;
+        case 'speak':
+          handleSpeakQuestion();
+          break;
+        case 'subtitles':
+          dispatch({ type: 'TOGGLE_SUBTITLES' });
+          break;
+        case 'pause':
+          dispatch({ type: 'TOGGLE_PAUSE', mode });
+          break;
+        case 'fullscreen':
+          toggleFullscreen();
+          break;
+      }
+    };
+
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setEscHolding(false);
+        if (escHoldTimerRef.current !== null) {
+          window.clearTimeout(escHoldTimerRef.current);
+          escHoldTimerRef.current = null;
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      if (escHoldTimerRef.current !== null) window.clearTimeout(escHoldTimerRef.current);
+    };
+  }, [
+    confirmExit,
+    data?.session.mode,
+    scene.kind,
+    practiceSolution,
+    handleAdvanceFromPracticeSolution,
+    handleSubmitCurrent,
+    handleRequestHint,
+    handleSkipQuestion,
+    handleSpeakQuestion,
+    toggleFullscreen,
+  ]);
+
+  // Trigger finish API in parallel with outro clip
+  useEffect(() => {
+    if (scene.kind !== 'outro' || !id || finishStartedRef.current) return;
+    finishStartedRef.current = true;
+    recorder.cancelRecording();
+    speech.stop();
+    const mode = data && data.session.answeredCount < data.session.targetQuestionCount ? 'early_exit' : 'complete';
+    void apiFetch(`/api/sessions/${id}/finish`, { body: { mode } })
+      .then(() => setFinishReady(true))
+      .catch((err: unknown) => {
+        setFinishFailed(err instanceof Error ? err.message : 'Không thể tổng hợp báo cáo.');
+        setFinishReady(true);
+      });
+  }, [scene.kind, id, data, recorder, speech]);
+
+  // Navigate to results once outro ends AND finish completes
+  useEffect(() => {
+    if (scene.kind === 'results' && finishReady && id && !finishFailed) {
+      if (document.fullscreenElement) {
+        void document.exitFullscreen?.().catch(() => undefined);
+      }
+      navigate(`/reports/${id}`, { replace: true });
+    }
+  }, [scene.kind, finishReady, finishFailed, id, navigate]);
 
   const handleConfirmExit = async () => {
     if (!id || !data) return;
     setConfirmExit(false);
+    recorder.cancelRecording();
+    speech.stop();
     if (data.session.answeredCount === 0) {
       await apiFetch(`/api/sessions/${id}/cancel`, { body: {} }).catch(() => undefined);
       navigate('/setup', { replace: true });
@@ -267,7 +679,6 @@ export function InterviewRoomPage() {
     dispatch({ type: 'GO_TO_OUTRO' });
   };
 
-  // Preserve legacy V2 room ONLY for resuming old V2 sessions
   if (data?.session.flowVersion === 'v2') {
     return <InterviewPage />;
   }
@@ -304,6 +715,9 @@ export function InterviewRoomPage() {
   const totalQuestions = data.session.targetQuestionCount;
   const officeBackdrop = getOfficeBackdropUrl(manifest);
   const preloadOutro = shouldPreloadOutro({ ...scene, totalQuestions }) && outroClip.hasRealVideo;
+  const activeHint = currentQuestion ? hintMap[currentQuestion.id] ?? null : null;
+  const timerColor =
+    remainingSec <= 10 ? 'text-red-400 border-red-500/50 bg-red-950/60' : remainingSec <= 15 ? 'text-amber-300 border-amber-500/50 bg-amber-950/50' : 'text-emerald-300 border-emerald-500/40 bg-emerald-950/40';
 
   return (
     <div
@@ -316,14 +730,12 @@ export function InterviewRoomPage() {
       ) : null}
 
       {/* Top studio bar */}
-      <header className="w-full px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-sm z-20">
+      <header className="w-full px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-950/75 backdrop-blur-sm z-20">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex h-7 w-7 items-center justify-center rounded bg-white text-slate-950 font-mono text-xs font-bold">
             DM
           </span>
-          <V2Badge tone={data.session.mode === 'practice' ? 'practice' : 'exam'}>
-            {data.session.mode === 'practice' ? 'Ôn tập' : 'Thi thật'}
-          </V2Badge>
+          <V2Badge tone={isPractice ? 'practice' : 'exam'}>{isPractice ? 'Ôn tập' : 'Thi thật'}</V2Badge>
           <V2Badge tone="neutral">{language.toUpperCase()}</V2Badge>
           <span className="text-xs text-slate-300 hidden sm:inline">
             {ROLE_LABELS[data.session.role]} · {LEVEL_LABELS[data.session.level]}
@@ -331,20 +743,25 @@ export function InterviewRoomPage() {
         </div>
 
         <div className="flex items-center gap-2">
+          {escHolding ? (
+            <span className="text-xs text-amber-300 font-medium">Giữ Esc 1 giây để kết thúc...</span>
+          ) : null}
           <button
             type="button"
+            aria-label="Bật hoặc tắt phụ đề video (phím C)"
             onClick={() => dispatch({ type: 'TOGGLE_SUBTITLES' })}
-            className="min-h-[36px] rounded-md border border-slate-700 bg-slate-900/90 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-slate-800"
+            className="min-h-[36px] rounded-md border border-slate-700 bg-slate-900/90 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
             aria-pressed={scene.showSubtitles}
           >
-            {scene.showSubtitles ? 'Phụ đề: Bật' : 'Phụ đề: Tắt'}
+            {scene.showSubtitles ? 'Phụ đề: Bật (C)' : 'Phụ đề: Tắt (C)'}
           </button>
           <button
             type="button"
+            aria-label={isFullscreen ? 'Thoát toàn màn hình (phím F)' : 'Mở toàn màn hình (phím F)'}
             onClick={toggleFullscreen}
-            className="min-h-[36px] rounded-md border border-slate-700 bg-slate-900/90 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-slate-800"
+            className="min-h-[36px] rounded-md border border-slate-700 bg-slate-900/90 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
-            {isFullscreen ? 'Thoát toàn màn hình' : 'Toàn màn hình'}
+            {isFullscreen ? 'Thoát toàn màn hình (F)' : 'Toàn màn hình (F)'}
           </button>
         </div>
       </header>
@@ -399,7 +816,7 @@ export function InterviewRoomPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs text-slate-400">
                 {scene.kind === 'intro'
-                  ? `Buổi phỏng vấn gồm ${totalQuestions} câu hỏi · ${data.session.answerSeconds ?? 60} giây/câu.`
+                  ? `Buổi phỏng vấn gồm ${totalQuestions} câu hỏi · ${limitSec} giây/câu.`
                   : finishReady
                     ? 'Báo cáo kết quả đã sẵn sàng.'
                     : 'Đang tổng hợp điểm số và nhận xét...'}
@@ -455,6 +872,57 @@ export function InterviewRoomPage() {
               </div>
             </div>
           </section>
+        ) : scene.kind === 'question' && practiceSolution ? (
+          <section
+            data-testid="practice-solution-card"
+            aria-label="Lời giải tham khảo chế độ Ôn tập"
+            className="w-full max-w-3xl rounded-2xl border border-emerald-700/60 bg-slate-950/95 p-5 sm:p-7 shadow-2xl space-y-5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-xs font-semibold uppercase tracking-wider text-emerald-400">
+                  Lời giải · Câu {practiceSolution.questionOrder}/{totalQuestions}
+                </span>
+                {practiceSolution.hintUsed ? <V2Badge tone="warning">Đã dùng gợi ý</V2Badge> : null}
+                {practiceSolution.skippedShort ? <V2Badge tone="neutral">Đã bỏ qua / chưa đủ ý</V2Badge> : null}
+              </div>
+              <V2Badge tone="practice">Ôn tập</V2Badge>
+            </div>
+
+            <p className="text-base sm:text-lg font-semibold text-white">{practiceSolution.promptText}</p>
+
+            {practiceSolution.transcript ? (
+              <div className="rounded-lg border border-slate-800 bg-slate-900/80 p-3.5 space-y-1">
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Bản chép lời của bạn</p>
+                <p className="text-sm text-slate-200 whitespace-pre-wrap">{practiceSolution.transcript}</p>
+              </div>
+            ) : null}
+
+            <div className="rounded-lg border border-emerald-800/70 bg-emerald-950/30 p-4 space-y-3">
+              <h2 className="text-sm font-semibold text-emerald-300">Lời giải &amp; các ý chính cần đạt</h2>
+              {practiceSolution.sampleAnswer ? (
+                <p className="text-sm text-slate-100 leading-relaxed">{practiceSolution.sampleAnswer}</p>
+              ) : null}
+              {practiceSolution.keyPoints.length > 0 ? (
+                <ul className="space-y-1.5 text-sm text-slate-200 list-disc pl-5">
+                  {practiceSolution.keyPoints.map((kp, idx) => (
+                    <li key={idx}>{kp}</li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                data-testid="next-question-btn"
+                onClick={handleAdvanceFromPracticeSolution}
+                className="dm-btn-accent"
+              >
+                {practiceSolution.hasNextQuestion ? 'Câu tiếp (Enter) →' : 'Hoàn thành buổi phỏng vấn →'}
+              </button>
+            </div>
+          </section>
         ) : scene.kind === 'question' && currentQuestion ? (
           <section
             data-testid="scene-tv"
@@ -464,17 +932,17 @@ export function InterviewRoomPage() {
             <div
               className="relative w-full rounded-2xl overflow-hidden border border-slate-700/80 shadow-2xl p-4 sm:p-8"
               style={{
-                backgroundImage: `linear-gradient(rgba(15, 23, 42, 0.72), rgba(15, 23, 42, 0.86)), url(${officeBackdrop})`,
+                backgroundImage: `linear-gradient(rgba(15, 23, 42, 0.72), rgba(15, 23, 42, 0.88)), url(${officeBackdrop})`,
                 backgroundSize: 'cover',
                 backgroundPosition: 'center',
               }}
             >
-              {/* Centered TV Screen Frame */}
               <div
                 data-testid="tv-question-screen"
                 className="mx-auto max-w-3xl rounded-xl border-2 border-slate-600 bg-slate-950/95 p-5 sm:p-7 shadow-xl space-y-5"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                {/* TV Header: Question index, Skill, AI badge, Countdown clock */}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-xs font-semibold uppercase tracking-wider text-blue-400">
                       Câu {currentQuestion.orderIndex}/{totalQuestions}
@@ -485,62 +953,137 @@ export function InterviewRoomPage() {
                     {currentQuestion.source === 'ai_generated' ? (
                       <V2Badge tone="ai">Câu do AI tạo</V2Badge>
                     ) : null}
+                    {(activeHint || currentQuestion.hintUsed) && isPractice ? (
+                      <V2Badge tone="warning">Đã dùng gợi ý</V2Badge>
+                    ) : null}
                   </div>
-                  <span className="font-mono text-xs text-slate-400">
-                    Giới hạn: {data.session.answerSeconds ?? 60}s
-                  </span>
+
+                  <div
+                    data-testid="answer-timer"
+                    data-remaining-sec={String(remainingSec)}
+                    role="timer"
+                    aria-label={`Thời gian còn lại ${remainingSec} giây`}
+                    className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-sm font-bold ${timerColor}`}
+                  >
+                    <span>{isPaused ? 'TẠM DỪNG' : formatCountdownMmSs(remainingSec)}</span>
+                  </div>
                 </div>
 
+                {/* Question prompt */}
                 <h1 className="text-lg sm:text-2xl font-semibold text-white leading-snug">
                   {currentQuestion.promptText}
                 </h1>
 
-                {actionError ? <V2Alert tone="danger" title="Không thể gửi" message={actionError} /> : null}
-
-                <div className="space-y-3 pt-2">
-                  <label htmlFor="v3-temp-answer" className="block text-xs font-medium text-slate-300">
-                    Nhập câu trả lời tạm thời (ghi âm &amp; đồng hồ đếm ngược sẽ hoàn thiện ở bước V3-06)
-                  </label>
-                  <textarea
-                    id="v3-temp-answer"
-                    rows={4}
-                    value={draftAnswer}
-                    onChange={(e) => setDraftAnswer(e.target.value)}
-                    disabled={busy}
-                    placeholder="Trình bày câu trả lời của bạn (≥ 10 ký tự để được chấm điểm, hoặc để trống để bỏ qua)..."
-                    className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-                  />
-
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        data-testid="answer-done-btn"
-                        disabled={busy}
-                        onClick={() => void handleTemporarySubmit()}
-                        className="dm-btn-accent"
-                      >
-                        {busy ? 'Đang xử lý...' : 'Trả lời xong'}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => void handleSkipQuestion()}
-                        className="min-h-[40px] rounded-md border border-slate-700 bg-slate-900 px-3.5 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800"
-                      >
-                        Bỏ qua câu
-                      </button>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => setConfirmExit(true)}
-                      className="min-h-[40px] rounded-md border border-red-900/70 bg-red-950/40 px-3.5 py-2 text-sm font-medium text-red-300 hover:bg-red-950/70"
-                    >
-                      Kết thúc buổi
-                    </button>
+                {/* Practice Hint box */}
+                {isPractice && activeHint ? (
+                  <div
+                    role="region"
+                    aria-label="Gợi ý câu hỏi"
+                    data-testid="v3-hint-box"
+                    className="rounded-lg border border-amber-500/40 bg-amber-950/35 px-4 py-3 text-sm text-amber-100"
+                  >
+                    <span className="font-semibold text-amber-300">Gợi ý: </span>
+                    {activeHint}
                   </div>
-                </div>
+                ) : null}
+
+                {/* 3-2-1 Prep Countdown overlay */}
+                {prepCount > 0 ? (
+                  <div
+                    data-testid="prep-countdown"
+                    role="status"
+                    aria-live="assertive"
+                    className="rounded-xl border border-blue-500/40 bg-blue-950/40 p-6 text-center space-y-2"
+                  >
+                    <p className="text-xs uppercase tracking-wider text-blue-300 font-semibold">
+                      Chuẩn bị trả lời trong
+                    </p>
+                    <p className="font-mono text-4xl font-bold text-white">{prepCount}</p>
+                  </div>
+                ) : null}
+
+                {/* Error & Retry banner (AC-V3-10) */}
+                {actionError ? (
+                  <V2Alert
+                    tone="danger"
+                    title="Gửi câu trả lời chưa thành công"
+                    message={actionError}
+                    action={
+                      pendingUpload ? (
+                        <button
+                          type="button"
+                          data-testid="retry-upload-btn"
+                          disabled={busy}
+                          onClick={() => void executeUpload(pendingUpload, currentQuestion)}
+                          className="dm-btn-accent"
+                        >
+                          {busy ? 'Đang thử lại...' : 'Thử gửi lại'}
+                        </button>
+                      ) : undefined
+                    }
+                  />
+                ) : null}
+
+                {/* Voice Recorder UI OR Text Fallback */}
+                {prepCount === 0 ? (
+                  recorder.micState === 'text_fallback' ? (
+                    <div className="space-y-2" data-testid="text-fallback-box">
+                      {recorder.micNotice ? (
+                        <p className="text-xs text-amber-300">{recorder.micNotice}</p>
+                      ) : null}
+                      <label htmlFor="v3-text-fallback" className="block text-xs font-medium text-slate-300">
+                        Nhập câu trả lời bằng bàn phím (Ctrl+Enter hoặc bấm &ldquo;Trả lời xong&rdquo;)
+                      </label>
+                      <textarea
+                        id="v3-text-fallback"
+                        data-testid="text-fallback-input"
+                        rows={4}
+                        value={draftAnswer}
+                        onChange={(e) => setDraftAnswer(e.target.value)}
+                        disabled={busy || isPaused}
+                        placeholder="Trình bày câu trả lời kỹ thuật của bạn (≥ 10 ký tự để được chấm điểm)..."
+                        className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                      />
+                    </div>
+                  ) : (
+                    <div
+                      data-testid="mic-meter"
+                      className="rounded-xl border border-slate-700 bg-slate-900/90 p-4 space-y-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`h-2.5 w-2.5 rounded-full ${
+                              isPaused ? 'bg-amber-400' : 'bg-red-500 animate-pulse'
+                            }`}
+                          />
+                          <span className="text-xs font-semibold text-slate-200">
+                            {busy
+                              ? 'Đang gửi & chép lời câu trả lời...'
+                              : isPaused
+                                ? 'Đã tạm dừng ghi âm'
+                                : 'Đang ghi âm câu trả lời của bạn...'}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            recorder.switchToTextFallback('Đã chuyển sang chế độ gõ chữ theo yêu cầu của bạn.')
+                          }
+                          className="text-xs text-slate-400 hover:text-slate-200 underline"
+                        >
+                          Chuyển sang gõ chữ
+                        </button>
+                      </div>
+                      <div className="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
+                        <div
+                          className="h-full bg-blue-500 transition-all duration-100"
+                          style={{ width: `${Math.max(8, Math.round(recorder.volumeLevel * 100))}%` }}
+                        />
+                      </div>
+                    </div>
+                  )
+                ) : null}
               </div>
             </div>
           </section>
@@ -548,6 +1091,87 @@ export function InterviewRoomPage() {
           <div className="text-sm text-slate-300">Đang chuyển tới bảng kết quả...</div>
         )}
       </main>
+
+      {/* Bottom Function Key Bar (Section 3.4) */}
+      {scene.kind === 'question' && currentQuestion && !practiceSolution ? (
+        <footer
+          aria-label="Thanh phím chức năng phòng phỏng vấn"
+          className="w-full px-4 sm:px-6 py-3 border-t border-slate-800 bg-slate-950/90 backdrop-blur-sm"
+        >
+          <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-testid="answer-done-btn"
+                aria-label="Trả lời xong và sang câu tiếp (phím Enter)"
+                disabled={busy || prepCount > 0}
+                onClick={() => void handleSubmitCurrent()}
+                className="dm-btn-accent"
+              >
+                {busy ? 'Đang gửi...' : 'Trả lời xong (Enter)'}
+              </button>
+
+              {isPractice ? (
+                <>
+                  <button
+                    type="button"
+                    data-testid="hint-btn"
+                    aria-label="Hiện gợi ý câu hỏi (phím H)"
+                    disabled={hintBusy || Boolean(activeHint)}
+                    onClick={() => void handleRequestHint()}
+                    className="min-h-[40px] rounded-md border border-amber-600/60 bg-amber-950/40 px-3 py-1.5 text-xs sm:text-sm font-medium text-amber-200 hover:bg-amber-950/70 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  >
+                    {activeHint ? 'Đã mở gợi ý' : 'Hiện gợi ý (H)'}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="pause-btn"
+                    aria-label="Tạm dừng hoặc tiếp tục đồng hồ (phím P)"
+                    disabled={busy || prepCount > 0}
+                    onClick={() => dispatch({ type: 'TOGGLE_PAUSE', mode: 'practice' })}
+                    className="min-h-[40px] rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-200 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    {isPaused ? 'Tiếp tục (P)' : 'Tạm dừng (P)'}
+                  </button>
+                </>
+              ) : null}
+
+              <button
+                type="button"
+                data-testid="speak-btn"
+                aria-label="Nghe đọc câu hỏi (phím R)"
+                disabled={!speech.isSupported}
+                onClick={handleSpeakQuestion}
+                className="min-h-[40px] rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                {speech.speakingKey ? 'Dừng đọc (R)' : '🔊 Nghe câu hỏi (R)'}
+              </button>
+
+              <button
+                type="button"
+                data-testid="skip-btn"
+                aria-label="Bỏ qua câu hỏi hiện tại (phím S)"
+                disabled={busy}
+                onClick={() => void handleSkipQuestion()}
+                className="min-h-[40px] rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-200 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                Bỏ qua (S)
+              </button>
+            </div>
+
+            <button
+              type="button"
+              data-testid="exit-session-btn"
+              aria-label="Kết thúc buổi phỏng vấn (giữ phím Esc 1 giây)"
+              disabled={busy}
+              onClick={() => setConfirmExit(true)}
+              className="min-h-[40px] rounded-md border border-red-900/70 bg-red-950/40 px-3 py-1.5 text-xs sm:text-sm font-medium text-red-300 hover:bg-red-950/70 focus:outline-none focus:ring-2 focus:ring-red-400"
+            >
+              Kết thúc buổi (Giữ Esc)
+            </button>
+          </div>
+        </footer>
+      ) : null}
 
       <ConfirmDialog
         confirmLabel={data.session.answeredCount === 0 ? 'Hủy buổi' : 'Kết thúc buổi'}

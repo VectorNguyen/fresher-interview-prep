@@ -66,16 +66,19 @@ test('Issue #78 (V3-05): Fullscreen Room Scene — Intro placeholder -> Skip -> 
   expect(await hasHorizontalOverflow(page)).toBe(false);
   await page.screenshot({ path: path.join(SHOT_DIR, 'tv-375.png'), fullPage: true });
 
-  // Answer Q1, skip Q2 & Q3 -> Outro -> Report
+  // Answer Q1 (via text fallback), skip Q2 & Q3 -> Outro -> Report
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.locator('#v3-temp-answer').fill(ANSWER_TEXT);
+  const switchText = page.getByRole('button', { name: 'Chuyển sang gõ chữ' });
+  await expect(switchText.or(page.getByTestId('text-fallback-input'))).toBeVisible({ timeout: 15_000 });
+  if (await switchText.isVisible()) await switchText.click();
+  await page.getByTestId('text-fallback-input').fill(ANSWER_TEXT);
   await page.getByTestId('answer-done-btn').click();
   await expect(page.getByText('Câu 2/3')).toBeVisible({ timeout: 45_000 });
 
-  await page.getByRole('button', { name: 'Bỏ qua câu' }).click();
+  await page.getByTestId('skip-btn').click();
   await expect(page.getByText('Câu 3/3')).toBeVisible({ timeout: 15_000 });
 
-  await page.getByRole('button', { name: 'Bỏ qua câu' }).click();
+  await page.getByTestId('skip-btn').click();
   await expect(page.getByTestId('scene-outro')).toBeVisible({ timeout: 15_000 });
   await page.screenshot({ path: path.join(SHOT_DIR, 'outro-1440.png'), fullPage: true });
 
