@@ -3,6 +3,7 @@ import { CreateSessionSchema, HintRequestSchema } from '../../shared/schemas.js'
 import { calculateQuestionScore, toScore100 } from '../../shared/scoring.js';
 import { allocateQuestionsBySkills, validateSelectedSkills } from '../../shared/skills.js';
 import { MAX_FOLLOWUPS, MIN_ANSWER_LENGTH } from '../../shared/stateMachine.js';
+import { DEFAULT_ANSWER_SECONDS, remainingSeconds } from '../../shared/timer.js';
 import { generateCustomSkillQuestions } from './aiQuestionGenerator.js';
 import { AiServiceError } from './gemini.js';
 import { gradeTurnWithVerification } from './gradingService.js';
@@ -78,6 +79,8 @@ export async function createSession(deps: ServiceDeps, userId: string, input: Cr
   const targetQuestionCount = input.targetQuestionCount ?? 5;
   const mode = input.mode ?? 'exam';
   const language = input.language ?? 'vi';
+  const answerSeconds = input.answerSeconds ?? DEFAULT_ANSWER_SECONDS;
+  const flowVersion = input.flowVersion ?? (input.answerSeconds !== undefined ? 'v3' : 'v2');
 
   let normalizedSkills = undefined;
   if (input.skills !== undefined) {
@@ -199,6 +202,8 @@ export async function createSession(deps: ServiceDeps, userId: string, input: Cr
     language,
     selectedSkills,
     targetQuestionCount,
+    answerSeconds,
+    flowVersion,
     questions: pickedQuestions,
   });
   const sessionQuestions = await repo.listSessionQuestions(sessionId);
@@ -215,6 +220,8 @@ export async function createSession(deps: ServiceDeps, userId: string, input: Cr
     language,
     selectedSkills,
     targetQuestionCount,
+    answerSeconds,
+    flowVersion,
     status: 'in_progress' as const,
     currentQuestion: toQuestionView(first, language),
   };
@@ -233,6 +240,8 @@ export interface SessionViewQuestionItem {
   skillLabel: string | null;
   source: SessionQuestionRow['source'];
   hintUsed: boolean;
+  questionStartedAt: string | null;
+  remainingSeconds: number | null;
   hintText?: string | null;
   practiceFeedback?: PracticeFeedbackPayload | null;
   turns: Array<{
@@ -241,6 +250,7 @@ export interface SessionViewQuestionItem {
     promptType: TurnRow['promptType'];
     promptText: string;
     userAnswer: string;
+    answerSource: TurnRow['answerSource'];
     aiFollowUpQuestion: string | null;
     gradingStatus: TurnRow['gradingStatus'];
     createdAt: string;
@@ -266,6 +276,9 @@ export async function getSessionView(deps: ServiceDeps, userId: string, sessionI
       ])
     : [[], new Map()];
 
+  const limitSec = session.answerSeconds ?? DEFAULT_ANSWER_SECONDS;
+  const nowMs = nowOf(deps);
+
   const questions: SessionViewQuestionItem[] = sessionQuestions.map((sq) => {
     const base: SessionViewQuestionItem = {
       id: sq.id,
@@ -277,6 +290,11 @@ export async function getSessionView(deps: ServiceDeps, userId: string, sessionI
       skillLabel: sq.skillLabel,
       source: sq.source,
       hintUsed: sq.hintUsed,
+      questionStartedAt: sq.questionStartedAt,
+      remainingSeconds:
+        sq.status === 'in_progress' && sq.questionStartedAt
+          ? remainingSeconds(sq.questionStartedAt, limitSec, nowMs)
+          : null,
       turns: turns
         .filter((t) => t.sessionQuestionId === sq.id)
         .sort((a, b) => a.turnIndex - b.turnIndex)
@@ -286,6 +304,7 @@ export async function getSessionView(deps: ServiceDeps, userId: string, sessionI
           promptType: t.promptType,
           promptText: t.promptText,
           userAnswer: t.userAnswer,
+          answerSource: t.answerSource,
           aiFollowUpQuestion: t.aiFollowUpQuestion,
           gradingStatus: t.gradingStatus,
           createdAt: t.createdAt,
@@ -342,6 +361,8 @@ export async function getSessionView(deps: ServiceDeps, userId: string, sessionI
       language: session.language,
       selectedSkills: session.selectedSkills,
       targetQuestionCount: session.targetQuestionCount,
+      answerSeconds: session.answerSeconds,
+      flowVersion: session.flowVersion,
       status: session.status,
       answeredCount: session.answeredCount,
       startedAt: session.startedAt,
@@ -585,7 +606,7 @@ export async function submitAnswer(
 
   const { transition } = graded;
 
-  if (transition.decision === 'follow_up') {
+  if (transition.decision === 'follow_up' && session.flowVersion !== 'v3') {
     await repo.updateTurn(turn.id, {
       grading_status: 'graded',
       ai_follow_up_question: transition.followUpQuestion,

@@ -23,9 +23,17 @@ export class AiServiceError extends ApiError {
   }
 }
 
+export type GeminiContentPart =
+  | { text: string }
+  | { inlineData: { mimeType: string; data: string } };
+
+export type GeminiContents =
+  | string
+  | Array<{ role?: string; parts: GeminiContentPart[] }>;
+
 export interface GeminiGenerateContentParams {
   model: string;
-  contents: string;
+  contents: GeminiContents;
   config: {
     systemInstruction: string;
     temperature: number;
@@ -154,7 +162,7 @@ export interface ZodSafeParseLike<T> {
 
 export interface CallGeminiJsonParams<T> {
   systemInstruction: string;
-  contents: string;
+  contents: GeminiContents;
   responseSchema: Schema;
   zodSchema: ZodSafeParseLike<T>;
   perCallTimeoutMs: 25_000 | 45_000;
@@ -280,7 +288,11 @@ export async function callGeminiJson<T>(
       const hint =
         params.schemaRetryHint ??
         'Hãy trả lại JSON hợp lệ đầy đủ các trường theo đúng schema yêu cầu.';
-      activeContents = `${params.contents}\n\n[SỬA LỖI SCHEMA TỰ ĐỘNG]: Kết quả JSON trước vi phạm cấu trúc (${validationSummary}). ${hint}`;
+      const correctionNote = `[SỬA LỖI SCHEMA TỰ ĐỘNG]: Kết quả JSON trước vi phạm cấu trúc (${validationSummary}). ${hint}`;
+      activeContents =
+        typeof params.contents === 'string'
+          ? `${params.contents}\n\n${correctionNote}`
+          : [...params.contents, { role: 'user', parts: [{ text: correctionNote }] }];
       continue;
     }
 
