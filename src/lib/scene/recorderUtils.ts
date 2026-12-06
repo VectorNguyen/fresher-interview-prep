@@ -1,5 +1,4 @@
 import type { SessionMode } from '../../../shared/types';
-import type { SceneState } from './sceneMachine';
 
 const PREFERRED_AUDIO_MIMES = [
   'audio/webm;codecs=opus',
@@ -58,30 +57,26 @@ export async function uploadWithAutoRetry<T>(
 export type ShortcutAction =
   | 'submit'
   | 'hint'
+  | 'solution'
   | 'skip'
   | 'speak'
-  | 'subtitles'
-  | 'pause'
-  | 'fullscreen';
+  | 'pause';
 
 export function resolveShortcutAction(input: {
   key: string;
   mode: SessionMode;
-  stage: SceneState['kind'];
+  stage: string;
   isTyping: boolean;
 }): ShortcutAction | null {
   if (input.isTyping) return null;
-  const k = input.key.toLowerCase();
-
-  if (k === 'c') return 'subtitles';
-  if (k === 'f') return 'fullscreen';
-
   if (input.stage !== 'question') return null;
 
+  const k = input.key.toLowerCase();
   if (input.key === 'Enter') return 'submit';
   if (k === 's') return 'skip';
   if (k === 'r') return 'speak';
   if (k === 'h') return input.mode === 'practice' ? 'hint' : null;
+  if (k === 'a') return input.mode === 'practice' ? 'solution' : null;
   if (k === 'p') return input.mode === 'practice' ? 'pause' : null;
 
   return null;

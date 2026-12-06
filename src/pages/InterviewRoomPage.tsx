@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { DEFAULT_ANSWER_SECONDS, remainingSeconds } from '../../shared/timer';
 import type { AnswerSeconds, FlowVersion, InterviewLanguage, QuestionSource, SessionMode } from '../../shared/types';
+import { AppLayout } from '../components/AppLayout';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { V2Alert, V2Badge, V2EmptyState } from '../components/v2/primitives';
 import { useSpeechSynthesis } from '../hooks/useSpeechSynthesis';
@@ -15,14 +16,6 @@ import {
   resolveShortcutAction,
   uploadWithAutoRetry,
 } from '../lib/scene/recorderUtils';
-import {
-  DEFAULT_SCENE_MANIFEST,
-  getOfficeBackdropUrl,
-  getSceneClipConfig,
-  loadSceneManifest,
-  type SceneManifest,
-} from '../lib/scene/sceneAssets';
-import { createInitialSceneState, sceneReducer, shouldPreloadOutro } from '../lib/scene/sceneMachine';
 import { InterviewPage } from './InterviewPage';
 
 interface RoomQuestion {
@@ -41,28 +34,30 @@ interface RoomQuestion {
 interface RoomSessionView {
   session: {
     id: string;
-    role: keyof typeof ROLE_LABELS;
-    level: keyof typeof LEVEL_LABELS;
+    role: 'frontend' | 'backend' | 'fullstack' | 'mobile' | 'devops';
+    level: 'intern' | 'fresher';
     mode: SessionMode;
     language: InterviewLanguage;
-    selectedSkills: string[];
     targetQuestionCount: number;
-    answerSeconds: AnswerSeconds | null;
-    flowVersion: FlowVersion;
-    status: 'in_progress' | 'completed' | 'ended_early' | 'grading_failed' | 'cancelled';
     answeredCount: number;
+    status: 'in_progress' | 'completed' | 'grading_failed' | 'cancelled';
+    answerSeconds: AnswerSeconds;
+    flowVersion: FlowVersion;
   };
   questions: RoomQuestion[];
 }
 
-interface PracticeSolutionView {
+interface InlineSolution {
+  keyPoints: string[];
+  sampleAnswer: string | null;
+  hintUsed: boolean;
+}
+
+interface PracticeSolutionView extends InlineSolution {
   questionOrder: number;
   promptText: string;
   transcript: string;
   skippedShort: boolean;
-  keyPoints: string[];
-  sampleAnswer: string | null;
-  hintUsed: boolean;
   hasNextQuestion: boolean;
 }
 
@@ -75,21 +70,18 @@ interface PendingUploadPayload {
 }
 
 interface TimedAnswerApiResponse {
-  turnId: string | null;
+  turnId: string;
   outcome: 'next_question' | 'ready_to_finish' | 'skipped_short';
   transcript: string;
+  answerSource: 'voice' | 'text';
   answeredCount: number;
-  nextQuestion?: { orderIndex: number };
-  practiceSolution?: {
-    keyPoints: string[];
-    sampleAnswer: string | null;
-    hintUsed: boolean;
+  gradingDeferred?: boolean;
+  nextQuestion?: {
+    sessionQuestionId: string;
+    orderIndex: number;
+    promptText: string;
   };
-}
-
-function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  practiceSolution?: InlineSolution;
 }
 
 function generateAttemptUuid(): string {
@@ -97,39 +89,46 @@ function generateAttemptUuid(): string {
     return crypto.randomUUID();
   }
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-    const r = (Math.random() * 16) | 0;
-    return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+    const r = Math.floor(Math.random() * 16);
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
   });
 }
 
+/**
+ * Phòng phỏng vấn có giờ tối giản (Swiss Editorial Slate — không ảnh/video 3D):
+ * - Vào thẳng câu hỏi → đếm chuẩn bị 3–2–1 → tự bật micro ghi âm trong 30/45/60 giây (hoặc gõ chữ dự phòng).
+ * - Đọc câu hỏi thành tiếng bằng Web Speech API (🔊 Nghe câu hỏi / phím R).
+ * - Chế độ Ôn tập: có sẵn 2 nút cạnh nhau ngay trước khi nộp — "Hiện gợi ý (H)" và "Hiện câu trả lời chi tiết (A)".
+ * - Chế độ Thi thật: ẩn hoàn toàn gợi ý & đáp án trong suốt buổi.
+ * - Phiên V2 cũ (flowVersion === 'v2') tự động fallback sang InterviewPage.
+ */
 export function InterviewRoomPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
   const [data, setData] = useState<RoomSessionView | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [manifest, setManifest] = useState<SceneManifest>(DEFAULT_SCENE_MANIFEST);
-  const [scene, dispatch] = useReducer(sceneReducer, createInitialSceneState(5));
-  const [subtitleState, setSubtitleState] = useState<{ kind: string; idx: number }>({ kind: 'intro', idx: 0 });
 
   // Per-question runtime state
   const [prepCount, setPrepCount] = useState<number>(0);
   const [startedAtIso, setStartedAtIso] = useState<string | null>(null);
   const [remainingSec, setRemainingSec] = useState<number>(DEFAULT_ANSWER_SECONDS);
+  const [paused, setPaused] = useState(false);
   const [draftAnswer, setDraftAnswer] = useState('');
   const [hintMap, setHintMap] = useState<Record<string, string>>({});
   const [hintBusy, setHintBusy] = useState(false);
+  const [inlineSolutionMap, setInlineSolutionMap] = useState<Record<string, InlineSolution>>({});
+  const [solutionBusy, setSolutionBusy] = useState(false);
   const [practiceSolution, setPracticeSolution] = useState<PracticeSolutionView | null>(null);
   const [pendingUpload, setPendingUpload] = useState<PendingUploadPayload | null>(null);
   const [busy, setBusy] = useState(false);
+  const [finishing, setFinishing] = useState(false);
+  const [finishError, setFinishError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirmExit, setConfirmExit] = useState(false);
   const [escHolding, setEscHolding] = useState(false);
-  const [isFullscreen, setIsFullscreen] = useState<boolean>(() =>
-    typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false
-  );
 
-  const initializedSceneRef = useRef(false);
   const autoExpiredQuestionIdRef = useRef<string | null>(null);
   const beginAnswerWindowRef = useRef<(sq: RoomQuestion) => Promise<void>>(async () => {});
   const finishStartedRef = useRef(false);
@@ -138,9 +137,7 @@ export function InterviewRoomPage() {
   const pauseStartedAtRef = useRef<number | null>(null);
   const clockOffsetMsRef = useRef<number>(0);
   const activeQuestionIdRef = useRef<string | null>(null);
-
-  const [finishReady, setFinishReady] = useState(false);
-  const [finishFailed, setFinishFailed] = useState<string | null>(null);
+  const spokenQuestionIdRef = useRef<string | null>(null);
 
   const language: InterviewLanguage = data?.session.language ?? 'vi';
   const isPractice = data?.session.mode === 'practice';
@@ -148,17 +145,39 @@ export function InterviewRoomPage() {
 
   const speech = useSpeechSynthesis(language);
   const recorder = useTimedRecorder();
-  const {
-    startRecording,
-    pauseRecording,
-    resumeRecording,
-    stopAndCollect,
-    cancelRecording,
-  } = recorder;
+  const { startRecording, pauseRecording, resumeRecording, stopAndCollect, cancelRecording } = recorder;
   const micStateRef = useRef(recorder.micState);
   useEffect(() => {
     micStateRef.current = recorder.micState;
   }, [recorder.micState]);
+
+  const finishAndNavigate = useCallback(
+    async (latestData: RoomSessionView | null) => {
+      if (!id || finishStartedRef.current) return;
+      finishStartedRef.current = true;
+      cancelRecording();
+      speech.stop();
+      setFinishing(true);
+      setFinishError(null);
+      try {
+        const answered = latestData?.session.answeredCount ?? 0;
+        const target = latestData?.session.targetQuestionCount ?? 3;
+        if (answered === 0) {
+          await apiFetch(`/api/sessions/${id}/cancel`, { body: {} }).catch(() => undefined);
+          navigate('/setup', { replace: true });
+          return;
+        }
+        const mode = answered < target ? 'early_exit' : 'complete';
+        await apiFetch(`/api/sessions/${id}/finish`, { body: { mode } });
+        navigate(`/reports/${id}`, { replace: true });
+      } catch (err) {
+        finishStartedRef.current = false;
+        setFinishing(false);
+        setFinishError(err instanceof Error ? err.message : 'Không thể tổng hợp báo cáo.');
+      }
+    },
+    [id, cancelRecording, speech, navigate]
+  );
 
   const loadSession = useCallback(async (): Promise<RoomSessionView | null> => {
     if (!id) return null;
@@ -174,7 +193,6 @@ export function InterviewRoomPage() {
         return null;
       }
       setData(view);
-      dispatch({ type: 'SET_TOTAL_QUESTIONS', totalQuestions: view.session.targetQuestionCount });
 
       // Hydrate restored practice hints on F5
       const restoredHints: Record<string, string> = {};
@@ -184,23 +202,9 @@ export function InterviewRoomPage() {
       if (Object.keys(restoredHints).length > 0) {
         setHintMap((prev) => ({ ...restoredHints, ...prev }));
       }
-
-      if (!initializedSceneRef.current) {
-        initializedSceneRef.current = true;
-        const activeQ = view.questions.find((q) => q.status === 'in_progress');
-        const alreadyStarted = Boolean(
-          view.session.answeredCount > 0 ||
-            view.questions.some((q) => q.status !== 'pending' && q.questionStartedAt !== null)
-        );
-        if (alreadyStarted && activeQ) {
-          dispatch({ type: 'RESUME_AT_QUESTION', questionIndex: activeQ.orderIndex });
-        } else if (!activeQ) {
-          dispatch({ type: 'GO_TO_OUTRO' });
-        }
-      }
       return view;
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : 'Không tải được phòng phỏng vấn.');
+      setLoadError(err instanceof Error ? err.message : 'Không thể tải thông tin buổi phỏng vấn.');
       return null;
     }
   }, [id, navigate]);
@@ -208,70 +212,39 @@ export function InterviewRoomPage() {
   useEffect(() => {
     let active = true;
     const run = async () => {
-      if (active) await loadSession();
+      const view = await loadSession();
+      if (!active || !view) return;
+      if (!view.questions.some((q) => q.status === 'in_progress')) {
+        void finishAndNavigate(view);
+      }
     };
     void run();
-    void loadSceneManifest().then((m) => {
-      if (active) setManifest(m);
-    });
     return () => {
       active = false;
     };
-  }, [loadSession]);
+  }, [loadSession, finishAndNavigate]);
+
+  const currentQuestion = data?.questions.find((q) => q.status === 'in_progress') ?? null;
+  const currentQuestionId = currentQuestion?.id ?? null;
+  const currentQuestionStartedAt = currentQuestion?.questionStartedAt ?? null;
+  const currentPromptText = currentQuestion?.promptText ?? null;
+  const hasPracticeSolution = Boolean(practiceSolution);
 
   useEffect(() => {
-    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
-    document.addEventListener('fullscreenchange', onFsChange);
-    return () => document.removeEventListener('fullscreenchange', onFsChange);
-  }, []);
+    activeQuestionIdRef.current = currentQuestionId;
+  }, [currentQuestionId]);
 
-  const toggleFullscreen = useCallback(() => {
-    if (document.fullscreenElement) {
-      void document.exitFullscreen?.().catch(() => undefined);
-    } else {
-      void document.documentElement.requestFullscreen?.().catch(() => undefined);
+  // Auto-speak question prompt aloud when entering a new question (uses browser TTS with VI/EN voice guard)
+  useEffect(() => {
+    if (!currentQuestionId || !currentPromptText || hasPracticeSolution || finishing) return;
+    if (spokenQuestionIdRef.current === currentQuestionId) return;
+    spokenQuestionIdRef.current = currentQuestionId;
+    if (speech.isSupported) {
+      speech.toggle(`v3-${currentQuestionId}`, currentPromptText);
     }
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentQuestionId, currentPromptText, hasPracticeSolution, finishing]);
 
-  // Transition timer (intro -> cinematic camera pan & zoom into wall-mounted TV)
-  useEffect(() => {
-    if (scene.kind !== 'transition_to_tv') return;
-    speech.stop();
-    const t = window.setTimeout(() => dispatch({ type: 'TRANSITION_DONE' }), 900);
-    return () => window.clearTimeout(t);
-  }, [scene.kind, speech]);
-
-  const introClip = getSceneClipConfig(language, 'intro', manifest);
-  const outroClip = getSceneClipConfig(language, 'outro', manifest);
-  const activeClip = scene.kind === 'intro' ? introClip : scene.kind === 'outro' ? outroClip : null;
-
-  // Subtitle progression for photorealistic room mode (synced with pre-generated Gemini Neural TTS audio)
-  useEffect(() => {
-    if (!activeClip || activeClip.hasRealVideo) return;
-    const currentKind = scene.kind;
-    let idx = 0;
-    const stepMs = currentKind === 'intro' ? 5600 : 4400;
-    const timer = window.setInterval(() => {
-      idx += 1;
-      if (idx >= activeClip.subtitles.length) {
-        window.clearInterval(timer);
-        if (currentKind === 'intro') {
-          dispatch({ type: 'INTRO_ENDED', reducedMotion: prefersReducedMotion() });
-        } else if (currentKind === 'outro') {
-          dispatch({ type: 'OUTRO_ENDED' });
-        }
-      } else {
-        setSubtitleState({ kind: currentKind, idx });
-      }
-    }, stepMs);
-    return () => window.clearInterval(timer);
-  }, [scene.kind, activeClip]);
-
-  const currentQuestion =
-    data?.questions.find((q) => q.status === 'in_progress') ??
-    (scene.kind === 'question' ? data?.questions.find((q) => q.orderIndex === scene.questionIndex) : undefined);
-
-  // Start question lifecycle: 3-2-1 prep (or instant resume on F5) -> server start-question -> start MediaRecorder
   const beginAnswerWindow = useCallback(
     async (sq: RoomQuestion) => {
       if (!id) return;
@@ -284,23 +257,21 @@ export function InterviewRoomPage() {
           body: { sessionQuestionId: sq.id },
         });
         if (activeQuestionIdRef.current !== sq.id) return;
-        const expectedServerNowMs = Date.parse(res.questionStartedAt) + Math.max(0, limitSec - res.remainingSeconds) * 1000;
+        const expectedServerNowMs =
+          Date.parse(res.questionStartedAt) + Math.max(0, limitSec - res.remainingSeconds) * 1000;
         clockOffsetMsRef.current = Number.isFinite(expectedServerNowMs) ? expectedServerNowMs - Date.now() : 0;
         pausedOffsetMsRef.current = 0;
         pauseStartedAtRef.current = null;
+        setPaused(false);
         setStartedAtIso(res.questionStartedAt);
         setRemainingSec(res.remainingSeconds);
         if (res.expired && !isPractice) {
-          // F5 after timer expired in Exam mode -> auto-skip cleanly (AC-V3-09)
           await apiFetch(`/api/sessions/${id}/skip`, {
             body: { sessionQuestionId: sq.id, confirmCancelIfEmpty: true },
           }).catch(() => undefined);
           const refreshed = await loadSession();
-          const hasMore = refreshed?.questions.some((q) => q.status === 'in_progress');
-          if (hasMore) {
-            dispatch({ type: 'NEXT_QUESTION' });
-          } else {
-            dispatch({ type: 'GO_TO_OUTRO' });
+          if (refreshed && !refreshed.questions.some((q) => q.status === 'in_progress')) {
+            void finishAndNavigate(refreshed);
           }
           return;
         }
@@ -309,70 +280,61 @@ export function InterviewRoomPage() {
         setActionError(err instanceof Error ? err.message : 'Không thể bắt đầu tính giờ câu hỏi.');
       }
     },
-    [id, isPractice, limitSec, loadSession, startRecording]
+    [id, isPractice, limitSec, loadSession, startRecording, finishAndNavigate]
   );
 
   useEffect(() => {
     beginAnswerWindowRef.current = beginAnswerWindow;
   }, [beginAnswerWindow]);
 
-  const currentQuestionId = currentQuestion?.id ?? null;
-  const currentQuestionStartedAt = currentQuestion?.questionStartedAt ?? null;
-  const hasPracticeSolution = Boolean(practiceSolution);
-
+  // 3-2-1 prep countdown (or immediate resume on F5 if questionStartedAt already exists)
   useEffect(() => {
-    activeQuestionIdRef.current = currentQuestionId;
-  }, [currentQuestionId]);
-
-  useEffect(() => {
-    if (scene.kind !== 'question' || !currentQuestionId || hasPracticeSolution) return;
+    if (!currentQuestionId || hasPracticeSolution || finishing) return;
     const sqSnapshot = currentQuestion;
     if (!sqSnapshot) return;
     autoExpiredQuestionIdRef.current = null;
 
     let cancelled = false;
-    let intervalId: number | null = null;
+    let t1: number | undefined;
+    let t2: number | undefined;
+    let t3: number | undefined;
 
     if (currentQuestionStartedAt) {
-      // F5 restore: skip 3-2-1 prep and resume immediately with server remaining time
-      const t = window.setTimeout(() => {
+      t1 = window.setTimeout(() => {
         if (!cancelled) {
           setPrepCount(0);
           void beginAnswerWindowRef.current(sqSnapshot);
         }
       }, 0);
-      return () => {
-        cancelled = true;
-        window.clearTimeout(t);
-      };
+    } else {
+      t1 = window.setTimeout(() => {
+        if (cancelled) return;
+        setPrepCount(3);
+        t2 = window.setTimeout(() => {
+          if (cancelled) return;
+          setPrepCount(2);
+          t3 = window.setTimeout(() => {
+            if (cancelled) return;
+            setPrepCount(1);
+            t1 = window.setTimeout(() => {
+              if (cancelled) return;
+              setPrepCount(0);
+              void beginAnswerWindowRef.current(sqSnapshot);
+            }, 900);
+          }, 900);
+        }, 900);
+      }, 0);
     }
-
-    // Fresh question: 3-2-1 prep countdown then start recording + server clock
-    let step = 3;
-    const initTimer = window.setTimeout(() => {
-      if (cancelled) return;
-      setPrepCount(step);
-      intervalId = window.setInterval(() => {
-        step -= 1;
-        if (step <= 0) {
-          if (intervalId !== null) window.clearInterval(intervalId);
-          setPrepCount(0);
-          if (!cancelled) void beginAnswerWindowRef.current(sqSnapshot);
-        } else {
-          setPrepCount(step);
-        }
-      }, 700);
-    }, 0);
 
     return () => {
       cancelled = true;
-      window.clearTimeout(initTimer);
-      if (intervalId !== null) window.clearInterval(intervalId);
+      if (t1 !== undefined) window.clearTimeout(t1);
+      if (t2 !== undefined) window.clearTimeout(t2);
+      if (t3 !== undefined) window.clearTimeout(t3);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scene.kind, currentQuestionId, currentQuestionStartedAt, hasPracticeSolution]);
+  }, [currentQuestionId, currentQuestionStartedAt, hasPracticeSolution, finishing]);
 
-  // Upload payload with 2x auto-retry; keeps payload in state on failure for "Thử gửi lại" (AC-V3-10)
   const executeUpload = useCallback(
     async (payload: PendingUploadPayload, sqForCard: RoomQuestion) => {
       if (!id) return;
@@ -390,6 +352,7 @@ export function InterviewRoomPage() {
         setPendingUpload(null);
         setDraftAnswer('');
         setStartedAtIso(null);
+        setPaused(false);
 
         if (isPractice && res.practiceSolution) {
           setPracticeSolution({
@@ -404,11 +367,10 @@ export function InterviewRoomPage() {
           });
           await loadSession();
         } else if (res.outcome === 'ready_to_finish' || !res.nextQuestion) {
-          await loadSession();
-          dispatch({ type: 'GO_TO_OUTRO' });
+          const refreshed = await loadSession();
+          void finishAndNavigate(refreshed);
         } else {
           await loadSession();
-          dispatch({ type: 'NEXT_QUESTION' });
         }
       } catch (err) {
         if (err instanceof ApiClientError && err.code === 'ANSWER_SUBMISSION_LATE') {
@@ -416,11 +378,8 @@ export function InterviewRoomPage() {
           setDraftAnswer('');
           setStartedAtIso(null);
           const refreshed = await loadSession();
-          const hasMore = refreshed?.questions.some((q) => q.status === 'in_progress');
-          if (hasMore) {
-            dispatch({ type: 'NEXT_QUESTION' });
-          } else {
-            dispatch({ type: 'GO_TO_OUTRO' });
+          if (refreshed && !refreshed.questions.some((q) => q.status === 'in_progress')) {
+            void finishAndNavigate(refreshed);
           }
           return;
         }
@@ -431,7 +390,7 @@ export function InterviewRoomPage() {
         setBusy(false);
       }
     },
-    [id, isPractice, loadSession]
+    [id, isPractice, loadSession, finishAndNavigate]
   );
 
   const handleSubmitCurrent = useCallback(async () => {
@@ -447,31 +406,45 @@ export function InterviewRoomPage() {
       const recorded = await stopAndCollect();
       if (recorded) {
         const audioBase64 = await blobToBase64(recorded.blob);
-        const payload: PendingUploadPayload = {
-          sessionQuestionId: currentQuestion.id,
-          clientAttemptId: attemptId,
-          audioBase64,
-          mimeType: recorded.mimeType,
-        };
-        await executeUpload(payload, currentQuestion);
+        await executeUpload(
+          {
+            sessionQuestionId: currentQuestion.id,
+            clientAttemptId: attemptId,
+            audioBase64,
+            mimeType: recorded.mimeType,
+          },
+          currentQuestion
+        );
         return;
       }
     }
 
-    const payload: PendingUploadPayload = {
-      sessionQuestionId: currentQuestion.id,
-      clientAttemptId: attemptId,
-      answerText: draftAnswer,
-    };
-    await executeUpload(payload, currentQuestion);
-  }, [id, currentQuestion, busy, practiceSolution, prepCount, pendingUpload, speech, stopAndCollect, draftAnswer, executeUpload]);
+    await executeUpload(
+      {
+        sessionQuestionId: currentQuestion.id,
+        clientAttemptId: attemptId,
+        answerText: draftAnswer,
+      },
+      currentQuestion
+    );
+  }, [
+    id,
+    currentQuestion,
+    busy,
+    practiceSolution,
+    prepCount,
+    pendingUpload,
+    speech,
+    stopAndCollect,
+    draftAnswer,
+    executeUpload,
+  ]);
 
-  // Countdown tick synced to server `startedAtIso` (pauses only in Practice mode)
-  const isPaused = scene.kind === 'question' && scene.paused;
+  // Server-synced countdown tick (pause only in Practice mode)
   useEffect(() => {
-    if (scene.kind !== 'question' || !startedAtIso || practiceSolution || busy || pendingUpload) return;
+    if (!startedAtIso || practiceSolution || busy || pendingUpload || finishing) return;
 
-    if (isPaused) {
+    if (paused && isPractice) {
       if (pauseStartedAtRef.current === null) {
         pauseStartedAtRef.current = Date.now();
         pauseRecording();
@@ -497,13 +470,14 @@ export function InterviewRoomPage() {
     const timer = window.setInterval(tick, 250);
     return () => window.clearInterval(timer);
   }, [
-    scene.kind,
     startedAtIso,
     limitSec,
-    isPaused,
+    paused,
+    isPractice,
     practiceSolution,
     busy,
     pendingUpload,
+    finishing,
     currentQuestion,
     pauseRecording,
     resumeRecording,
@@ -525,6 +499,21 @@ export function InterviewRoomPage() {
     }
   }, [id, currentQuestion, isPractice, hintBusy, hintMap]);
 
+  const handleRequestInlineSolution = useCallback(async () => {
+    if (!id || !currentQuestion || !isPractice || solutionBusy || inlineSolutionMap[currentQuestion.id]) return;
+    setSolutionBusy(true);
+    try {
+      const sol = await apiFetch<InlineSolution>(
+        `/api/sessions/${id}/solution?sessionQuestionId=${currentQuestion.id}`
+      );
+      setInlineSolutionMap((prev) => ({ ...prev, [currentQuestion.id]: sol }));
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Không thể tải câu trả lời chi tiết.');
+    } finally {
+      setSolutionBusy(false);
+    }
+  }, [id, currentQuestion, isPractice, solutionBusy, inlineSolutionMap]);
+
   const handleSkipQuestion = useCallback(async () => {
     if (!id || !currentQuestion || busy || practiceSolution) return;
     speech.stop();
@@ -538,14 +527,14 @@ export function InterviewRoomPage() {
       });
       setDraftAnswer('');
       setStartedAtIso(null);
+      setPaused(false);
       if (res.outcome === 'cancelled') {
         navigate('/setup', { replace: true });
         return;
       }
       if (isPractice) {
-        // In Practice mode, fetch solution for skipped question via GET /solution (0 Gemini calls)
         try {
-          const sol = await apiFetch<{ keyPoints: string[]; sampleAnswer: string | null; hintUsed: boolean }>(
+          const sol = await apiFetch<InlineSolution>(
             `/api/sessions/${id}/solution?sessionQuestionId=${currentQuestion.id}`
           );
           setPracticeSolution({
@@ -564,36 +553,32 @@ export function InterviewRoomPage() {
           // fallback: advance directly
         }
       }
-      if (res.outcome === 'ready_to_finish') {
-        dispatch({ type: 'GO_TO_OUTRO' });
-      } else {
-        await loadSession();
-        dispatch({ type: 'NEXT_QUESTION' });
+      const refreshed = await loadSession();
+      if (res.outcome === 'ready_to_finish' || (refreshed && !refreshed.questions.some((q) => q.status === 'in_progress'))) {
+        void finishAndNavigate(refreshed);
       }
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Không thể bỏ qua câu hỏi.');
     } finally {
       setBusy(false);
     }
-  }, [id, currentQuestion, busy, practiceSolution, speech, cancelRecording, navigate, isPractice, loadSession]);
+  }, [id, currentQuestion, busy, practiceSolution, speech, cancelRecording, navigate, isPractice, loadSession, finishAndNavigate]);
 
   const handleAdvanceFromPracticeSolution = useCallback(() => {
     if (!practiceSolution) return;
     const hasNext = practiceSolution.hasNextQuestion;
     setPracticeSolution(null);
-    if (hasNext) {
-      dispatch({ type: 'NEXT_QUESTION' });
-    } else {
-      dispatch({ type: 'GO_TO_OUTRO' });
+    if (!hasNext) {
+      void finishAndNavigate(data);
     }
-  }, [practiceSolution]);
+  }, [practiceSolution, finishAndNavigate, data]);
 
   const handleSpeakQuestion = useCallback(() => {
     if (!currentQuestion?.promptText) return;
     speech.toggle(`v3-${currentQuestion.id}`, currentQuestion.promptText);
   }, [currentQuestion, speech]);
 
-  // Keyboard shortcuts (Section 3.4: Enter, H, S, R, C, P, Esc held 1s, F)
+  // Keyboard shortcuts: Enter, H (hint), A (detailed answer), S (skip), R (read aloud), P (pause), Esc held 1s
   useEffect(() => {
     const mode = data?.session.mode ?? 'exam';
     const onKeyDown = (e: KeyboardEvent) => {
@@ -601,17 +586,19 @@ export function InterviewRoomPage() {
       const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
       const isTyping = tag === 'textarea' || tag === 'input';
 
-      if (e.key === 'Escape' && !e.repeat) {
-        setEscHolding(true);
-        if (escHoldTimerRef.current !== null) window.clearTimeout(escHoldTimerRef.current);
-        escHoldTimerRef.current = window.setTimeout(() => {
-          setEscHolding(false);
-          setConfirmExit(true);
-        }, 1000);
+      if (e.key === 'Escape') {
+        if (!e.repeat && escHoldTimerRef.current === null) {
+          setEscHolding(true);
+          escHoldTimerRef.current = window.setTimeout(() => {
+            setEscHolding(false);
+            escHoldTimerRef.current = null;
+            setConfirmExit(true);
+          }, 1000);
+        }
         return;
       }
 
-      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && isTyping && scene.kind === 'question') {
+      if (isTyping && (e.ctrlKey || e.metaKey) && e.key === 'Enter') {
         e.preventDefault();
         void handleSubmitCurrent();
         return;
@@ -620,12 +607,11 @@ export function InterviewRoomPage() {
       const action = resolveShortcutAction({
         key: e.key,
         mode,
-        stage: scene.kind,
+        stage: 'question',
         isTyping,
       });
       if (!action) return;
       e.preventDefault();
-
       switch (action) {
         case 'submit':
           if (practiceSolution) handleAdvanceFromPracticeSolution();
@@ -634,20 +620,17 @@ export function InterviewRoomPage() {
         case 'hint':
           void handleRequestHint();
           break;
+        case 'solution':
+          void handleRequestInlineSolution();
+          break;
         case 'skip':
           void handleSkipQuestion();
           break;
         case 'speak':
           handleSpeakQuestion();
           break;
-        case 'subtitles':
-          dispatch({ type: 'TOGGLE_SUBTITLES' });
-          break;
         case 'pause':
-          dispatch({ type: 'TOGGLE_PAUSE', mode });
-          break;
-        case 'fullscreen':
-          toggleFullscreen();
+          if (mode === 'practice') setPaused((p) => !p);
           break;
       }
     };
@@ -672,75 +655,31 @@ export function InterviewRoomPage() {
   }, [
     confirmExit,
     data?.session.mode,
-    scene.kind,
     practiceSolution,
     handleAdvanceFromPracticeSolution,
     handleSubmitCurrent,
     handleRequestHint,
+    handleRequestInlineSolution,
     handleSkipQuestion,
     handleSpeakQuestion,
-    toggleFullscreen,
   ]);
-
-  // Trigger finish API (or cancel when 0 questions answered) in parallel with outro clip
-  useEffect(() => {
-    if (scene.kind !== 'outro' || !id || finishStartedRef.current) return;
-    finishStartedRef.current = true;
-    cancelRecording();
-    speech.stop();
-    if (data && data.session.answeredCount === 0) {
-      void apiFetch(`/api/sessions/${id}/cancel`, { body: {} })
-        .catch(() => undefined)
-        .finally(() => {
-          if (document.fullscreenElement) {
-            void document.exitFullscreen?.().catch(() => undefined);
-          }
-          navigate('/setup', { replace: true });
-        });
-      return;
-    }
-    const mode = data && data.session.answeredCount < data.session.targetQuestionCount ? 'early_exit' : 'complete';
-    void apiFetch(`/api/sessions/${id}/finish`, { body: { mode } })
-      .then(() => setFinishReady(true))
-      .catch((err: unknown) => {
-        setFinishFailed(err instanceof Error ? err.message : 'Không thể tổng hợp báo cáo.');
-        setFinishReady(true);
-      });
-  }, [scene.kind, id, data, cancelRecording, speech, navigate]);
-
-  // Navigate to results once outro ends AND finish completes
-  useEffect(() => {
-    if (scene.kind === 'results' && finishReady && id && !finishFailed) {
-      if (document.fullscreenElement) {
-        void document.exitFullscreen?.().catch(() => undefined);
-      }
-      navigate(`/reports/${id}`, { replace: true });
-    }
-  }, [scene.kind, finishReady, finishFailed, id, navigate]);
 
   const handleConfirmExit = async () => {
     if (!id || !data) return;
     setConfirmExit(false);
-    recorder.cancelRecording();
-    speech.stop();
-    if (data.session.answeredCount === 0) {
-      await apiFetch(`/api/sessions/${id}/cancel`, { body: {} }).catch(() => undefined);
-      navigate('/setup', { replace: true });
-      return;
-    }
-    dispatch({ type: 'GO_TO_OUTRO' });
+    await finishAndNavigate(data);
   };
 
-  if (data?.session.flowVersion === 'v2') {
+  if (data && data.session.flowVersion === 'v2') {
     return <InterviewPage />;
   }
 
   if (loadError) {
     return (
-      <div className="min-h-screen bg-[#0F172A] text-slate-100 flex items-center justify-center p-6">
-        <div className="max-w-lg w-full">
+      <AppLayout>
+        <div className="max-w-lg mx-auto px-4 py-12">
           <V2EmptyState
-            title="Không mở được phòng phỏng vấn"
+            title="Không thể mở buổi phỏng vấn"
             description={loadError}
             action={
               <Link className="dm-btn-primary" to="/setup">
@@ -749,252 +688,101 @@ export function InterviewRoomPage() {
             }
           />
         </div>
-      </div>
+      </AppLayout>
     );
   }
 
-  if (!data) {
+  if (!data || finishing) {
     return (
-      <div className="min-h-screen bg-[#0F172A] text-slate-100 flex items-center justify-center p-6" aria-busy="true">
-        <div className="max-w-md w-full text-center space-y-3">
-          <div className="h-10 w-10 mx-auto rounded-full border-2 border-blue-500 border-t-transparent animate-spin" />
-          <p className="text-sm text-slate-300">Đang chuẩn bị phòng phỏng vấn mô phỏng...</p>
+      <AppLayout>
+        <div className="max-w-lg mx-auto px-4 py-16 text-center space-y-3" aria-busy="true">
+          <div className="h-9 w-9 mx-auto rounded-full border-2 border-accent border-t-transparent animate-spin" />
+          <p className="text-sm text-ink-secondary">
+            {finishing ? 'Đang tổng hợp điểm số và bảng kết quả...' : 'Đang chuẩn bị câu hỏi phỏng vấn...'}
+          </p>
         </div>
-      </div>
+      </AppLayout>
     );
   }
 
   const totalQuestions = data.session.targetQuestionCount;
-  const officeBackdrop = getOfficeBackdropUrl(manifest);
-  const preloadOutro = shouldPreloadOutro({ ...scene, totalQuestions }) && outroClip.hasRealVideo;
   const activeHint = currentQuestion ? hintMap[currentQuestion.id] ?? null : null;
-  const timerColor =
-    remainingSec <= 10 ? 'text-red-400 border-red-500/50 bg-red-950/60' : remainingSec <= 15 ? 'text-amber-300 border-amber-500/50 bg-amber-950/50' : 'text-emerald-300 border-emerald-500/40 bg-emerald-950/40';
+  const activeInlineSolution = currentQuestion ? inlineSolutionMap[currentQuestion.id] ?? null : null;
+  const timerTone =
+    remainingSec <= 10
+      ? 'text-danger border-danger/40 bg-danger-subtle'
+      : remainingSec <= 15
+        ? 'text-warning border-warning/40 bg-warning-subtle'
+        : 'text-practice border-practice/40 bg-practice-subtle';
 
   return (
-    <div
-      className="relative min-h-screen w-full bg-[#0A0F1A] text-slate-100 flex flex-col justify-between overflow-x-hidden"
-      data-testid="v3-interview-room"
-      data-scene-kind={scene.kind}
-    >
-      {preloadOutro ? (
-        <video aria-hidden="true" className="hidden" muted playsInline preload="auto" src={outroClip.videoUrl} />
-      ) : null}
-
-      {/* Full-bleed edge-to-edge background layer (fills 100% viewport — real office & interviewer) */}
-      <div className="fixed inset-0 z-0 overflow-hidden bg-[#0A0F1A]" aria-hidden="true">
-        {(scene.kind === 'intro' || scene.kind === 'outro') && activeClip ? (
-          <>
-            {activeClip.hasRealVideo ? (
-              <video
-                key={activeClip.key}
-                autoPlay
-                playsInline
-                poster={activeClip.posterUrl}
-                src={activeClip.videoUrl}
-                onTimeUpdate={(e) => {
-                  const v = e.currentTarget;
-                  if (!v.duration || !Number.isFinite(v.duration)) return;
-                  const ratio = Math.min(0.999, Math.max(0, v.currentTime / v.duration));
-                  const nextIdx = Math.floor(ratio * activeClip.subtitles.length);
-                  setSubtitleState((prev) =>
-                    prev.kind === scene.kind && prev.idx === nextIdx ? prev : { kind: scene.kind, idx: nextIdx }
-                  );
-                }}
-                onEnded={() =>
-                  scene.kind === 'intro'
-                    ? dispatch({ type: 'INTRO_ENDED', reducedMotion: prefersReducedMotion() })
-                    : dispatch({ type: 'OUTRO_ENDED' })
-                }
-                className="w-full h-full object-cover object-center"
-              />
-            ) : (
-              <>
-                <img
-                  key={activeClip.key}
-                  src={activeClip.posterUrl}
-                  alt=""
-                  className="w-full h-full object-cover object-center scene-ken-burns"
-                />
-                <audio
-                  key={`audio-${activeClip.key}`}
-                  autoPlay
-                  src={activeClip.audioUrl}
-                  onEnded={() =>
-                    scene.kind === 'intro'
-                      ? dispatch({ type: 'INTRO_ENDED', reducedMotion: prefersReducedMotion() })
-                      : dispatch({ type: 'OUTRO_ENDED' })
-                  }
-                />
-              </>
-            )}
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/10 to-slate-950/50" />
-          </>
-        ) : scene.kind === 'transition_to_tv' ? (
-          <>
-            <img
-              src={officeBackdrop}
-              alt=""
-              className="absolute inset-0 w-full h-full object-cover object-center scene-tv-reveal"
-            />
-            <img
-              src={introClip.posterUrl}
-              alt=""
-              className="absolute inset-0 w-full h-full object-cover object-center scene-pan-to-tv"
-            />
-            <div className="pointer-events-none absolute inset-0 bg-slate-950/20" />
-          </>
-        ) : (
-          <>
-            <img
-              src={officeBackdrop}
-              alt=""
-              className="w-full h-full object-cover object-center"
-            />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/45 via-slate-950/15 to-slate-950/55" />
-          </>
-        )}
-      </div>
-
-      {/* Top translucent studio HUD bar */}
-      <header className="relative z-20 w-full px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-slate-950/50 backdrop-blur-md">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex h-7 w-7 items-center justify-center rounded bg-white text-slate-950 font-mono text-xs font-bold">
-            DM
-          </span>
-          <V2Badge tone={isPractice ? 'practice' : 'exam'}>{isPractice ? 'Ôn tập' : 'Thi thật'}</V2Badge>
-          <V2Badge tone="neutral">{language.toUpperCase()}</V2Badge>
-          <span className="text-xs text-slate-200 hidden sm:inline">
-            {ROLE_LABELS[data.session.role]} · {LEVEL_LABELS[data.session.level]}
-          </span>
-          {(scene.kind === 'intro' || scene.kind === 'outro') ? (
-            <span className="hidden md:inline-flex items-center gap-1.5 rounded-full bg-slate-950/70 border border-white/15 px-2.5 py-0.5 text-[11px] font-mono tracking-wide text-slate-100">
-              <span className="h-2 w-2 rounded-full bg-red-500 animate-pulse" aria-hidden="true" />
-              <span>{language === 'en' ? 'INTERVIEW ROOM · LIVE' : 'PHÒNG PHỎNG VẤN · TRỰC TIẾP'}</span>
-            </span>
-          ) : null}
-        </div>
-
-        <div className="flex items-center gap-2">
-          {escHolding ? (
-            <span className="text-xs text-amber-300 font-medium">Giữ Esc 1 giây để kết thúc...</span>
-          ) : null}
-          <button
-            type="button"
-            aria-label="Bật hoặc tắt phụ đề video (phím C)"
-            onClick={() => dispatch({ type: 'TOGGLE_SUBTITLES' })}
-            className="min-h-[36px] rounded-md border border-white/15 bg-slate-950/65 px-2.5 py-1 text-xs font-medium text-slate-100 hover:bg-slate-900/90 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            aria-pressed={scene.showSubtitles}
-          >
-            {scene.showSubtitles ? 'Phụ đề: Bật (C)' : 'Phụ đề: Tắt (C)'}
-          </button>
-          <button
-            type="button"
-            aria-label={isFullscreen ? 'Thoát toàn màn hình (phím F)' : 'Mở toàn màn hình (phím F)'}
-            onClick={toggleFullscreen}
-            className="min-h-[36px] rounded-md border border-white/15 bg-slate-950/65 px-2.5 py-1 text-xs font-medium text-slate-100 hover:bg-slate-900/90 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
-            {isFullscreen ? 'Thoát toàn màn hình (F)' : 'Toàn màn hình (F)'}
-          </button>
-        </div>
-      </header>
-
-      {/* Main foreground stage overlaid directly over the full-bleed office room */}
-      <main
-        className={`relative z-10 flex-1 flex flex-col items-center p-4 sm:p-6 ${
-          scene.kind === 'intro' || scene.kind === 'outro' ? 'justify-end' : 'justify-center'
-        }`}
+    <AppLayout>
+      <div
+        className="w-full max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-5"
+        data-testid="v3-interview-room"
       >
-        {(scene.kind === 'intro' || scene.kind === 'outro') && activeClip ? (
-          <section
-            data-testid={scene.kind === 'intro' ? 'scene-intro' : 'scene-outro'}
-            aria-label={scene.kind === 'intro' ? 'Lời chào phỏng vấn' : 'Lời cảm ơn kết thúc phỏng vấn'}
-            className="mt-auto w-full max-w-4xl space-y-3 pb-2 sm:pb-4"
-          >
-            {scene.showSubtitles ? (
-              <div
-                role="status"
-                aria-live="polite"
-                className="rounded-xl bg-slate-950/75 backdrop-blur-md border border-white/15 px-5 py-3.5 text-sm sm:text-base text-slate-50 leading-relaxed shadow-2xl"
-              >
-                {activeClip.subtitles[
-                  Math.min(
-                    subtitleState.kind === scene.kind ? subtitleState.idx : 0,
-                    activeClip.subtitles.length - 1
-                  )
-                ]}
-              </div>
-            ) : null}
-
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-950/60 backdrop-blur-md border border-white/10 px-4 py-2.5">
-              <p className="text-xs sm:text-sm text-slate-200">
-                {scene.kind === 'intro'
-                  ? `Buổi phỏng vấn gồm ${totalQuestions} câu hỏi · ${limitSec} giây/câu.`
-                  : finishReady
-                    ? 'Báo cáo kết quả đã sẵn sàng.'
-                    : 'Đang tổng hợp điểm số và nhận xét...'}
-              </p>
-
-              {scene.kind === 'intro' ? (
-                <button
-                  type="button"
-                  data-testid="skip-intro-btn"
-                  onClick={() => {
-                    speech.stop();
-                    dispatch({ type: 'SKIP_INTRO', reducedMotion: prefersReducedMotion() });
-                  }}
-                  className="dm-btn-accent"
-                >
-                  Bỏ qua lời chào →
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  data-testid="skip-outro-btn"
-                  disabled={!finishReady}
-                  onClick={() => {
-                    speech.stop();
-                    dispatch({ type: 'SKIP_OUTRO' });
-                  }}
-                  className="dm-btn-accent disabled:opacity-50"
-                >
-                  {finishReady ? 'Xem bảng kết quả →' : 'Đang tổng hợp...'}
-                </button>
-              )}
+        {/* Top Session Progress Bar */}
+        <div className="dm-card p-4 sm:p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <V2Badge tone={isPractice ? 'practice' : 'exam'}>{isPractice ? 'Ôn tập' : 'Thi thật'}</V2Badge>
+              <V2Badge tone="neutral">{language.toUpperCase()}</V2Badge>
+              <span className="text-xs text-ink-secondary font-medium">
+                {ROLE_LABELS[data.session.role]} · {LEVEL_LABELS[data.session.level]}
+              </span>
             </div>
 
-            {finishFailed ? (
-              <V2Alert
-                tone="danger"
-                title="Chưa tổng hợp được báo cáo"
-                message={finishFailed}
-                action={
-                  <Link className="dm-btn-primary" to={`/reports/${id}`}>
-                    Mở trang báo cáo
-                  </Link>
-                }
-              />
-            ) : null}
-          </section>
-        ) : scene.kind === 'transition_to_tv' ? (
-          <section
-            data-testid="scene-transition"
-            aria-label="Chuyển cảnh sang màn hình câu hỏi"
-            className="flex items-center justify-center"
-          >
-            <span className="rounded-full bg-slate-950/80 backdrop-blur-md border border-white/15 px-5 py-2.5 text-xs sm:text-sm font-medium text-slate-100 shadow-2xl">
-              Đang phóng vào màn hình TV câu hỏi 1/{totalQuestions}...
-            </span>
-          </section>
-        ) : scene.kind === 'question' && practiceSolution ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {escHolding ? (
+                <span className="text-xs text-warning font-medium">Giữ Esc 1 giây để kết thúc...</span>
+              ) : null}
+              <V2Badge tone="neutral">
+                Đã trả lời {data.session.answeredCount}/{totalQuestions}
+              </V2Badge>
+              <button
+                type="button"
+                data-testid="exit-session-btn"
+                aria-label="Kết thúc buổi phỏng vấn (giữ phím Esc 1 giây)"
+                disabled={busy}
+                onClick={() => setConfirmExit(true)}
+                className="min-h-[36px] rounded-md border border-danger/40 bg-danger-subtle px-2.5 py-1 text-xs font-medium text-danger hover:bg-danger/15 transition-colors"
+              >
+                Kết thúc buổi
+              </button>
+            </div>
+          </div>
+
+          <div className="w-full bg-surface-subtle rounded-full h-2 overflow-hidden border border-hairline">
+            <div
+              className="bg-accent h-full rounded-full transition-all duration-300"
+              style={{ width: `${(data.session.answeredCount / totalQuestions) * 100}%` }}
+            />
+          </div>
+        </div>
+
+        {finishError ? (
+          <V2Alert
+            tone="danger"
+            title="Chưa tổng hợp được báo cáo"
+            message={finishError}
+            action={
+              <button type="button" onClick={() => void finishAndNavigate(data)} className="dm-btn-primary">
+                Thử tổng hợp lại
+              </button>
+            }
+          />
+        ) : null}
+
+        {/* Post-submit Practice Solution Card */}
+        {practiceSolution ? (
           <section
             data-testid="practice-solution-card"
             aria-label="Lời giải tham khảo chế độ Ôn tập"
-            className="w-full max-w-3xl rounded-2xl border-[6px] sm:border-[8px] border-[#0E131B] ring-1 ring-emerald-500/40 bg-slate-950/94 backdrop-blur-md p-5 sm:p-7 shadow-[0_28px_80px_rgba(0,0,0,0.85)] space-y-5"
+            className="dm-card p-5 sm:p-7 space-y-5 border-practice/30"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-3">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-xs font-semibold uppercase tracking-wider text-emerald-400">
+                <span className="font-mono text-xs font-semibold uppercase tracking-wider text-practice">
                   Lời giải · Câu {practiceSolution.questionOrder}/{totalQuestions}
                 </span>
                 {practiceSolution.hintUsed ? <V2Badge tone="warning">Đã dùng gợi ý</V2Badge> : null}
@@ -1003,22 +791,24 @@ export function InterviewRoomPage() {
               <V2Badge tone="practice">Ôn tập</V2Badge>
             </div>
 
-            <p className="text-base sm:text-lg font-semibold text-white">{practiceSolution.promptText}</p>
+            <h1 className="text-lg sm:text-xl font-semibold text-ink">{practiceSolution.promptText}</h1>
 
             {practiceSolution.transcript ? (
-              <div className="rounded-lg border border-slate-800 bg-slate-900/80 p-3.5 space-y-1">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Bản chép lời của bạn</p>
-                <p className="text-sm text-slate-200 whitespace-pre-wrap">{practiceSolution.transcript}</p>
+              <div className="rounded-lg border border-hairline bg-surface-subtle p-4 space-y-1">
+                <p className="text-xs font-semibold uppercase tracking-wide text-ink-secondary">
+                  Bản chép lời của bạn
+                </p>
+                <p className="text-sm text-ink whitespace-pre-wrap">{practiceSolution.transcript}</p>
               </div>
             ) : null}
 
-            <div className="rounded-lg border border-emerald-800/70 bg-emerald-950/30 p-4 space-y-3">
-              <h2 className="text-sm font-semibold text-emerald-300">Lời giải &amp; các ý chính cần đạt</h2>
+            <div className="rounded-lg border border-practice/30 bg-practice-subtle/50 p-4 space-y-3">
+              <h2 className="text-sm font-semibold text-practice">Lời giải &amp; các ý chính cần đạt</h2>
               {practiceSolution.sampleAnswer ? (
-                <p className="text-sm text-slate-100 leading-relaxed">{practiceSolution.sampleAnswer}</p>
+                <p className="text-sm text-ink leading-relaxed">{practiceSolution.sampleAnswer}</p>
               ) : null}
               {practiceSolution.keyPoints.length > 0 ? (
-                <ul className="space-y-1.5 text-sm text-slate-200 list-disc pl-5">
+                <ul className="space-y-1.5 text-sm text-ink list-disc pl-5">
                   {practiceSolution.keyPoints.map((kp, idx) => (
                     <li key={idx}>{kp}</li>
                   ))}
@@ -1033,268 +823,268 @@ export function InterviewRoomPage() {
                 onClick={handleAdvanceFromPracticeSolution}
                 className="dm-btn-accent"
               >
-                {practiceSolution.hasNextQuestion ? 'Câu tiếp (Enter) →' : 'Hoàn thành buổi phỏng vấn →'}
+                {practiceSolution.hasNextQuestion ? 'Câu tiếp (Enter) →' : 'Xem bảng kết quả →'}
               </button>
             </div>
           </section>
-        ) : scene.kind === 'question' && currentQuestion ? (
+        ) : currentQuestion ? (
+          /* Main Clean Question Card */
           <section
-            data-testid="scene-tv"
-            aria-label={`Màn hình TV câu hỏi ${currentQuestion.orderIndex}/${totalQuestions}`}
-            className="w-full max-w-3xl lg:max-w-[52vw] lg:translate-x-[8%] scene-zoom-enter"
+            data-testid="tv-question-screen"
+            aria-label={`Câu hỏi ${currentQuestion.orderIndex}/${totalQuestions}`}
+            className="dm-card p-5 sm:p-7 space-y-5"
           >
-            {/* Realistic Wall-Mounted 4K TV Bezel mounted cleanly on the dark slate office wall under the LED light */}
-            <div className="relative rounded-[14px] bg-[#090D14] p-2 sm:p-3 shadow-[0_32px_90px_rgba(0,0,0,0.88),0_0_50px_rgba(37,99,235,0.14)] ring-1 ring-white/15">
-              <div
-                data-testid="tv-question-screen"
-                className="relative overflow-hidden rounded-[8px] border border-slate-800/90 bg-gradient-to-br from-[#0F172A] via-[#0B1220] to-[#090E1A] p-5 sm:p-7 min-h-[300px] sm:min-h-[360px] flex flex-col justify-between gap-5"
-              >
-                {/* Subtle glass TV screen sheen */}
-                <div
-                  className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-white/[0.04] to-transparent"
-                  aria-hidden="true"
-                />
-
-                {/* TV Header: Question index, Skill, AI badge, Countdown clock */}
-                <div className="relative flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/90 pb-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs font-semibold uppercase tracking-wider text-blue-400">
-                      Câu {currentQuestion.orderIndex}/{totalQuestions}
-                    </span>
-                    {currentQuestion.skillLabel ? (
-                      <V2Badge tone="neutral">{currentQuestion.skillLabel}</V2Badge>
-                    ) : null}
-                    {currentQuestion.source === 'ai_generated' ? (
-                      <V2Badge tone="ai">Câu do AI tạo</V2Badge>
-                    ) : null}
-                    {(activeHint || currentQuestion.hintUsed) && isPractice ? (
-                      <V2Badge tone="warning">Đã dùng gợi ý</V2Badge>
-                    ) : null}
-                  </div>
-
-                  <div
-                    data-testid="answer-timer"
-                    data-remaining-sec={String(remainingSec)}
-                    role="timer"
-                    aria-label={`Thời gian còn lại ${remainingSec} giây`}
-                    className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-sm font-bold ${timerColor}`}
-                  >
-                    <span>{isPaused ? 'TẠM DỪNG' : formatCountdownMmSs(remainingSec)}</span>
-                  </div>
-                </div>
-
-                {/* Question prompt */}
-                <h1 className="relative text-lg sm:text-2xl font-semibold text-white leading-snug">
-                  {currentQuestion.promptText}
-                </h1>
-
-                {/* Practice Hint box */}
-                {isPractice && activeHint ? (
-                  <div
-                    role="region"
-                    aria-label="Gợi ý câu hỏi"
-                    data-testid="v3-hint-box"
-                    className="rounded-lg border border-amber-500/40 bg-amber-950/35 px-4 py-3 text-sm text-amber-100"
-                  >
-                    <span className="font-semibold text-amber-300">Gợi ý: </span>
-                    {activeHint}
-                  </div>
+            {/* Header: Question index, Skill, AI badge, Countdown timer */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-xs font-semibold uppercase tracking-wider text-accent">
+                  Câu {currentQuestion.orderIndex}/{totalQuestions}
+                </span>
+                {currentQuestion.skillLabel ? (
+                  <V2Badge tone="neutral">{currentQuestion.skillLabel}</V2Badge>
                 ) : null}
-
-                {/* 3-2-1 Prep Countdown overlay */}
-                {prepCount > 0 ? (
-                  <div
-                    data-testid="prep-countdown"
-                    role="status"
-                    aria-live="assertive"
-                    className="rounded-xl border border-blue-500/40 bg-blue-950/40 p-6 text-center space-y-2"
-                  >
-                    <p className="text-xs uppercase tracking-wider text-blue-300 font-semibold">
-                      Chuẩn bị trả lời trong
-                    </p>
-                    <p className="font-mono text-4xl font-bold text-white">{prepCount}</p>
-                  </div>
+                {currentQuestion.source === 'ai_generated' ? (
+                  <V2Badge tone="ai">Câu do AI tạo</V2Badge>
                 ) : null}
-
-                {/* Error & Retry banner (AC-V3-10) */}
-                {actionError ? (
-                  <V2Alert
-                    tone="danger"
-                    title="Gửi câu trả lời chưa thành công"
-                    message={actionError}
-                    action={
-                      pendingUpload ? (
-                        <button
-                          type="button"
-                          data-testid="retry-upload-btn"
-                          disabled={busy}
-                          onClick={() => void executeUpload(pendingUpload, currentQuestion)}
-                          className="dm-btn-accent"
-                        >
-                          {busy ? 'Đang thử lại...' : 'Thử gửi lại'}
-                        </button>
-                      ) : undefined
-                    }
-                  />
-                ) : null}
-
-                {/* Voice Recorder UI OR Text Fallback */}
-                {prepCount === 0 ? (
-                  recorder.micState === 'text_fallback' ? (
-                    <div className="space-y-2" data-testid="text-fallback-box">
-                      {recorder.micNotice ? (
-                        <p className="text-xs text-amber-300">{recorder.micNotice}</p>
-                      ) : null}
-                      <label htmlFor="v3-text-fallback" className="block text-xs font-medium text-slate-300">
-                        Nhập câu trả lời bằng bàn phím (Ctrl+Enter hoặc bấm &ldquo;Trả lời xong&rdquo;)
-                      </label>
-                      <textarea
-                        id="v3-text-fallback"
-                        data-testid="text-fallback-input"
-                        rows={4}
-                        value={draftAnswer}
-                        onChange={(e) => setDraftAnswer(e.target.value)}
-                        disabled={busy || isPaused}
-                        placeholder="Trình bày câu trả lời kỹ thuật của bạn (≥ 10 ký tự để được chấm điểm)..."
-                        className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-                      />
-                    </div>
-                  ) : (
-                    <div
-                      data-testid="mic-meter"
-                      className="rounded-xl border border-slate-700/80 bg-slate-900/85 p-4 space-y-3"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span
-                            className={`h-2.5 w-2.5 rounded-full ${
-                              isPaused ? 'bg-amber-400' : 'bg-red-500 animate-pulse'
-                            }`}
-                          />
-                          <span className="text-xs font-semibold text-slate-200">
-                            {busy
-                              ? 'Đang gửi & chép lời câu trả lời...'
-                              : isPaused
-                                ? 'Đã tạm dừng ghi âm'
-                                : 'Đang ghi âm câu trả lời của bạn...'}
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            recorder.switchToTextFallback('Đã chuyển sang chế độ gõ chữ theo yêu cầu của bạn.')
-                          }
-                          className="text-xs text-slate-400 hover:text-slate-200 underline"
-                        >
-                          Chuyển sang gõ chữ
-                        </button>
-                      </div>
-                      <div className="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
-                        <div
-                          className="h-full bg-blue-500 transition-all duration-100"
-                          style={{ width: `${Math.max(8, Math.round(recorder.volumeLevel * 100))}%` }}
-                        />
-                      </div>
-                    </div>
-                  )
+                {(activeHint || currentQuestion.hintUsed) && isPractice ? (
+                  <V2Badge tone="warning">Đã dùng gợi ý</V2Badge>
                 ) : null}
               </div>
 
-              {/* TV bottom bezel chin + power LED */}
-              <div className="flex items-center justify-between px-3 pt-1.5 pb-0.5 text-[10px] font-mono tracking-[0.22em] text-slate-600 select-none" aria-hidden="true">
-                <span>HDMI 1 · LIVE</span>
-                <span>DEVMOCK 4K</span>
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.9)]" />
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="speak-btn"
+                  aria-label="Nghe đọc câu hỏi (phím R)"
+                  disabled={!speech.isSupported}
+                  onClick={handleSpeakQuestion}
+                  className="min-h-[36px] rounded-md border border-hairline-strong bg-card px-3 py-1 text-xs font-medium text-ink hover:bg-surface-subtle disabled:opacity-40"
+                >
+                  {speech.speakingKey ? '⏹ Dừng đọc (R)' : '🔊 Nghe câu hỏi (R)'}
+                </button>
+                <div
+                  data-testid="answer-timer"
+                  data-remaining-sec={String(remainingSec)}
+                  role="timer"
+                  aria-label={`Thời gian còn lại ${remainingSec} giây`}
+                  className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 font-mono text-sm font-bold ${timerTone}`}
+                >
+                  <span>{paused && isPractice ? 'TẠM DỪNG' : formatCountdownMmSs(remainingSec)}</span>
+                </div>
               </div>
             </div>
-          </section>
-        ) : (
-          <div className="text-sm text-slate-200 bg-slate-950/75 px-4 py-2 rounded-lg backdrop-blur-md">
-            Đang chuyển tới bảng kết quả...
-          </div>
-        )}
-      </main>
 
-      {/* Bottom Function Key Bar (Section 3.4) docked cleanly over the oak conference desk */}
-      {scene.kind === 'question' && currentQuestion && !practiceSolution ? (
-        <footer
-          aria-label="Thanh phím chức năng phòng phỏng vấn"
-          className="relative z-20 w-full px-4 sm:px-6 py-3 border-t border-white/10 bg-slate-950/75 backdrop-blur-md"
-        >
-          <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                data-testid="answer-done-btn"
-                aria-label="Trả lời xong và sang câu tiếp (phím Enter)"
-                disabled={busy || prepCount > 0}
-                onClick={() => void handleSubmitCurrent()}
-                className="dm-btn-accent"
-              >
-                {busy ? 'Đang gửi...' : 'Trả lời xong (Enter)'}
-              </button>
+            {/* Question prompt */}
+            <h1 className="text-lg sm:text-2xl font-semibold text-ink leading-snug">
+              {currentQuestion.promptText}
+            </h1>
 
-              {isPractice ? (
-                <>
+            {/* Practice-only side-by-side Hint & Detailed Solution buttons (available BEFORE submitting) */}
+            {isPractice ? (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     data-testid="hint-btn"
                     aria-label="Hiện gợi ý câu hỏi (phím H)"
                     disabled={hintBusy || Boolean(activeHint)}
                     onClick={() => void handleRequestHint()}
-                    className="min-h-[40px] rounded-md border border-amber-600/60 bg-amber-950/40 px-3 py-1.5 text-xs sm:text-sm font-medium text-amber-200 hover:bg-amber-950/70 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                    className="min-h-[38px] rounded-md border border-warning/50 bg-warning-subtle px-3.5 py-1.5 text-xs sm:text-sm font-medium text-warning hover:bg-warning/15 disabled:opacity-55 transition-colors"
                   >
-                    {activeHint ? 'Đã mở gợi ý' : 'Hiện gợi ý (H)'}
+                    {hintBusy ? 'Đang tải gợi ý...' : activeHint ? '✓ Đã hiện gợi ý' : '💡 Hiện gợi ý (H)'}
                   </button>
+                  <button
+                    type="button"
+                    data-testid="solution-btn"
+                    aria-label="Hiện câu trả lời chi tiết (phím A)"
+                    disabled={solutionBusy || Boolean(activeInlineSolution)}
+                    onClick={() => void handleRequestInlineSolution()}
+                    className="min-h-[38px] rounded-md border border-practice/50 bg-practice-subtle px-3.5 py-1.5 text-xs sm:text-sm font-medium text-practice hover:bg-practice/15 disabled:opacity-55 transition-colors"
+                  >
+                    {solutionBusy
+                      ? 'Đang tải đáp án...'
+                      : activeInlineSolution
+                        ? '✓ Đã hiện câu trả lời chi tiết'
+                        : '📖 Hiện câu trả lời chi tiết (A)'}
+                  </button>
+                </div>
+
+                {activeHint || activeInlineSolution ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {activeHint ? (
+                      <div
+                        role="region"
+                        aria-label="Gợi ý câu hỏi"
+                        data-testid="v3-hint-box"
+                        className="rounded-lg border border-warning/40 bg-warning-subtle/70 p-4 space-y-1"
+                      >
+                        <p className="text-xs font-semibold uppercase tracking-wide text-warning">Gợi ý nhanh</p>
+                        <p className="text-sm text-ink leading-relaxed">{activeHint}</p>
+                      </div>
+                    ) : null}
+
+                    {activeInlineSolution ? (
+                      <div
+                        role="region"
+                        aria-label="Câu trả lời chi tiết"
+                        data-testid="v3-inline-solution-box"
+                        className={`rounded-lg border border-practice/40 bg-practice-subtle/60 p-4 space-y-2 ${
+                          activeHint ? '' : 'md:col-span-2'
+                        }`}
+                      >
+                        <p className="text-xs font-semibold uppercase tracking-wide text-practice">
+                          Câu trả lời chi tiết &amp; ý chính cần đạt
+                        </p>
+                        {activeInlineSolution.sampleAnswer ? (
+                          <p className="text-sm text-ink leading-relaxed">{activeInlineSolution.sampleAnswer}</p>
+                        ) : null}
+                        {activeInlineSolution.keyPoints.length > 0 ? (
+                          <ul className="space-y-1 text-sm text-ink list-disc pl-5">
+                            {activeInlineSolution.keyPoints.map((kp, idx) => (
+                              <li key={idx}>{kp}</li>
+                            ))}
+                          </ul>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+
+            {/* 3-2-1 Prep Countdown */}
+            {prepCount > 0 ? (
+              <div
+                data-testid="prep-countdown"
+                role="status"
+                aria-live="assertive"
+                className="rounded-xl border border-accent/30 bg-accent-subtle/60 p-6 text-center space-y-1.5"
+              >
+                <p className="text-xs uppercase tracking-wider text-accent font-semibold">Chuẩn bị bật micro trong</p>
+                <p className="font-mono text-5xl font-bold text-ink">{prepCount}</p>
+              </div>
+            ) : null}
+
+            {/* Error & Retry banner */}
+            {actionError ? (
+              <V2Alert
+                tone="danger"
+                title="Gửi câu trả lời chưa thành công"
+                message={actionError}
+                action={
+                  pendingUpload ? (
+                    <button
+                      type="button"
+                      data-testid="retry-upload-btn"
+                      disabled={busy}
+                      onClick={() => void executeUpload(pendingUpload, currentQuestion)}
+                      className="dm-btn-accent"
+                    >
+                      {busy ? 'Đang thử lại...' : 'Thử gửi lại'}
+                    </button>
+                  ) : undefined
+                }
+              />
+            ) : null}
+
+            {/* Voice Recorder OR Text Fallback */}
+            {prepCount === 0 ? (
+              recorder.micState === 'text_fallback' ? (
+                <div className="space-y-2" data-testid="text-fallback-box">
+                  {recorder.micNotice ? <p className="text-xs text-warning font-medium">{recorder.micNotice}</p> : null}
+                  <label htmlFor="v3-text-fallback" className="block text-xs font-medium text-ink-secondary">
+                    Nhập câu trả lời bằng bàn phím (Ctrl+Enter hoặc bấm &ldquo;Trả lời xong&rdquo;)
+                  </label>
+                  <textarea
+                    id="v3-text-fallback"
+                    data-testid="text-fallback-input"
+                    rows={5}
+                    value={draftAnswer}
+                    onChange={(e) => setDraftAnswer(e.target.value)}
+                    disabled={busy || (paused && isPractice)}
+                    placeholder="Trình bày câu trả lời kỹ thuật của bạn (≥ 10 ký tự để được chấm điểm)..."
+                    className="dm-input min-h-[120px] resize-y"
+                  />
+                </div>
+              ) : (
+                <div data-testid="mic-meter" className="rounded-xl border border-hairline-strong bg-surface-subtle p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`h-2.5 w-2.5 rounded-full ${
+                          paused && isPractice ? 'bg-warning' : 'bg-danger animate-pulse'
+                        }`}
+                      />
+                      <span className="text-xs sm:text-sm font-semibold text-ink">
+                        {busy
+                          ? 'Đang gửi & chép lời câu trả lời...'
+                          : paused && isPractice
+                            ? 'Đã tạm dừng ghi âm'
+                            : 'Đang ghi âm câu trả lời của bạn...'}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        recorder.switchToTextFallback('Đã chuyển sang chế độ gõ chữ theo yêu cầu của bạn.')
+                      }
+                      className="text-xs text-ink-secondary hover:text-ink underline"
+                    >
+                      Chuyển sang gõ chữ
+                    </button>
+                  </div>
+                  <div className="w-full h-2.5 rounded-full bg-surface-strong overflow-hidden">
+                    <div
+                      className="h-full bg-accent transition-all duration-100"
+                      style={{ width: `${Math.max(8, Math.round(recorder.volumeLevel * 100))}%` }}
+                    />
+                  </div>
+                </div>
+              )
+            ) : null}
+
+            {/* Action Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-hairline">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="answer-done-btn"
+                  aria-label="Trả lời xong và sang câu tiếp (phím Enter)"
+                  disabled={busy || prepCount > 0}
+                  onClick={() => void handleSubmitCurrent()}
+                  className="dm-btn-accent"
+                >
+                  {busy ? 'Đang gửi...' : 'Trả lời xong (Enter)'}
+                </button>
+
+                {isPractice ? (
                   <button
                     type="button"
                     data-testid="pause-btn"
                     aria-label="Tạm dừng hoặc tiếp tục đồng hồ (phím P)"
                     disabled={busy || prepCount > 0}
-                    onClick={() => dispatch({ type: 'TOGGLE_PAUSE', mode: 'practice' })}
-                    className="min-h-[40px] rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-200 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    onClick={() => setPaused((p) => !p)}
+                    className="dm-btn-outline"
                   >
-                    {isPaused ? 'Tiếp tục (P)' : 'Tạm dừng (P)'}
+                    {paused ? 'Tiếp tục (P)' : 'Tạm dừng (P)'}
                   </button>
-                </>
-              ) : null}
+                ) : null}
 
-              <button
-                type="button"
-                data-testid="speak-btn"
-                aria-label="Nghe đọc câu hỏi (phím R)"
-                disabled={!speech.isSupported}
-                onClick={handleSpeakQuestion}
-                className="min-h-[40px] rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                {speech.speakingKey ? 'Dừng đọc (R)' : '🔊 Nghe câu hỏi (R)'}
-              </button>
-
-              <button
-                type="button"
-                data-testid="skip-btn"
-                aria-label="Bỏ qua câu hỏi hiện tại (phím S)"
-                disabled={busy}
-                onClick={() => void handleSkipQuestion()}
-                className="min-h-[40px] rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-200 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                Bỏ qua (S)
-              </button>
+                <button
+                  type="button"
+                  data-testid="skip-btn"
+                  aria-label="Bỏ qua câu hỏi hiện tại (phím S)"
+                  disabled={busy}
+                  onClick={() => void handleSkipQuestion()}
+                  className="dm-btn-outline"
+                >
+                  Bỏ qua (S)
+                </button>
+              </div>
             </div>
-
-            <button
-              type="button"
-              data-testid="exit-session-btn"
-              aria-label="Kết thúc buổi phỏng vấn (giữ phím Esc 1 giây)"
-              disabled={busy}
-              onClick={() => setConfirmExit(true)}
-              className="min-h-[40px] rounded-md border border-red-900/70 bg-red-950/40 px-3 py-1.5 text-xs sm:text-sm font-medium text-red-300 hover:bg-red-950/70 focus:outline-none focus:ring-2 focus:ring-red-400"
-            >
-              Kết thúc buổi (Giữ Esc)
-            </button>
-          </div>
-        </footer>
-      ) : null}
+          </section>
+        ) : null}
+      </div>
 
       <ConfirmDialog
         confirmLabel={data.session.answeredCount === 0 ? 'Hủy buổi' : 'Kết thúc buổi'}
@@ -1307,11 +1097,9 @@ export function InterviewRoomPage() {
         <p>
           {data.session.answeredCount === 0
             ? 'Bạn chưa trả lời câu nào. Buổi sẽ bị hủy và không tạo báo cáo.'
-            : 'Các câu đã trả lời sẽ được tổng hợp vào bảng kết quả ngay sau clip cảm ơn.'}
+            : 'Các câu đã trả lời sẽ được tổng hợp vào bảng kết quả ngay sau đây.'}
         </p>
       </ConfirmDialog>
-    </div>
+    </AppLayout>
   );
 }
-
-export default InterviewRoomPage;

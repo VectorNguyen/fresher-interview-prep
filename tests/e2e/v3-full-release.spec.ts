@@ -72,16 +72,12 @@ test('Issue #82 (1): Full Exam VI — Setup -> Intro -> TV + Fake Mic -> Zero Sc
   await page.getByRole('button', { name: 'Bắt đầu phỏng vấn' }).click();
 
   await expect(page).toHaveURL(/\/sessions\/[0-9a-f-]{36}$/);
-  await expect(page.getByTestId('scene-intro')).toBeVisible({ timeout: 15_000 });
-  const exitFs = page.getByRole('button', { name: /Thoát toàn màn hình/ });
-  if (await exitFs.isVisible()) await exitFs.click();
-
-  await page.getByTestId('skip-intro-btn').click();
   await expect(page.getByTestId('tv-question-screen')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId('mic-meter')).toBeVisible({ timeout: 15_000 });
 
-  // Exam strictness: no Hint button, no Pause button
+  // Exam strictness: no Hint, no Detailed Solution, no Pause buttons
   await expect(page.getByTestId('hint-btn')).toHaveCount(0);
+  await expect(page.getByTestId('solution-btn')).toHaveCount(0);
   await expect(page.getByTestId('pause-btn')).toHaveCount(0);
   expect(await hasHorizontalOverflow(page)).toBe(false);
   await page.screenshot({ path: path.join(SHOT_DIR, 'exam-vi-room-1440.png'), fullPage: true });
@@ -100,14 +96,10 @@ test('Issue #82 (1): Full Exam VI — Setup -> Intro -> TV + Fake Mic -> Zero Sc
   await page.getByTestId('answer-done-btn').click();
   await expect(page.getByText('Câu 3/3')).toBeVisible({ timeout: 45_000 });
 
-  // Q3: skip -> Outro -> Report
+  // Q3: skip -> finishes directly and navigates to Report
   await page.getByTestId('skip-btn').click();
-  await expect(page.getByTestId('scene-outro')).toBeVisible({ timeout: 15_000 });
-  const skipOutro = page.getByTestId('skip-outro-btn');
-  await expect(skipOutro).toBeEnabled({ timeout: 45_000 });
-  await skipOutro.click();
 
-  await expect(page).toHaveURL(/\/reports\/[0-9a-f-]{36}$/, { timeout: 20_000 });
+  await expect(page).toHaveURL(/\/reports\/[0-9a-f-]{36}$/, { timeout: 45_000 });
   await expect(page.getByText('/100').first()).toBeVisible();
   await expect(page.getByText('Đáp án chuẩn & các ý chính cần đạt').first()).toBeVisible();
   expect(await hasHorizontalOverflow(page)).toBe(false);
@@ -141,16 +133,13 @@ test('Issue #82 (2): Full Practice EN — Setup -> Intro -> TV + Hint + Pause + 
   await page.getByRole('button', { name: 'Bắt đầu phỏng vấn' }).click();
 
   await expect(page).toHaveURL(/\/sessions\/[0-9a-f-]{36}$/);
-  await expect(page.getByTestId('scene-intro')).toBeVisible({ timeout: 15_000 });
-  const exitFs = page.getByRole('button', { name: /Thoát toàn màn hình/ });
-  if (await exitFs.isVisible()) await exitFs.click();
-
-  await page.getByTestId('skip-intro-btn').click();
   await expect(page.getByTestId('mic-meter')).toBeVisible({ timeout: 15_000 });
 
-  // Hint + Pause in Practice EN
+  // Hint + Detailed Solution (side-by-side BEFORE submitting) + Pause in Practice EN
   await page.keyboard.press('h');
   await expect(page.getByTestId('v3-hint-box')).toBeVisible({ timeout: 10_000 });
+  await page.keyboard.press('a');
+  await expect(page.getByTestId('v3-inline-solution-box')).toBeVisible({ timeout: 10_000 });
   await page.keyboard.press('p');
   await expect(page.getByTestId('answer-timer')).toContainText('TẠM DỪNG');
   await page.keyboard.press('p');
@@ -177,12 +166,7 @@ test('Issue #82 (2): Full Practice EN — Setup -> Intro -> TV + Hint + Pause + 
   await expect(page.getByTestId('practice-solution-card')).toBeVisible({ timeout: 15_000 });
   await page.getByTestId('next-question-btn').click();
 
-  await expect(page.getByTestId('scene-outro')).toBeVisible({ timeout: 15_000 });
-  const skipOutro = page.getByTestId('skip-outro-btn');
-  await expect(skipOutro).toBeEnabled({ timeout: 45_000 });
-  await skipOutro.click();
-
-  await expect(page).toHaveURL(/\/reports\/[0-9a-f-]{36}$/, { timeout: 20_000 });
+  await expect(page).toHaveURL(/\/reports\/[0-9a-f-]{36}$/, { timeout: 45_000 });
   await expect(page.getByText('Đã dùng gợi ý')).toBeVisible();
   await expect(page.getByText('Đáp án chuẩn & các ý chính cần đạt').first()).toBeVisible();
   expect(consoleErrors).toEqual([]);
