@@ -23,6 +23,7 @@ import {
 import {
   StartQuestionSchema,
   TimedAnswerBodySchema,
+  getPracticeSolution,
   startQuestion,
   submitTimedAnswer,
   type TimedAnswerInput,
@@ -89,6 +90,18 @@ export async function GET(request: Request): Promise<Response> {
     if (action === 'report') {
       const report = await getSessionReport(getServiceDeps(), userId, sessionId);
       return jsonResponse(report, 200);
+    }
+
+    if (action === 'solution') {
+      const url = new URL(request.url);
+      const sqId = url.searchParams.get('sessionQuestionId') ?? undefined;
+      const orderRaw = url.searchParams.get('order');
+      const orderIndex = orderRaw !== null && /^\d+$/.test(orderRaw) ? Number(orderRaw) : undefined;
+      const sol = await getPracticeSolution(getServiceDeps(), userId, sessionId, {
+        sessionQuestionId: sqId,
+        orderIndex,
+      });
+      return jsonResponse(sol, 200);
     }
 
     throw new ApiError('NOT_FOUND', 'Không tìm thấy đường dẫn API.', 404);

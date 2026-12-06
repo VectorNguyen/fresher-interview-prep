@@ -539,7 +539,12 @@ export class MemoryRepo implements SessionRepo {
     const sqIds = new Set(this.sessionQuestions.filter((sq) => sq.session_id === sessionId).map((sq) => sq.id));
     return this.turnGradings
       .filter((g) => g.isFinalForQuestion && sqIds.has(g.sessionQuestionId))
-      .map((g) => ({ sessionQuestionId: g.sessionQuestionId, rawScores: g.rawScores }));
+      .map((g) => ({
+        sessionQuestionId: g.sessionQuestionId,
+        rawScores: g.rawScores,
+        coveredKeyPoints: g.coveredKeyPoints ?? null,
+        missingKeyPoints: g.missingKeyPoints ?? null,
+      }));
   }
 
   async listEvidenceStatuses(sessionId: string) {

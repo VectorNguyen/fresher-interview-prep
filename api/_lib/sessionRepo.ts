@@ -223,7 +223,14 @@ export interface SessionRepo extends SessionScoreWriter {
   insertEvidenceQuotes(rows: EvidenceQuoteInsert[]): Promise<void>;
   listFinalGradings(
     sessionId: string
-  ): Promise<Array<{ sessionQuestionId: string; rawScores: RubricScores }>>;
+  ): Promise<
+    Array<{
+      sessionQuestionId: string;
+      rawScores: RubricScores;
+      coveredKeyPoints: number[] | null;
+      missingKeyPoints: number[] | null;
+    }>
+  >;
   listEvidenceStatuses(
     sessionId: string
   ): Promise<Array<{ sessionQuestionId: string; citationStatus: CitationStatus }>>;
@@ -770,13 +777,15 @@ export function createSupabaseSessionRepo(db: SupabaseClient = getSupabaseAdmin(
     async listFinalGradings(sessionId) {
       const { data, error } = await db
         .from('turn_gradings')
-        .select('session_question_id, raw_scores, session_questions!inner(session_id)')
+        .select('session_question_id, raw_scores, covered_key_points, missing_key_points, session_questions!inner(session_id)')
         .eq('session_questions.session_id', sessionId)
         .eq('is_final_for_question', true);
       if (error) throw dbError('listFinalGradings', error.message);
       return (data ?? []).map((r) => ({
         sessionQuestionId: r.session_question_id as string,
         rawScores: r.raw_scores as RubricScores,
+        coveredKeyPoints: (r.covered_key_points as number[] | null | undefined) ?? null,
+        missingKeyPoints: (r.missing_key_points as number[] | null | undefined) ?? null,
       }));
     },
 
