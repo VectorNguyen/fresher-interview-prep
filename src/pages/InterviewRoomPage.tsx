@@ -792,6 +792,15 @@ export function InterviewRoomPage() {
                 playsInline
                 poster={activeClip.posterUrl}
                 src={activeClip.videoUrl}
+                onTimeUpdate={(e) => {
+                  const v = e.currentTarget;
+                  if (!v.duration || !Number.isFinite(v.duration)) return;
+                  const ratio = Math.min(0.999, Math.max(0, v.currentTime / v.duration));
+                  const nextIdx = Math.floor(ratio * activeClip.subtitles.length);
+                  setSubtitleState((prev) =>
+                    prev.kind === scene.kind && prev.idx === nextIdx ? prev : { kind: scene.kind, idx: nextIdx }
+                  );
+                }}
                 onEnded={() =>
                   scene.kind === 'intro'
                     ? dispatch({ type: 'INTRO_ENDED', reducedMotion: prefersReducedMotion() })
