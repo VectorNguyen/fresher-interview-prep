@@ -2,41 +2,34 @@
 
 # DevMock — Technical Interview Prep for IT Interns & Freshers
 
-**A practical interview practice app for CS/IT students, built through a Human-in-the-Loop SDLC: the human acts as the Orchestrator, and AI executes tightly scoped tasks under clear guardrails.**
-
-*The spec is the master map. Acceptance criteria are the yardstick. The human makes the call at every fork in the road.*
-
 [![Live Demo](https://img.shields.io/badge/Try_Live_Demo-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://fresher-interview-prep.vercel.app)
 
-[Problem & Vision](#why-i-built-devmock) · [Features & UI](#key-features--interface) · [Human-in-the-Loop SDLC](#how-i-work-with-ai-human-in-the-loop-sdlc) · [Phases & Prompts](#design--delivery-phases) · [AI Log](docs/ai-log.md)
+[Why I Built It](#why-i-built-it) · [Features & Screenshots](#features--screenshots) · [How It Was Built](#how-it-was-built) · [What Evidence Caught](#what-evidence-caught) · [Lessons & Honest Notes](#lessons--honest-notes) · [AI Log](docs/ai-log.md)
 
 </div>
 
----
-
-## Why I Built DevMock
-
-Computer science students preparing for their first Intern or Fresher technical interviews almost always hit the same three roadblocks:
-
-1. **Not knowing what will be asked** — online prep material is scattered, making it hard to assemble a focused set of questions that actually matches their target role and skill stack.
-2. **Practicing alone with no feedback** — silently reading questions and thinking *"I know this"* creates a false sense of confidence; once the clock is ticking and you have to explain it out loud, it falls apart.
-3. **No visibility into progress or weak spots** — hours of studying go unrecorded, leaving no clear picture of which key points you nailed and which ones you missed.
-
-**DevMock** was built to solve those exact three problems: giving Intern and Fresher candidates a focused space to **pick the exact skills they are interviewing for, practice answering out loud under a countdown timer, review concrete feedback alongside model answers, and track improvement across sessions.**
+> **TL;DR:** **DevMock** helps CS/IT students practice technical interviews for Intern and Fresher roles under realistic time limits, with side-by-side hints & model answers in Practice mode, strict Exam scoring out of `/100`, and verbatim citation feedback. Built with React, TypeScript, Tailwind CSS, Supabase (Auth, Postgres, RLS), Vercel Serverless Functions, and Gemini API following my [Spec-Driven + Human-in-the-Loop AI workflow](https://github.com/VectorNguyen#-how-i-build).
 
 ---
 
-## Key Features & Interface
+## Why I Built It
 
-The interface is intentionally **minimal, bright, and distraction-free** so candidates can stay focused on the question and their explanation, across both desktop and mobile screens:
+Students preparing for their first Intern or Fresher technical interviews consistently run into three problems:
 
-- **Flexible session setup:** choose from 5 tracks (*Frontend, Backend, Fullstack, Mobile, DevOps*), 2 levels (*Intern / Fresher*), 12 core skills (plus custom skills such as `Flutter`, `Kotlin`, or `GraphQL`), language (*Vietnamese / English*), and per-question time limits (`30 / 45 / 60 seconds`).
-- **Realistic timed practice:** hit start and jump straight into the prompt — a **`3 – 2 – 1`** countdown kicks off automatic microphone recording for the chosen duration (falling back cleanly to typing if no mic is available), with a **read-aloud 🔊** button for every question.
-- **Two distinct modes — Practice vs. Exam:**
-  - **Practice mode:** built for fast, low-pressure learning — displays two side-by-side buttons **right before you answer**: **Show Hint** and **Show Detailed Answer**, with timer pause support whenever you need a moment to think.
-  - **Exam mode:** simulates a real technical interview — hides all hints and reference answers throughout the session and enforces strict timing for an honest self-assessment.
-- **Actionable study report:** scores each session out of `/100`, clearly separating **✔ Covered** vs. **✘ Missed** points, quoting directly from your own answer alongside the **model answer** for every question.
-- **History & progress tracking:** saves every completed session and charts your score trend specifically for **Exam** runs.
+- **Scattered prep material:** hard to assemble focused questions that match a specific track and skill stack.
+- **No feedback loop:** silently reading questions creates false confidence until you have to explain concepts out loud against a clock.
+- **No visibility into progress:** study sessions go unrecorded, making it unclear which points you covered and which gaps keep repeating.
+
+---
+
+## Features & Screenshots
+
+- **Flexible session setup:** 5 tracks (*Frontend, Backend, Fullstack, Mobile, DevOps*), 2 levels (*Intern / Fresher*), 12 core skills plus custom skills (`Flutter`, `Kotlin`, `GraphQL`), bilingual (*Vietnamese / English*), and per-question timers (`30 / 45 / 60s`).
+- **Realistic timed practice:** `3 – 2 – 1` countdown starts automatic voice recording (with instant typing fallback if no mic is available) plus a **read-aloud 🔊** button on every question.
+- **Practice vs. Exam separation:**
+  - **Practice mode:** side-by-side **Show Hint** and **Show Detailed Answer** buttons available right before answering, plus timer pause for low-pressure study.
+  - **Exam mode:** hides all hints and model answers throughout the session and enforces strict timing for honest evaluation.
+- **Actionable `/100` report & history:** breaks down **✔ Covered** vs. **✘ Missed** points with verbatim quotes from your answer, shows the model answer for every question, and charts progress across **Exam** sessions.
 
 <table>
   <tr>
@@ -57,81 +50,68 @@ The interface is intentionally **minimal, bright, and distraction-free** so cand
 
 ---
 
-## How I Work with AI (Human-in-the-Loop SDLC)
+## How It Was Built
 
-What matters most to me in this project is not just the finished app, but **how a human designs, orchestrates, and governs AI across the entire Software Development Lifecycle (SDLC)**.
+DevMock was developed through a phase-by-phase prompt playbook ([`Bộ prompt SPEC-13 – Ứng dụng luyện phỏng vấn.md`](Bộ%20prompt%20SPEC-13%20–%20Ứng%20dụng%20luyện%20phỏng%20vấn.md)) with strict project rules ([`AGENTS.md`](AGENTS.md)) and an auditable collaboration log ([`docs/ai-log.md`](docs/ai-log.md)).
 
-### Why not just "chat in one long thread until the app is done"?
+### My Role vs. AI
 
-When AI works unguided in a single long conversation, three failure modes show up fast: it **forgets earlier decisions**, **fills in ambiguous requirements by guessing**, and **builds extra things nobody asked for**.
+| What I decided (Orchestrator) | What AI executed |
+|---|---|
+| Target users, Practice vs. Exam rules, rubric thresholds, and *out-of-scope* boundaries | Proposed 2–3 options with trade-offs during discovery & spec drafting |
+| Audited UI drafts against the spec and cut unrequested additions ([gap report](docs/stitch-gap-report.md)) | Implemented scoped issues in clean sessions, then cross-reviewed in separate sessions |
+| Tested live sessions as a candidate and **cut distracting 3D/video experiments** back to a clean timed room | Wrote unit, API, and E2E tests and generated review artifacts |
 
-My fix is to **change roles**: I act as the **Orchestrator** — keeping the entire product map in clear written documents, while AI executes small, well-defined tasks under explicit rules.
+### Key Project-Specific Decisions
 
-```mermaid
-flowchart TB
-  subgraph H["👤 Human (Orchestrator)"]
-    SPEC[("Master Map<br/>Rules · Spec · Plan")]
-    GATE{"Review & Real Usage<br/>Does it meet the bar?"}
-  end
-  SPEC -- "break into scoped tasks<br/>with clear criteria" --> TASK["Task #N<br/>(self-contained)"]
-  TASK -- "open fresh session" --> AI1["🤖 Builder AI<br/>implements within scope"]
-  AI1 -- "open independent session" --> AI2["🔍 Reviewer AI<br/>catches gaps & edge cases"]
-  AI2 -- "results + real screenshots" --> GATE
-  GATE -- "pass → log decision,<br/>move to next task" --> SPEC
-  GATE -- "needs fix → iterate" --> AI1
-  FB["Self-testing as<br/>an actual candidate"] -- "refine spec<br/>& simplify" --> SPEC
+- **Server-only AI boundary:** Gemini API is called exclusively inside Vercel Serverless Functions (`api/`) — zero API keys or AI calls in the frontend bundle.
+- **Exam integrity enforced at the data layer:** Exam mode does not merely hide hints in the UI — the API returns `403` and Supabase Row Level Security (RLS) restricts access so reference answers cannot be leaked mid-exam.
+- **Verbatim citation verification:** Grading output is validated against the candidate's actual submitted text so feedback quotes what the user truly said instead of hallucinating strengths.
+
+---
+
+## What Evidence Caught
+
+| Verification Check | Real Issue Caught | Fix |
+|---|---|---|
+| Security & RLS review | Exam mode could potentially fetch hints/model answers if only gated on the client | Enforced server-side `403` guards + Supabase RLS policies |
+| Self-testing as a candidate | Earlier 3D avatar and video-backdrop room prototypes looked uncanny and slowed down the study loop | Removed all 3D/video clutter; rebuilt a clean timed room with side-by-side Hint & Detailed Answer buttons |
+| Browser compatibility check | Web Speech API voice input fails or is unavailable on non-Chromium browsers / devices without mics | Added automatic graceful fallback to text input so sessions never block |
+| UI gap audit against spec | Early generated UI drafts added unrequested dashboard widgets outside MVP scope | Logged and removed every extra element in [`docs/stitch-gap-report.md`](docs/stitch-gap-report.md) before coding |
+
+---
+
+## Lessons & Honest Notes
+
+- **Passing the spec isn't enough:** Flashy visual ideas (3D interviewer scenes) passed every functional test, yet actually using the app as a student proved they hurt focus. Cutting them back to a fast, clean room made the product far better.
+- **Known limitations:**
+  - Browser voice-to-text (`Web Speech API`) works best on desktop/Android Chromium browsers; Safari and devices without mic permissions automatically fall back to typing.
+  - AI grading and TTS depend on Gemini API free-tier quotas, so burst traffic can hit rate limits.
+  - Final production acceptance sign-off on the latest V3 release is tracked in the repo's open acceptance issue.
+
+---
+
+<details>
+<summary><b>Tech Stack · Run Locally · Tests</b></summary>
+
+<br/>
+
+**Tech Stack:** React 19, Vite, TypeScript, Tailwind CSS, Supabase (Auth, PostgreSQL, Row Level Security), Vercel Serverless Functions (Node.js), Gemini API, Vitest, Testing Library, Playwright.
+
+**Environment variables:** Copy `.env.example` to `.env` and fill in your Supabase public keys (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`) and server-only secrets (`GEMINI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`). Never expose secrets with the `VITE_` prefix.
+
+```bash
+npm install
+npm run dev              # start Vite frontend (or `vercel dev` for full API routes)
+
+npm run typecheck        # TypeScript check
+npm test                 # Vitest unit & API tests (Gemini mocked in test suite)
+npm run build            # production build check
 ```
 
-### Three rules I kept throughout the project
+**Project docs:** [`AGENTS.md`](AGENTS.md) · [`docs/specs/spec-13-v2.md`](docs/specs/spec-13-v2.md) · [`docs/plans/spec-13-v2-implementation-plan.md`](docs/plans/spec-13-v2-implementation-plan.md) · [`docs/ai-log.md`](docs/ai-log.md)
 
-| Rule | How I applied it in practice |
-|---|---|
-| **Lock the docs before building** | AI never jumps straight into implementation before we agree on who the user is, what problem we are solving, what is in scope, and what is explicitly *out of scope*. Every later change updates the spec first. |
-| **One task per clean session; separate builder and reviewer** | No giant sprawling chat threads. Each task starts in a fresh session grounded in the source docs; once done, a **separate AI session** acts as a strict reviewer so the builder never grades its own homework. |
-| **The human is the final gate** | *"Done"* is never accepted at face value. I run the real app end-to-end myself, verify critical flows, log what I changed or rejected in [`docs/ai-log.md`](docs/ai-log.md), and only then move forward. |
-
-### Clear division of responsibility
-
-| Human (Orchestrator) decides | AI executes & assists |
-|---|---|
-| Target users, real pain points, and strict *in-scope / out-of-scope* boundaries | Asks clarifying questions and proposes 2–3 options with trade-offs |
-| Picks the right trade-off (simplicity vs. capability) at every decision point | Implements cleanly within the agreed task boundary |
-| Approves every phase gate: Spec → UI → Plan → Backlog | Acts as an independent reviewer to surface blind spots and edge cases |
-| Uses the live product firsthand and **cuts anything that adds friction** | Documents changes and gathers evidence for human sign-off |
-
----
-
-## Design & Delivery Phases
-
-The project follows a **phase-by-phase prompt playbook** ([`Bộ prompt SPEC-13 – Ứng dụng luyện phỏng vấn.md`](Bộ%20prompt%20SPEC-13%20–%20Ứng%20dụng%20luyện%20phỏng%20vấn.md)), where every stage has a concrete deliverable and a human approval gate before moving on:
-
-| Phase | What I did at this stage | Deliverable |
-|---|---|---|
-| **1. Ground Rules & Charter** | Established project-wide rules on day one so every future AI session follows the same discipline (no unrequested features, no fake data in the app, every decision logged). | [`AGENTS.md`](AGENTS.md), [`docs/ai-log.md`](docs/ai-log.md) |
-| **2. Brainstorming & Spec Design** | Had AI act as an analyst asking **one question at a time** with 2–3 options and trade-offs. I locked every rule myself: question selection, Practice vs. Exam separation, scoring rubrics, verbatim quoting rules, and the *Out of scope* list. | [`docs/specs/spec-13-interview-mvp.md`](docs/specs/spec-13-interview-mvp.md), [`docs/specs/spec-13-v2.md`](docs/specs/spec-13-v2.md) |
-| **3. UI Drafting & Gap Audit** | Drafted the screens listed in the spec, then ran a strict back-check against the spec to flag **extra elements** (unrequested additions) and **missing elements** — cutting every extra piece before moving on. | [`docs/stitch-gap-report.md`](docs/stitch-gap-report.md), unified UI system |
-| **4. Planning & Task Breakdown** | Turned the approved spec into a **walking-skeleton-first** roadmap, slicing the work into independent tasks with clear dependencies and done criteria. | [`docs/plans/`](docs/plans/spec-13-v2-implementation-plan.md), GitHub Issues backlog |
-| **5. Build → Cross-Review → Accept Loop** | Handed one task at a time to a clean AI session; had AI highlight the most important parts for me to inspect; opened a second session for independent review; tested the live flow myself and logged every tweak before merging. | Focused Pull Requests, [`reviews/`](reviews/v3-final.md), [`docs/ai-log.md`](docs/ai-log.md) |
-| **6. Evolving from Real Usage (V1 → V2 → Current)** | Each time I practiced on the live app as a candidate, I fed friction points back into the spec first: expanding the bilingual question bank, separating Practice and Exam, placing **Show Detailed Answer** next to **Show Hint**, and stripping away unnecessary clutter. | Live product at [Live Demo](https://fresher-interview-prep.vercel.app) |
-
----
-
-## Biggest Lesson: Passing the Spec Doesn't Automatically Mean a Great Product
-
-During development, some ideas sounded exciting on paper and AI implemented them faithfully to spec. Yet the moment **I sat down and used the app myself like a student preparing for an interview**, I realized that flashy extras were distracting and slowed down the actual study loop.
-
-Because the workflow kept a **Human-in-the-Loop**, I could decisively cut the clutter and refocus on what truly helps a candidate: **get into a session fast, read or hear the question clearly, practice speaking against a timer, reveal a Hint or Full Answer side-by-side when stuck in Practice mode, and walk away with a clear report of what you nailed and what to fix.**
-
-AI gives you speed, but **human spec design, disciplined review loops, and the willingness to simplify** are what turn that speed into a genuinely useful product.
-
----
-
-### Project Trail in This Repo
-
-- [`AGENTS.md`](AGENTS.md) — Project rules and guardrails for all AI sessions
-- [`Bộ prompt SPEC-13 – Ứng dụng luyện phỏng vấn.md`](Bộ%20prompt%20SPEC-13%20–%20Ứng%20dụng%20luyện%20phỏng%20vấn.md) — Phase-by-phase prompt playbook
-- [`docs/specs/`](docs/specs/spec-13-v2.md) — Product specifications across versions
-- [`docs/ai-log.md`](docs/ai-log.md) — AI collaboration log recording decisions, edits, and rationale
+</details>
 
 ---
 
