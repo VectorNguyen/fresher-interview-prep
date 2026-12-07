@@ -4,11 +4,11 @@
 
 [![Live Demo](https://img.shields.io/badge/Try_Live_Demo-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://fresher-interview-prep.vercel.app)
 
-[Why I Built It](#why-i-built-it) · [Features & Screenshots](#features--screenshots) · [How It Was Built](#how-it-was-built) · [What Evidence Caught](#what-evidence-caught) · [Lessons & Honest Notes](#lessons--honest-notes) · [AI Log](docs/ai-log.md)
+[Why I Built It](#why-i-built-it) · [Features & Screenshots](#features--screenshots) · [How It Was Built](#how-it-was-built) · [What Evidence Caught](#what-evidence-caught) · [Limitations & Honest Notes](#limitations--honest-notes) · [AI Log](docs/ai-log.md)
 
 </div>
 
-> **TL;DR:** **DevMock** helps CS/IT students practice technical interviews for Intern and Fresher roles under realistic time limits, with side-by-side hints & model answers in Practice mode, strict Exam scoring out of `/100`, and verbatim citation feedback. Built with React, TypeScript, Tailwind CSS, Supabase (Auth, Postgres, RLS), Vercel Serverless Functions, and Gemini API following my [Spec-Driven + Human-in-the-Loop AI workflow](https://github.com/VectorNguyen#-how-i-build).
+> **TL;DR:** **DevMock** is a web app that helps IT Intern and Fresher candidates practice technical interviews under real time limits, with side-by-side hints & model answers in Practice mode and strict `/100` scoring in Exam mode. Built with **Human-in-the-Loop SDLC** and AI — I write the specs, define the boundaries, and approve every change while AI handles implementation and testing.
 
 ---
 
@@ -52,15 +52,17 @@ Students preparing for their first Intern or Fresher technical interviews consis
 
 ## How It Was Built
 
-DevMock was developed through a phase-by-phase prompt playbook ([`Bộ prompt SPEC-13 – Ứng dụng luyện phỏng vấn.md`](Bộ%20prompt%20SPEC-13%20–%20Ứng%20dụng%20luyện%20phỏng%20vấn.md)) with strict project rules ([`AGENTS.md`](AGENTS.md)) and an auditable collaboration log ([`docs/ai-log.md`](docs/ai-log.md)).
+Letting AI build inside a single long chat thread quickly leads to forgotten decisions, silent guesses, and unrequested scope creep. Instead, I acted as **Orchestrator** — keeping specs and plans on disk, handing one scoped task per clean session, and reviewing every change independently before merging.
+
+DevMock followed a phase-by-phase prompt playbook ([`prompt playbook`](Bộ%20prompt%20SPEC-13%20–%20Ứng%20dụng%20luyện%20phỏng%20vấn.md)) with explicit project rules ([`AGENTS.md`](AGENTS.md)) and an auditable collaboration log ([`docs/ai-log.md`](docs/ai-log.md)).
 
 ### My Role vs. AI
 
 | What I decided (Orchestrator) | What AI executed |
 |---|---|
 | Target users, Practice vs. Exam rules, rubric thresholds, and *out-of-scope* boundaries | Proposed 2–3 options with trade-offs during discovery & spec drafting |
-| Audited UI drafts against the spec and cut unrequested additions ([gap report](docs/stitch-gap-report.md)) | Implemented scoped issues in clean sessions, then cross-reviewed in separate sessions |
-| Tested live sessions as a candidate and **cut distracting 3D/video experiments** back to a clean timed room | Wrote unit, API, and E2E tests and generated review artifacts |
+| Audited early UI drafts against the spec and cut unrequested additions ([UI gap audit](docs/stitch-gap-report.md)) | Implemented scoped issues in clean sessions, then cross-reviewed in separate sessions |
+| Tested live sessions as a candidate and **cut distracting 3D/video experiments** back to a clean timed room | Wrote unit, API, RLS, and E2E tests and generated review artifacts |
 
 ### Key Project-Specific Decisions
 
@@ -74,20 +76,19 @@ DevMock was developed through a phase-by-phase prompt playbook ([`Bộ prompt SP
 
 | Verification Check | Real Issue Caught | Fix |
 |---|---|---|
-| Security & RLS review | Exam mode could potentially fetch hints/model answers if only gated on the client | Enforced server-side `403` guards + Supabase RLS policies |
-| Self-testing as a candidate | Earlier 3D avatar and video-backdrop room prototypes looked uncanny and slowed down the study loop | Removed all 3D/video clutter; rebuilt a clean timed room with side-by-side Hint & Detailed Answer buttons |
-| Browser compatibility check | Web Speech API voice input fails or is unavailable on non-Chromium browsers / devices without mics | Added automatic graceful fallback to text input so sessions never block |
-| UI gap audit against spec | Early generated UI drafts added unrequested dashboard widgets outside MVP scope | Logged and removed every extra element in [`docs/stitch-gap-report.md`](docs/stitch-gap-report.md) before coding |
+| Security & RLS audit (`PR #91`) | Exam mode could leak hints or model answers if only hidden on the client | Enforced server-side `403` guards + Supabase RLS policies |
+| Live audio testing (`PR #93`) | Browser speech synthesis fell back to a foreign accent on Vietnamese questions | Switched to neural TTS audio and guarded against broken Vietnamese voices |
+| Self-testing as a candidate (`PR #92–#97`) | Earlier 3D avatar and video-backdrop room prototypes looked uncanny and slowed down the study loop | Removed all 3D/video clutter; rebuilt a clean timed room with side-by-side Hint & Detailed Answer buttons |
+| Early UI audit against spec | Early generated UI drafts added unrequested widgets outside MVP scope | Logged and removed every extra element in the [UI gap audit](docs/stitch-gap-report.md) before coding |
 
 ---
 
-## Lessons & Honest Notes
+## Limitations & Honest Notes
 
-- **Passing the spec isn't enough:** Flashy visual ideas (3D interviewer scenes) passed every functional test, yet actually using the app as a student proved they hurt focus. Cutting them back to a fast, clean room made the product far better.
-- **Known limitations:**
-  - Browser voice-to-text (`Web Speech API`) works best on desktop/Android Chromium browsers; Safari and devices without mic permissions automatically fall back to typing.
-  - AI grading and TTS depend on Gemini API free-tier quotas, so burst traffic can hit rate limits.
-  - Final production acceptance sign-off on the latest V3 release is tracked in the repo's open acceptance issue.
+- **No external users yet:** So far, the app has only been tested by myself acting as a candidate — it has not yet been validated with a real cohort of external IT students.
+- **Voice input depends on browser & mic:** Browser voice-to-text (`Web Speech API`) works best on Chromium/Edge with microphone permissions; when no mic is available or on unsupported browsers, candidates type their answers instead.
+- **Free-tier AI quotas:** Grading and read-aloud TTS depend on Gemini API free-tier limits, so heavy burst traffic can hit rate limits.
+- **Passing the spec isn't enough:** Visual experiments (3D interviewer scenes) met their technical criteria, yet actually using them proved they hurt study focus — cutting them back made the app noticeably better.
 
 ---
 
@@ -96,17 +97,20 @@ DevMock was developed through a phase-by-phase prompt playbook ([`Bộ prompt SP
 
 <br/>
 
-**Tech Stack:** React 19, Vite, TypeScript, Tailwind CSS, Supabase (Auth, PostgreSQL, Row Level Security), Vercel Serverless Functions (Node.js), Gemini API, Vitest, Testing Library, Playwright.
+**Tech Stack (from `package.json`):** React 19, React Router 7, Vite 6, TypeScript 5.7, Tailwind CSS 3, Zod 4, Supabase (`@supabase/supabase-js` — Auth, PostgreSQL, Row Level Security), Vercel Serverless Functions (`api/`), Gemini API (`@google/genai`), Vitest 5, Playwright.
 
 **Environment variables:** Copy `.env.example` to `.env` and fill in your Supabase public keys (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`) and server-only secrets (`GEMINI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`). Never expose secrets with the `VITE_` prefix.
 
 ```bash
 npm install
-npm run dev              # start Vite frontend (or `vercel dev` for full API routes)
+npm run dev              # start Vite frontend (use `vercel dev` to run api/ serverless routes locally)
 
-npm run typecheck        # TypeScript check
-npm test                 # Vitest unit & API tests (Gemini mocked in test suite)
-npm run build            # production build check
+npm run lint             # ESLint check
+npm run typecheck:api    # TypeScript check for api/ serverless functions
+npm test                 # Vitest unit & API tests (Gemini mocked in tests)
+npm run test:rls         # Supabase Row Level Security tests
+npm run test:e2e         # Playwright end-to-end tests
+npm run build            # TypeScript build + Vite production bundle
 ```
 
 **Project docs:** [`AGENTS.md`](AGENTS.md) · [`docs/specs/spec-13-v2.md`](docs/specs/spec-13-v2.md) · [`docs/plans/spec-13-v2-implementation-plan.md`](docs/plans/spec-13-v2-implementation-plan.md) · [`docs/ai-log.md`](docs/ai-log.md)
