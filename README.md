@@ -1,138 +1,138 @@
 <div align="center">
 
-# DevMock — Ứng dụng luyện phỏng vấn cho Intern & Fresher IT
+# DevMock — Technical Interview Prep for IT Interns & Freshers
 
-**Một sản phẩm giải bài toán ôn phỏng vấn cho sinh viên IT, được xây dựng theo quy trình Human-in-the-Loop SDLC: con người đóng vai người điều phối (Orchestrator), AI thực thi từng phần việc có kiểm soát.**
+**A practical interview practice app for CS/IT students, built through a Human-in-the-Loop SDLC: the human acts as the Orchestrator, and AI executes tightly scoped tasks under clear guardrails.**
 
-*Spec là bản đồ tổng. Tiêu chí nghiệm thu là thước đo. Con người là người ra quyết định ở mọi ngã rẽ.*
+*The spec is the master map. Acceptance criteria are the yardstick. The human makes the call at every fork in the road.*
 
-[![Live Demo](https://img.shields.io/badge/Trải_nghiệm_Live_Demo-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://fresher-interview-prep.vercel.app)
+[![Live Demo](https://img.shields.io/badge/Try_Live_Demo-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://fresher-interview-prep.vercel.app)
 
-[Bài toán & Sản phẩm](#vì-sao-mình-làm-devmock) · [Chức năng & Giao diện](#chức-năng-chính--giao-diện) · [Cách mình làm việc với AI (Human-in-the-Loop SDLC)](#cách-mình-làm-việc-với-ai-human-in-the-loop-sdlc) · [Các giai đoạn & Bộ prompt](#các-giai-đoạn-thiết-kế-và-vận-hành) · [Nhật ký AI](docs/ai-log.md)
+[Problem & Vision](#why-i-built-devmock) · [Features & UI](#key-features--interface) · [Human-in-the-Loop SDLC](#how-i-work-with-ai-human-in-the-loop-sdlc) · [Phases & Prompts](#design--delivery-phases) · [AI Log](docs/ai-log.md)
 
 </div>
 
 ---
 
-## Vì sao mình làm DevMock?
+## Why I Built DevMock
 
-Sinh viên IT mới ra trường hoặc chuẩn bị đi thực tập (Intern/Fresher) thường vấp đúng ba khó khăn khi ôn phỏng vấn kỹ thuật:
+Computer science students preparing for their first Intern or Fresher technical interviews almost always hit the same three roadblocks:
 
-1. **Không biết mình sẽ bị hỏi gì** — tài liệu trên mạng rời rạc, khó tự chọn bộ câu hỏi sát với vị trí và kỹ năng mình đang ứng tuyển.
-2. **Tự luyện một mình nhưng không ai góp ý** — tự đọc câu hỏi rồi tự nghĩ trong đầu rất dễ chủ quan; đến lúc phải diễn đạt thành lời dưới áp lực thời gian thì lại lúng túng.
-3. **Không biết mình đang tiến bộ hay hổng chỗ nào** — ôn nhiều nhưng không có chỗ lưu lại bài làm, không thấy rõ ý nào đã nói được, ý nào còn thiếu.
+1. **Not knowing what will be asked** — online prep material is scattered, making it hard to assemble a focused set of questions that actually matches their target role and skill stack.
+2. **Practicing alone with no feedback** — silently reading questions and thinking *"I know this"* creates a false sense of confidence; once the clock is ticking and you have to explain it out loud, it falls apart.
+3. **No visibility into progress or weak spots** — hours of studying go unrecorded, leaving no clear picture of which key points you nailed and which ones you missed.
 
-**DevMock** ra đời để giải đúng ba nỗi đau đó: tạo một không gian để các bạn Intern/Fresher **tự chọn đúng bộ kỹ năng mình cần, tập trả lời dưới đồng hồ đếm ngược như đi phỏng vấn thật, xem lại nhận xét chi tiết kèm đáp án chuẩn để ôn tập, và theo dõi sự tiến bộ qua từng buổi.**
+**DevMock** was built to solve those exact three problems: giving Intern and Fresher candidates a focused space to **pick the exact skills they are interviewing for, practice answering out loud under a countdown timer, review concrete feedback alongside model answers, and track improvement across sessions.**
 
 ---
 
-## Chức năng chính & Giao diện
+## Key Features & Interface
 
-Giao diện được thiết kế theo hướng **tối giản, sáng sủa, ít nhiễu** để người học tập trung hoàn toàn vào câu hỏi và lời giải, hiển thị gọn gàng trên cả máy tính lẫn điện thoại:
+The interface is intentionally **minimal, bright, and distraction-free** so candidates can stay focused on the question and their explanation, across both desktop and mobile screens:
 
-- **Thiết lập buổi phỏng vấn linh hoạt:** chọn 5 vị trí (*Frontend, Backend, Fullstack, Mobile, DevOps*), 2 mức độ (*Intern / Fresher*), 12 kỹ năng chuẩn (hoặc tự gõ kỹ năng ngoài danh sách như `Flutter`, `Kotlin`, `GraphQL`), ngôn ngữ (*Tiếng Việt / English*) và giới hạn thời gian mỗi câu (`30 / 45 / 60 giây`).
-- **Tập trả lời như phỏng vấn thật:** bấm bắt đầu là vào thẳng câu hỏi, đếm chuẩn bị **`3 – 2 – 1`** rồi tự bật micro ghi âm trong thời gian đã chọn (không có micro thì tự chuyển sang gõ chữ), kèm nút **nghe đọc câu hỏi thành tiếng 🔊**.
-- **Tách rõ 2 chế độ học và thi:**
-  - **Ôn tập:** học nhanh, không áp lực — có sẵn **2 nút cạnh nhau ngay trước khi trả lời**: **Hiện gợi ý** và **Hiện câu trả lời chi tiết**, hỗ trợ tạm dừng đồng hồ khi cần suy nghĩ.
-  - **Thi thật:** mô phỏng phòng phỏng vấn nghiêm túc — ẩn toàn bộ gợi ý và đáp án suốt buổi, tính giờ chuẩn để đo năng lực khách quan.
-- **Báo cáo chi tiết để ôn lại:** chấm điểm thang `/100`, phân tách rõ ý nào **✔ Làm được** và ý nào **✘ Chưa được**, trích dẫn trực tiếp từ chính câu trả lời của bạn kèm **đáp án chuẩn** cho từng câu.
-- **Lịch sử & theo dõi tiến bộ:** lưu lại toàn bộ buổi đã luyện và vẽ biểu đồ tiến bộ riêng cho các buổi **Thi thật**.
+- **Flexible session setup:** choose from 5 tracks (*Frontend, Backend, Fullstack, Mobile, DevOps*), 2 levels (*Intern / Fresher*), 12 core skills (plus custom skills such as `Flutter`, `Kotlin`, or `GraphQL`), language (*Vietnamese / English*), and per-question time limits (`30 / 45 / 60 seconds`).
+- **Realistic timed practice:** hit start and jump straight into the prompt — a **`3 – 2 – 1`** countdown kicks off automatic microphone recording for the chosen duration (falling back cleanly to typing if no mic is available), with a **read-aloud 🔊** button for every question.
+- **Two distinct modes — Practice vs. Exam:**
+  - **Practice mode:** built for fast, low-pressure learning — displays two side-by-side buttons **right before you answer**: **Show Hint** and **Show Detailed Answer**, with timer pause support whenever you need a moment to think.
+  - **Exam mode:** simulates a real technical interview — hides all hints and reference answers throughout the session and enforces strict timing for an honest self-assessment.
+- **Actionable study report:** scores each session out of `/100`, clearly separating **✔ Covered** vs. **✘ Missed** points, quoting directly from your own answer alongside the **model answer** for every question.
+- **History & progress tracking:** saves every completed session and charts your score trend specifically for **Exam** runs.
 
 <table>
   <tr>
     <td width="33%" align="center">
-      <b>Chọn vị trí, kỹ năng &amp; thời gian</b><br/>
-      <img src="reviews/v3-issue-80/setup-1440.png" width="100%" alt="Màn thiết lập buổi phỏng vấn" />
+      <b>Pick track, skills &amp; timer</b><br/>
+      <img src="reviews/v3-issue-80/setup-1440.png" width="100%" alt="Interview session setup screen" />
     </td>
     <td width="33%" align="center">
-      <b>Ôn tập: Gợi ý &amp; Đáp án chi tiết song song</b><br/>
-      <img src="reviews/v3-issue-79/practice-recording-1440.png" width="100%" alt="Màn phòng ôn tập DevMock" />
+      <b>Practice: Side-by-side Hint &amp; Full Answer</b><br/>
+      <img src="reviews/v3-issue-79/practice-recording-1440.png" width="100%" alt="DevMock practice room screen" />
     </td>
     <td width="33%" align="center">
-      <b>Báo cáo `/100` &amp; đối chiếu ý chính</b><br/>
-      <img src="reviews/v3-issue-80/report-1440.png" width="100%" alt="Màn báo cáo kết quả" />
+      <b>`/100` Report &amp; key-point breakdown</b><br/>
+      <img src="reviews/v3-issue-80/report-1440.png" width="100%" alt="Detailed interview report screen" />
     </td>
   </tr>
 </table>
 
 ---
 
-## Cách mình làm việc với AI (Human-in-the-Loop SDLC)
+## How I Work with AI (Human-in-the-Loop SDLC)
 
-Thứ quan trọng nhất mình muốn thể hiện trong dự án này không chỉ là bản thân ứng dụng, mà là **cách một người thiết kế, điều phối và kiểm soát AI xuyên suốt vòng đời phát triển phần mềm (SDLC)**.
+What matters most to me in this project is not just the finished app, but **how a human designs, orchestrates, and governs AI across the entire Software Development Lifecycle (SDLC)**.
 
-### Vì sao không "chat một mạch với AI để làm app"?
+### Why not just "chat in one long thread until the app is done"?
 
-Khi để AI làm tự do trong một cuộc hội thoại dài, ba vấn đề rất nhanh xảy ra: AI **quên mất các quyết định trước đó**, **tự đoán khi đề bài còn mơ hồ**, và **làm thừa những thứ người dùng không cần**.
+When AI works unguided in a single long conversation, three failure modes show up fast: it **forgets earlier decisions**, **fills in ambiguous requirements by guessing**, and **builds extra things nobody asked for**.
 
-Cách mình giải quyết là **đổi vai**: mình đóng vai **Orchestrator (người điều phối)** — giữ toàn bộ bản đồ sản phẩm bằng tài liệu rõ ràng, còn AI thực thi từng phần việc nhỏ theo đúng luật đã định.
+My fix is to **change roles**: I act as the **Orchestrator** — keeping the entire product map in clear written documents, while AI executes small, well-defined tasks under explicit rules.
 
 ```mermaid
 flowchart TB
-  subgraph H["👤 Con người (Orchestrator)"]
-    SPEC[("Bản đồ tổng<br/>Quy ước · Spec · Kế hoạch")]
-    GATE{"Duyệt & Trải nghiệm thật<br/>Đạt yêu cầu chưa?"}
+  subgraph H["👤 Human (Orchestrator)"]
+    SPEC[("Master Map<br/>Rules · Spec · Plan")]
+    GATE{"Review & Real Usage<br/>Does it meet the bar?"}
   end
-  SPEC -- "chia thành từng đầu việc<br/>rõ phạm vi & tiêu chí" --> TASK["Đầu việc #N<br/>(tự đủ ngữ cảnh)"]
-  TASK -- "mở phiên sạch giao việc" --> AI1["🤖 AI thực thi<br/>làm đúng phạm vi được giao"]
-  AI1 -- "mở phiên mới độc lập" --> AI2["🔍 AI review chéo<br/>soi lỗi & ca biên"]
-  AI2 -- "kết quả + ảnh thực tế" --> GATE
-  GATE -- "đạt → ghi nhật ký,<br/>đi tiếp việc sau" --> SPEC
-  GATE -- "chưa đạt → sửa lại" --> AI1
-  FB["Tự dùng thử thực tế<br/>như một ứng viên"] -- "điều chỉnh spec<br/>& tinh giản" --> SPEC
+  SPEC -- "break into scoped tasks<br/>with clear criteria" --> TASK["Task #N<br/>(self-contained)"]
+  TASK -- "open fresh session" --> AI1["🤖 Builder AI<br/>implements within scope"]
+  AI1 -- "open independent session" --> AI2["🔍 Reviewer AI<br/>catches gaps & edge cases"]
+  AI2 -- "results + real screenshots" --> GATE
+  GATE -- "pass → log decision,<br/>move to next task" --> SPEC
+  GATE -- "needs fix → iterate" --> AI1
+  FB["Self-testing as<br/>an actual candidate"] -- "refine spec<br/>& simplify" --> SPEC
 ```
 
-### Ba nguyên tắc mình giữ xuyên suốt dự án
+### Three rules I kept throughout the project
 
-| Nguyên tắc | Cách mình áp dụng thực tế |
+| Rule | How I applied it in practice |
 |---|---|
-| **Chốt tài liệu trước, làm sản phẩm sau** | Không bao giờ để AI nhảy thẳng vào làm tính năng khi chưa chốt rõ: làm cho ai, giải nỗi đau gì, phạm vi tới đâu và *không làm gì*. Mọi thay đổi sau này đều quay lại cập nhật tài liệu trước. |
-| **Mỗi đầu việc một phiên sạch, tách người làm và người soát** | Không dồn tất cả vào một khung chat dài. Mỗi phần việc được giao trong một phiên mới đọc lại tài liệu gốc; xong thì mở **một phiên AI khác** đóng vai reviewer khó tính để soi lại, tránh việc AI tự chấm bài của mình. |
-| **Con người là cổng kiểm soát cuối cùng** | Không chấp nhận câu *"xong rồi"* bằng lời. Mình tự mở ứng dụng chạy thử luồng thật, kiểm tra các điểm quan trọng, ghi lại những gì mình sửa hoặc từ chối vào [`docs/ai-log.md`](docs/ai-log.md) rồi mới cho đi tiếp. |
+| **Lock the docs before building** | AI never jumps straight into implementation before we agree on who the user is, what problem we are solving, what is in scope, and what is explicitly *out of scope*. Every later change updates the spec first. |
+| **One task per clean session; separate builder and reviewer** | No giant sprawling chat threads. Each task starts in a fresh session grounded in the source docs; once done, a **separate AI session** acts as a strict reviewer so the builder never grades its own homework. |
+| **The human is the final gate** | *"Done"* is never accepted at face value. I run the real app end-to-end myself, verify critical flows, log what I changed or rejected in [`docs/ai-log.md`](docs/ai-log.md), and only then move forward. |
 
-### Phân vai rõ ràng: Con người quyết gì, AI làm gì?
+### Clear division of responsibility
 
-| Con người (Orchestrator) quyết định | AI hỗ trợ thực thi |
+| Human (Orchestrator) decides | AI executes & assists |
 |---|---|
-| Xác định đối tượng người dùng, nỗi đau thật và ranh giới *làm / không làm* | Đặt câu hỏi gợi mở, đề xuất 2–3 phương án kèm ưu/nhược điểm |
-| Chọn phương án phù hợp nhất khi có đánh đổi (độ phức tạp vs trải nghiệm) | Triển khai gọn đúng trong phạm vi đầu việc đã chốt |
-| Duyệt từng giai đoạn: Spec → Giao diện → Kế hoạch → Danh sách việc | Đóng vai reviewer độc lập để phát hiện điểm sơ hở, ca biên |
-| Trực tiếp trải nghiệm sản phẩm thật và **dám cắt bỏ** những thứ rườm rà | Ghi chép lại thay đổi và chuẩn bị bằng chứng để con người đối chiếu |
+| Target users, real pain points, and strict *in-scope / out-of-scope* boundaries | Asks clarifying questions and proposes 2–3 options with trade-offs |
+| Picks the right trade-off (simplicity vs. capability) at every decision point | Implements cleanly within the agreed task boundary |
+| Approves every phase gate: Spec → UI → Plan → Backlog | Acts as an independent reviewer to surface blind spots and edge cases |
+| Uses the live product firsthand and **cuts anything that adds friction** | Documents changes and gathers evidence for human sign-off |
 
 ---
 
-## Các giai đoạn thiết kế và vận hành
+## Design & Delivery Phases
 
-Toàn bộ dự án đi theo **bộ prompt chia giai đoạn** ([`Bộ prompt SPEC-13 – Ứng dụng luyện phỏng vấn.md`](Bộ%20prompt%20SPEC-13%20–%20Ứng%20dụng%20luyện%20phỏng%20vấn.md)), mỗi giai đoạn đều có **đầu ra rõ ràng** và **cổng duyệt của con người** trước khi bước tiếp:
+The project follows a **phase-by-phase prompt playbook** ([`Bộ prompt SPEC-13 – Ứng dụng luyện phỏng vấn.md`](Bộ%20prompt%20SPEC-13%20–%20Ứng%20dụng%20luyện%20phỏng%20vấn.md)), where every stage has a concrete deliverable and a human approval gate before moving on:
 
-| Giai đoạn | Mình làm gì ở bước này | Kết quả đầu ra |
+| Phase | What I did at this stage | Deliverable |
 |---|---|---|
-| **1. Đặt luật làm việc chung** | Thiết lập bộ quy ước ngay từ ngày đầu để mọi phiên AI về sau đều tuân theo chung một kỷ luật (không tự thêm tính năng ngoài yêu cầu, không dùng dữ liệu giả, mọi thay đổi phải có nhật ký). | [`AGENTS.md`](AGENTS.md), [`docs/ai-log.md`](docs/ai-log.md) |
-| **2. Brainstorming & Thiết kế Spec** | Yêu cầu AI đóng vai người phân tích, hỏi **từng câu một** kèm 2–3 lựa chọn có ưu/nhược. Mình tự chốt từng luật: cách chọn câu hỏi, chế độ Ôn tập vs Thi thật, tiêu chí chấm điểm rõ mốc, quy tắc trích dẫn nguyên văn và danh sách *Out of scope*. | [`docs/specs/spec-13-interview-mvp.md`](docs/specs/spec-13-interview-mvp.md), [`docs/specs/spec-13-v2.md`](docs/specs/spec-13-v2.md) |
-| **3. Phác thảo giao diện & Rà sai lệch** | Dựng nhanh các màn hình theo danh sách trong spec, sau đó yêu cầu đối chiếu ngược lại từng màn hình để liệt kê **phần thừa** (AI tự thêm ngoài yêu cầu) và **phần thiếu** → mình duyệt cắt sạch phần thừa trước khi đi tiếp. | [`docs/stitch-gap-report.md`](docs/stitch-gap-report.md), hệ thống giao diện thống nhất |
-| **4. Lập kế hoạch & Chia nhỏ đầu việc** | Từ spec đã chốt, chia toàn bộ dự án thành lộ trình **làm chạy được luồng cốt lõi trước rồi mới mở rộng**, cắt thành từng đầu việc độc lập có thứ tự phụ thuộc và tiêu chí hoàn thành rõ ràng. | [`docs/plans/`](docs/plans/spec-13-v2-implementation-plan.md), backlog GitHub Issues |
-| **5. Vòng lặp Thực thi → Review chéo → Nghiệm thu** | Giao từng đầu việc một cho phiên AI sạch; yêu cầu AI chỉ ra những chỗ quan trọng nhất để mình đọc hiểu; mở phiên thứ hai review độc lập; cuối cùng mình chạy thử thật, ghi lại điểm đã chỉnh vào nhật ký rồi mới chốt. | Từng Pull Request nhỏ, [`reviews/`](reviews/v3-final.md), [`docs/ai-log.md`](docs/ai-log.md) |
-| **6. Tiến hóa theo trải nghiệm thật (V1 → V2 → bản hiện tại)** | Mỗi lần tự đóng vai sinh viên luyện thử trên bản thật, mình gom phản hồi quay lại chỉnh spec trước: mở rộng ngân hàng câu hỏi song ngữ, tách hẳn Ôn tập / Thi thật, thêm nút **Hiện câu trả lời chi tiết** song song với **Hiện gợi ý**, và tinh giản mọi chi tiết rườm rà. | Sản phẩm hoàn thiện tại [Live Demo](https://fresher-interview-prep.vercel.app) |
+| **1. Ground Rules & Charter** | Established project-wide rules on day one so every future AI session follows the same discipline (no unrequested features, no fake data in the app, every decision logged). | [`AGENTS.md`](AGENTS.md), [`docs/ai-log.md`](docs/ai-log.md) |
+| **2. Brainstorming & Spec Design** | Had AI act as an analyst asking **one question at a time** with 2–3 options and trade-offs. I locked every rule myself: question selection, Practice vs. Exam separation, scoring rubrics, verbatim quoting rules, and the *Out of scope* list. | [`docs/specs/spec-13-interview-mvp.md`](docs/specs/spec-13-interview-mvp.md), [`docs/specs/spec-13-v2.md`](docs/specs/spec-13-v2.md) |
+| **3. UI Drafting & Gap Audit** | Drafted the screens listed in the spec, then ran a strict back-check against the spec to flag **extra elements** (unrequested additions) and **missing elements** — cutting every extra piece before moving on. | [`docs/stitch-gap-report.md`](docs/stitch-gap-report.md), unified UI system |
+| **4. Planning & Task Breakdown** | Turned the approved spec into a **walking-skeleton-first** roadmap, slicing the work into independent tasks with clear dependencies and done criteria. | [`docs/plans/`](docs/plans/spec-13-v2-implementation-plan.md), GitHub Issues backlog |
+| **5. Build → Cross-Review → Accept Loop** | Handed one task at a time to a clean AI session; had AI highlight the most important parts for me to inspect; opened a second session for independent review; tested the live flow myself and logged every tweak before merging. | Focused Pull Requests, [`reviews/`](reviews/v3-final.md), [`docs/ai-log.md`](docs/ai-log.md) |
+| **6. Evolving from Real Usage (V1 → V2 → Current)** | Each time I practiced on the live app as a candidate, I fed friction points back into the spec first: expanding the bilingual question bank, separating Practice and Exam, placing **Show Detailed Answer** next to **Show Hint**, and stripping away unnecessary clutter. | Live product at [Live Demo](https://fresher-interview-prep.vercel.app) |
 
 ---
 
-## Bài học lớn nhất: Spec đúng chưa chắc đã là sản phẩm dễ dùng
+## Biggest Lesson: Passing the Spec Doesn't Automatically Mean a Great Product
 
-Trong quá trình phát triển, có những ý tưởng nghe rất hấp dẫn lúc mới lên kế hoạch và AI đã dựng xong đúng từng tiêu chí. Nhưng khi **chính mình tự mở lên luyện thử như một sinh viên sắp đi phỏng vấn**, mình mới thấy những yếu tố cầu kỳ lại gây phân tâm và làm chậm nhịp ôn tập.
+During development, some ideas sounded exciting on paper and AI implemented them faithfully to spec. Yet the moment **I sat down and used the app myself like a student preparing for an interview**, I realized that flashy extras were distracting and slowed down the actual study loop.
 
-Nhờ giữ quy trình **Human-in-the-Loop**, mình chủ động cắt bỏ các phần rườm rà và quay về đúng giá trị cốt lõi nhất cho người học: **vào bài nhanh, thấy câu hỏi rõ ràng, tập nói có đồng hồ đếm ngược, bí ở chế độ Ôn tập thì mở ngay Gợi ý hoặc Câu trả lời chi tiết đặt cạnh nhau, xong buổi có báo cáo chỉ rõ chỗ làm được và chỗ cần cải thiện.**
+Because the workflow kept a **Human-in-the-Loop**, I could decisively cut the clutter and refocus on what truly helps a candidate: **get into a session fast, read or hear the question clearly, practice speaking against a timer, reveal a Hint or Full Answer side-by-side when stuck in Practice mode, and walk away with a clear report of what you nailed and what to fix.**
 
-AI giúp đi rất nhanh, nhưng **chính sự chủ động thiết kế spec, kiểm soát từng vòng lặp và dám lược bỏ của con người** mới tạo ra một sản phẩm thực sự gọn và có ích.
-
----
-
-### Tài liệu lưu vết trong repo
-
-- [`AGENTS.md`](AGENTS.md) — Bộ quy ước làm việc với AI trong toàn bộ dự án
-- [`Bộ prompt SPEC-13 – Ứng dụng luyện phỏng vấn.md`](Bộ%20prompt%20SPEC-13%20–%20Ứng%20dụng%20luyện%20phỏng%20vấn.md) — Bộ prompt chuẩn cho từng giai đoạn
-- [`docs/specs/`](docs/specs/spec-13-v2.md) — Tài liệu đặc tả sản phẩm qua các phiên bản
-- [`docs/ai-log.md`](docs/ai-log.md) — Nhật ký cộng tác AI: ghi lại mọi quyết định, chỉnh sửa và lý do qua từng bước
+AI gives you speed, but **human spec design, disciplined review loops, and the willingness to simplify** are what turn that speed into a genuinely useful product.
 
 ---
 
-**Tác giả:** Vector Nguyen ([@VectorNguyen](https://github.com/VectorNguyen)) · xây dựng cho sinh viên IT luyện phỏng vấn Intern/Fresher.
+### Project Trail in This Repo
+
+- [`AGENTS.md`](AGENTS.md) — Project rules and guardrails for all AI sessions
+- [`Bộ prompt SPEC-13 – Ứng dụng luyện phỏng vấn.md`](Bộ%20prompt%20SPEC-13%20–%20Ứng%20dụng%20luyện%20phỏng%20vấn.md) — Phase-by-phase prompt playbook
+- [`docs/specs/`](docs/specs/spec-13-v2.md) — Product specifications across versions
+- [`docs/ai-log.md`](docs/ai-log.md) — AI collaboration log recording decisions, edits, and rationale
+
+---
+
+**Author:** Vector Nguyen ([@VectorNguyen](https://github.com/VectorNguyen)) · built for IT students preparing for Intern & Fresher interviews.
