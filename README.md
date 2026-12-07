@@ -1,204 +1,138 @@
 <div align="center">
 
-# DevMock V3 — Fresher Interview Prep
+# DevMock — Ứng dụng luyện phỏng vấn cho Intern & Fresher IT
 
-**Nền tảng phòng phỏng vấn mô phỏng song ngữ (VI/EN) toàn màn hình — đếm ngược 30/45/60 giây, trả lời bằng giọng nói (hoặc văn bản dự phòng), chế độ Ôn tập & Thi thật và AI chấm điểm thang 100 kèm đối chiếu Làm được / Chưa được & Lời giải cho Intern & Fresher IT**
+**Một sản phẩm giải bài toán ôn phỏng vấn cho sinh viên IT, được xây dựng theo quy trình Human-in-the-Loop SDLC: con người đóng vai người điều phối (Orchestrator), AI thực thi từng phần việc có kiểm soát.**
 
-[![Live Demo](https://img.shields.io/badge/Live_Demo-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://fresher-interview-prep.vercel.app)
-[![React 19](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev)
-[![Vite 6](https://img.shields.io/badge/Vite-6-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev)
-[![Supabase](https://img.shields.io/badge/Supabase-Postgres_+_RLS-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com)
-[![Gemini AI](https://img.shields.io/badge/Google-Gemini_AI-4285F4?style=for-the-badge&logo=googlegemini&logoColor=white)](https://ai.google.dev)
-[![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+*Spec là bản đồ tổng. Tiêu chí nghiệm thu là thước đo. Con người là người ra quyết định ở mọi ngã rẽ.*
 
-[**Trải nghiệm Live Demo**](https://fresher-interview-prep.vercel.app) · [**Giao diện V3**](#giao-diện-ứng-dụng-v3) · [**Kiến trúc & Bảo mật**](#kiến-trúc-hệ-thống) · [**API Reference**](#api-reference) · [**Video người phỏng vấn**](#video-người-phỏng-vấn--tài-nguyên-phòng-v3) · [**Cài đặt & Deploy**](#chạy-ở-máy-local)
+[![Live Demo](https://img.shields.io/badge/Trải_nghiệm_Live_Demo-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://fresher-interview-prep.vercel.app)
+
+[Bài toán & Sản phẩm](#vì-sao-mình-làm-devmock) · [Chức năng & Giao diện](#chức-năng-chính--giao-diện) · [Cách mình làm việc với AI (Human-in-the-Loop SDLC)](#cách-mình-làm-việc-với-ai-human-in-the-loop-sdlc) · [Các giai đoạn & Bộ prompt](#các-giai-đoạn-thiết-kế-và-vận-hành) · [Nhật ký AI](docs/ai-log.md)
 
 </div>
 
 ---
 
-## Tổng quan (V3)
+## Vì sao mình làm DevMock?
 
-**DevMock (`fresher-interview-prep`)** giúp sinh viên IT thực hành phỏng vấn kỹ thuật sát thực tế cho **5 vị trí** (**Frontend**, **Backend**, **Fullstack**, **Mobile**, **DevOps**) và **12 kỹ năng chuẩn** (kèm khả năng tự gõ kỹ năng ngoài danh sách như `Flutter`, `Kotlin`, `GraphQL` để AI sinh câu hỏi minh bạch với nhãn **"Câu do AI tạo"**) ở 2 cấp độ (**Intern**, **Fresher**) từ ngân hàng **240 câu hỏi chuẩn song ngữ VI+EN** (bảo toàn 100% 120 câu hỏi & lịch sử V1/V2).
+Sinh viên IT mới ra trường hoặc chuẩn bị đi thực tập (Intern/Fresher) thường vấp đúng ba khó khăn khi ôn phỏng vấn kỹ thuật:
 
-### Điểm nhấn nổi bật của V3
+1. **Không biết mình sẽ bị hỏi gì** — tài liệu trên mạng rời rạc, khó tự chọn bộ câu hỏi sát với vị trí và kỹ năng mình đang ứng tuyển.
+2. **Tự luyện một mình nhưng không ai góp ý** — tự đọc câu hỏi rồi tự nghĩ trong đầu rất dễ chủ quan; đến lúc phải diễn đạt thành lời dưới áp lực thời gian thì lại lúng túng.
+3. **Không biết mình đang tiến bộ hay hổng chỗ nào** — ôn nhiều nhưng không có chỗ lưu lại bài làm, không thấy rõ ý nào đã nói được, ý nào còn thiếu.
 
-| Tính năng & Kỹ thuật | Chi tiết triển khai |
-|---|---|
-| **Phòng phỏng vấn mô phỏng toàn màn hình** | Luồng cảnh điện ảnh 3 hồi: **Vào phòng (intro)** → **Phòng phỏng vấn với TV hiển thị câu hỏi** → **Chào kết (outro)** rồi mở thẳng báo cáo. Tự vào Fullscreen ngay cử chỉ bấm **"Bắt đầu phỏng vấn"**, luôn có nút thoát rõ ràng và hỗ trợ `prefers-reduced-motion`. |
-| **Giới hạn thời gian 30 / 45 / 60 giây & Voice-first** | Chọn giới hạn trả lời trên `/setup` (mặc định `60 giây`), đếm chuẩn bị `3–2–1` rồi tự bật micro (`MediaRecorder` + thanh sóng âm `AnalyserNode`), hết giờ tự khóa và gửi. Nếu không cấp micro hoặc trình duyệt không hỗ trợ, tự chuyển sang nhập văn bản với cùng đồng hồ đếm ngược. Ghi âm gửi lên server chép lời trực tiếp qua Gemini (`inlineData`), **không lưu file audio**. |
-| **2 Chế độ: Ôn tập & Thi thật** | **Ôn tập (`practice`):** cho phép xem **Gợi ý** (0 lần gọi Gemini), **Tạm dừng** đồng hồ, xem **Lời giải mẫu** ngay sau khi nộp (`GET /solution`, 0 lần gọi Gemini) và chấm điểm nền. **Thi thật (`exam`):** nghiêm ngặt như phỏng vấn thật — không tạm dừng, không gợi ý, không lời giải trong buổi, khóa chặt ở cả API lẫn tầng DB (RLS + trigger). |
-| **Phím tắt trọn luồng & Khôi phục F5** | Hỗ trợ phím tắt `Enter` (gửi sớm), `H` (gợi ý), `S` (bỏ qua), `R` (đọc lại 🔊), `C` (chuyển sang gõ), `P` (tạm dừng Ôn tập), giữ `Esc` 1 giây (thoát), `F` (toàn màn hình). Mốc `question_started_at` lưu trên server giúp F5 giữ đúng thời gian còn lại, không cộng thêm giờ. |
-| **Báo cáo thang 100: Làm được / Chưa được / Lời giải** | Hiển thị tổng điểm & 3 tiêu chí thang **0–100**, tổng thời lượng buổi, nhãn **"Trả lời bằng giọng"**, đối chiếu 2 cột **✔ Làm được / ✘ Chưa được**, **Bản chép lời** và **Lời giải chuẩn & các ý chính** cho mọi câu (kể cả câu bỏ qua). Tự động thăm dò trạng thái chấm nền (tối đa 6 lần) nếu câu cuối vừa nộp. |
-| **Lịch sử tách Thi thật & Bảo mật đa tầng** | Bật **Row Level Security 100%** trên toàn bộ 9 bảng Postgres; `question_key_points` và `turn_gradings` bị `REVOKE ALL` khỏi `anon`/`authenticated`; `GEMINI_API_KEY` & `SUPABASE_SERVICE_ROLE_KEY` chỉ tồn tại ở server (`api/`). Lịch sử lọc theo Chế độ / Vị trí / Mức độ; KPI & biểu đồ SVG `0–100` chỉ tính trên buổi **Thi thật**. |
+**DevMock** ra đời để giải đúng ba nỗi đau đó: tạo một không gian để các bạn Intern/Fresher **tự chọn đúng bộ kỹ năng mình cần, tập trả lời dưới đồng hồ đếm ngược như đi phỏng vấn thật, xem lại nhận xét chi tiết kèm đáp án chuẩn để ôn tập, và theo dõi sự tiến bộ qua từng buổi.**
 
 ---
 
-## Giao diện ứng dụng V3
+## Chức năng chính & Giao diện
 
-Thiết kế **Swiss Editorial Slate** (tối giản chuyên nghiệp, tương phản WCAG AA, responsive đầy đủ `375px` & `1440px`):
+Giao diện được thiết kế theo hướng **tối giản, sáng sủa, ít nhiễu** để người học tập trung hoàn toàn vào câu hỏi và lời giải, hiển thị gọn gàng trên cả máy tính lẫn điện thoại:
+
+- **Thiết lập buổi phỏng vấn linh hoạt:** chọn 5 vị trí (*Frontend, Backend, Fullstack, Mobile, DevOps*), 2 mức độ (*Intern / Fresher*), 12 kỹ năng chuẩn (hoặc tự gõ kỹ năng ngoài danh sách như `Flutter`, `Kotlin`, `GraphQL`), ngôn ngữ (*Tiếng Việt / English*) và giới hạn thời gian mỗi câu (`30 / 45 / 60 giây`).
+- **Tập trả lời như phỏng vấn thật:** bấm bắt đầu là vào thẳng câu hỏi, đếm chuẩn bị **`3 – 2 – 1`** rồi tự bật micro ghi âm trong thời gian đã chọn (không có micro thì tự chuyển sang gõ chữ), kèm nút **nghe đọc câu hỏi thành tiếng 🔊**.
+- **Tách rõ 2 chế độ học và thi:**
+  - **Ôn tập:** học nhanh, không áp lực — có sẵn **2 nút cạnh nhau ngay trước khi trả lời**: **Hiện gợi ý** và **Hiện câu trả lời chi tiết**, hỗ trợ tạm dừng đồng hồ khi cần suy nghĩ.
+  - **Thi thật:** mô phỏng phòng phỏng vấn nghiêm túc — ẩn toàn bộ gợi ý và đáp án suốt buổi, tính giờ chuẩn để đo năng lực khách quan.
+- **Báo cáo chi tiết để ôn lại:** chấm điểm thang `/100`, phân tách rõ ý nào **✔ Làm được** và ý nào **✘ Chưa được**, trích dẫn trực tiếp từ chính câu trả lời của bạn kèm **đáp án chuẩn** cho từng câu.
+- **Lịch sử & theo dõi tiến bộ:** lưu lại toàn bộ buổi đã luyện và vẽ biểu đồ tiến bộ riêng cho các buổi **Thi thật**.
 
 <table>
   <tr>
-    <td width="50%" align="center">
-      <b>Thiết lập V3 — Thời lượng 30/45/60 giây &amp; kỹ năng (<code>/setup</code>)</b><br/>
-      <img src="reviews/v3-issue-80/setup-1440.png" alt="Màn thiết lập buổi phỏng vấn DevMock V3" width="100%" />
+    <td width="33%" align="center">
+      <b>Chọn vị trí, kỹ năng &amp; thời gian</b><br/>
+      <img src="reviews/v3-issue-80/setup-1440.png" width="100%" alt="Màn thiết lập buổi phỏng vấn" />
     </td>
-    <td width="50%" align="center">
-      <b>Phòng phỏng vấn mô phỏng + TV đếm ngược &amp; Micro (<code>/sessions/:id</code>)</b><br/>
-      <img src="reviews/v3-issue-79/practice-1440.png" alt="Phòng phỏng vấn mô phỏng DevMock V3" width="100%" />
+    <td width="33%" align="center">
+      <b>Ôn tập: Gợi ý &amp; Đáp án chi tiết song song</b><br/>
+      <img src="reviews/v3-issue-79/practice-recording-1440.png" width="100%" alt="Màn phòng ôn tập DevMock" />
     </td>
-  </tr>
-  <tr>
-    <td width="50%" align="center">
-      <b>Báo cáo V3 — Làm được / Chưa được &amp; Lời giải (<code>/reports/:id</code>)</b><br/>
-      <img src="reviews/v3-issue-80/report-1440.png" alt="Báo cáo thang 100 DevMock V3" width="100%" />
-    </td>
-    <td width="50%" align="center">
-      <b>Lịch sử lọc chế độ &amp; Biểu đồ Thi thật 0–100 (<code>/history</code>)</b><br/>
-      <img src="reviews/v2-issue-57/history-1440.png" alt="Lịch sử và biểu đồ Thi thật DevMock" width="100%" />
+    <td width="33%" align="center">
+      <b>Báo cáo `/100` &amp; đối chiếu ý chính</b><br/>
+      <img src="reviews/v3-issue-80/report-1440.png" width="100%" alt="Màn báo cáo kết quả" />
     </td>
   </tr>
 </table>
 
 ---
 
-## Kiến trúc hệ thống
+## Cách mình làm việc với AI (Human-in-the-Loop SDLC)
+
+Thứ quan trọng nhất mình muốn thể hiện trong dự án này không chỉ là bản thân ứng dụng, mà là **cách một người thiết kế, điều phối và kiểm soát AI xuyên suốt vòng đời phát triển phần mềm (SDLC)**.
+
+### Vì sao không "chat một mạch với AI để làm app"?
+
+Khi để AI làm tự do trong một cuộc hội thoại dài, ba vấn đề rất nhanh xảy ra: AI **quên mất các quyết định trước đó**, **tự đoán khi đề bài còn mơ hồ**, và **làm thừa những thứ người dùng không cần**.
+
+Cách mình giải quyết là **đổi vai**: mình đóng vai **Orchestrator (người điều phối)** — giữ toàn bộ bản đồ sản phẩm bằng tài liệu rõ ràng, còn AI thực thi từng phần việc nhỏ theo đúng luật đã định.
 
 ```mermaid
-flowchart LR
-  SPA["React 19 + Vite 6 + Tailwind\n(Phòng mô phỏng V3 · MediaRecorder + Web Speech 🔊 · Zero 3D/WASM)"] -->|"JWT Bearer (/api/*)"| API["Vercel Serverless Functions\n(4 Functions · Node.js Fluid Compute, 120s)"]
-  SPA -->|"Auth & RLS Reads (anon key)"| SUPA[("Supabase Auth + PostgreSQL\n9 Tables · 100% RLS")]
-  API -->|"service_role (key_points, gradings, reports)"| SUPA
-  API -->|"Audio Transcribe + Structured Grading"| GEMINI["Google Gemini API\n(@google/genai)"]
+flowchart TB
+  subgraph H["👤 Con người (Orchestrator)"]
+    SPEC[("Bản đồ tổng<br/>Quy ước · Spec · Kế hoạch")]
+    GATE{"Duyệt & Trải nghiệm thật<br/>Đạt yêu cầu chưa?"}
+  end
+  SPEC -- "chia thành từng đầu việc<br/>rõ phạm vi & tiêu chí" --> TASK["Đầu việc #N<br/>(tự đủ ngữ cảnh)"]
+  TASK -- "mở phiên sạch giao việc" --> AI1["🤖 AI thực thi<br/>làm đúng phạm vi được giao"]
+  AI1 -- "mở phiên mới độc lập" --> AI2["🔍 AI review chéo<br/>soi lỗi & ca biên"]
+  AI2 -- "kết quả + ảnh thực tế" --> GATE
+  GATE -- "đạt → ghi nhật ký,<br/>đi tiếp việc sau" --> SPEC
+  GATE -- "chưa đạt → sửa lại" --> AI1
+  FB["Tự dùng thử thực tế<br/>như một ứng viên"] -- "điều chỉnh spec<br/>& tinh giản" --> SPEC
 ```
 
-| Thành phần | Công nghệ | Trách nhiệm chính |
+### Ba nguyên tắc mình giữ xuyên suốt dự án
+
+| Nguyên tắc | Cách mình áp dụng thực tế |
+|---|---|
+| **Chốt tài liệu trước, làm sản phẩm sau** | Không bao giờ để AI nhảy thẳng vào làm tính năng khi chưa chốt rõ: làm cho ai, giải nỗi đau gì, phạm vi tới đâu và *không làm gì*. Mọi thay đổi sau này đều quay lại cập nhật tài liệu trước. |
+| **Mỗi đầu việc một phiên sạch, tách người làm và người soát** | Không dồn tất cả vào một khung chat dài. Mỗi phần việc được giao trong một phiên mới đọc lại tài liệu gốc; xong thì mở **một phiên AI khác** đóng vai reviewer khó tính để soi lại, tránh việc AI tự chấm bài của mình. |
+| **Con người là cổng kiểm soát cuối cùng** | Không chấp nhận câu *"xong rồi"* bằng lời. Mình tự mở ứng dụng chạy thử luồng thật, kiểm tra các điểm quan trọng, ghi lại những gì mình sửa hoặc từ chối vào [`docs/ai-log.md`](docs/ai-log.md) rồi mới cho đi tiếp. |
+
+### Phân vai rõ ràng: Con người quyết gì, AI làm gì?
+
+| Con người (Orchestrator) quyết định | AI hỗ trợ thực thi |
+|---|---|
+| Xác định đối tượng người dùng, nỗi đau thật và ranh giới *làm / không làm* | Đặt câu hỏi gợi mở, đề xuất 2–3 phương án kèm ưu/nhược điểm |
+| Chọn phương án phù hợp nhất khi có đánh đổi (độ phức tạp vs trải nghiệm) | Triển khai gọn đúng trong phạm vi đầu việc đã chốt |
+| Duyệt từng giai đoạn: Spec → Giao diện → Kế hoạch → Danh sách việc | Đóng vai reviewer độc lập để phát hiện điểm sơ hở, ca biên |
+| Trực tiếp trải nghiệm sản phẩm thật và **dám cắt bỏ** những thứ rườm rà | Ghi chép lại thay đổi và chuẩn bị bằng chứng để con người đối chiếu |
+
+---
+
+## Các giai đoạn thiết kế và vận hành
+
+Toàn bộ dự án đi theo **bộ prompt chia giai đoạn** ([`Bộ prompt SPEC-13 – Ứng dụng luyện phỏng vấn.md`](Bộ%20prompt%20SPEC-13%20–%20Ứng%20dụng%20luyện%20phỏng%20vấn.md)), mỗi giai đoạn đều có **đầu ra rõ ràng** và **cổng duyệt của con người** trước khi bước tiếp:
+
+| Giai đoạn | Mình làm gì ở bước này | Kết quả đầu ra |
 |---|---|---|
-| **Frontend SPA (`src/`)** | React 19 · Vite 6 · TypeScript · Tailwind CSS · React Router 7 | 5 tuyến `/auth`, `/setup`, `/sessions/:id` (`InterviewRoomPage`), `/reports/:id`, `/history`, state machine cảnh phòng (`sceneMachine.ts`), hook ghi âm `useTimedRecorder`, Web Speech 🔊 (`useSpeechSynthesis`), biểu đồ SVG `0–100`. |
-| **Serverless API (`api/`)** | Vercel Functions (4 functions gọn gàng, Node.js ESM, Fluid Compute) | Hợp nhất các action phiên trong `api/sessions/[id]/[action].ts`: bắt đầu đồng hồ (`/start-question`), chép lời & chấm bài (`/answer-audio`, `/answer`), gợi ý (`/hint`), lời giải Ôn tập (`/solution`), bỏ qua, kết thúc và tổng hợp báo cáo (`/report`). |
-| **Shared Domain (`shared/`)** | TypeScript + Zod 4 | Tính đồng hồ server (`shared/timer.ts`), danh mục 12 kỹ năng & phân bổ `floor(N/K)`, đối soát trích dẫn song ngữ VI/EN, quy đổi thang 100 (`toScore100`) và schemas xác thực. |
-| **Database (`supabase/`)** | Supabase Auth · PostgreSQL · RLS | 6 migrations (`0001`–`0006`), 9 bảng bật RLS 100%, trigger bảo vệ điểm Thi thật, lưu `answer_seconds`, `flow_version`, `question_started_at`, `covered_key_points`, `missing_key_points` và `answer_source`. |
+| **1. Đặt luật làm việc chung** | Thiết lập bộ quy ước ngay từ ngày đầu để mọi phiên AI về sau đều tuân theo chung một kỷ luật (không tự thêm tính năng ngoài yêu cầu, không dùng dữ liệu giả, mọi thay đổi phải có nhật ký). | [`AGENTS.md`](AGENTS.md), [`docs/ai-log.md`](docs/ai-log.md) |
+| **2. Brainstorming & Thiết kế Spec** | Yêu cầu AI đóng vai người phân tích, hỏi **từng câu một** kèm 2–3 lựa chọn có ưu/nhược. Mình tự chốt từng luật: cách chọn câu hỏi, chế độ Ôn tập vs Thi thật, tiêu chí chấm điểm rõ mốc, quy tắc trích dẫn nguyên văn và danh sách *Out of scope*. | [`docs/specs/spec-13-interview-mvp.md`](docs/specs/spec-13-interview-mvp.md), [`docs/specs/spec-13-v2.md`](docs/specs/spec-13-v2.md) |
+| **3. Phác thảo giao diện & Rà sai lệch** | Dựng nhanh các màn hình theo danh sách trong spec, sau đó yêu cầu đối chiếu ngược lại từng màn hình để liệt kê **phần thừa** (AI tự thêm ngoài yêu cầu) và **phần thiếu** → mình duyệt cắt sạch phần thừa trước khi đi tiếp. | [`docs/stitch-gap-report.md`](docs/stitch-gap-report.md), hệ thống giao diện thống nhất |
+| **4. Lập kế hoạch & Chia nhỏ đầu việc** | Từ spec đã chốt, chia toàn bộ dự án thành lộ trình **làm chạy được luồng cốt lõi trước rồi mới mở rộng**, cắt thành từng đầu việc độc lập có thứ tự phụ thuộc và tiêu chí hoàn thành rõ ràng. | [`docs/plans/`](docs/plans/spec-13-v2-implementation-plan.md), backlog GitHub Issues |
+| **5. Vòng lặp Thực thi → Review chéo → Nghiệm thu** | Giao từng đầu việc một cho phiên AI sạch; yêu cầu AI chỉ ra những chỗ quan trọng nhất để mình đọc hiểu; mở phiên thứ hai review độc lập; cuối cùng mình chạy thử thật, ghi lại điểm đã chỉnh vào nhật ký rồi mới chốt. | Từng Pull Request nhỏ, [`reviews/`](reviews/v3-final.md), [`docs/ai-log.md`](docs/ai-log.md) |
+| **6. Tiến hóa theo trải nghiệm thật (V1 → V2 → bản hiện tại)** | Mỗi lần tự đóng vai sinh viên luyện thử trên bản thật, mình gom phản hồi quay lại chỉnh spec trước: mở rộng ngân hàng câu hỏi song ngữ, tách hẳn Ôn tập / Thi thật, thêm nút **Hiện câu trả lời chi tiết** song song với **Hiện gợi ý**, và tinh giản mọi chi tiết rườm rà. | Sản phẩm hoàn thiện tại [Live Demo](https://fresher-interview-prep.vercel.app) |
 
 ---
 
-## API Reference
+## Bài học lớn nhất: Spec đúng chưa chắc đã là sản phẩm dễ dùng
 
-Tất cả endpoint dưới `/api/sessions/*` yêu cầu header `Authorization: Bearer <supabase_access_token>`.
+Trong quá trình phát triển, có những ý tưởng nghe rất hấp dẫn lúc mới lên kế hoạch và AI đã dựng xong đúng từng tiêu chí. Nhưng khi **chính mình tự mở lên luyện thử như một sinh viên sắp đi phỏng vấn**, mình mới thấy những yếu tố cầu kỳ lại gây phân tâm và làm chậm nhịp ôn tập.
 
-| Method | Endpoint | Mô tả |
-|---|---|---|
-| `GET` | `/api/health` | Kiểm tra tình trạng hoạt động của API server |
-| `POST` | `/api/sessions` | Tạo buổi phỏng vấn mới (5 vị trí, 1–`min(4, N)` kỹ năng, `mode`, `language`, `answerSeconds ∈ {30, 45, 60}`, `flowVersion: 'v3'`) |
-| `GET` | `/api/sessions/:id` | Lấy trạng thái hiện tại của buổi + mốc `questionStartedAt` & `serverNow` để đồng bộ đồng hồ khi F5 |
-| `POST` | `/api/sessions/:id/start-question` | Ghi mốc `question_started_at` trên server cho câu hiện tại (idempotent, không cộng thêm giờ khi gọi lại) |
-| `POST` | `/api/sessions/:id/answer-audio` | Nhận audio ghi âm (≤ 3 MB, kiểm MIME, không lưu file) → Gemini chép lời → lưu `answer_source = 'voice'` & chấm bài (0 follow-up ở V3) |
-| `POST` | `/api/sessions/:id/answer` | Nhận câu trả lời văn bản (fallback khi không có micro hoặc chế độ văn bản); hỗ trợ `clientAttemptId` chống gửi trùng |
-| `POST` | `/api/sessions/:id/hint` | Lấy gợi ý ngắn đã lưu sẵn cho câu đang làm ở chế độ **Ôn tập** (`403` ở Thi thật, 0 lần gọi Gemini) |
-| `GET` | `/api/sessions/:id/solution` | Trả **Lời giải chuẩn & các ý chính** cho câu vừa nộp trong chế độ **Ôn tập** (`403` ở Thi thật, `409` nếu chưa nộp câu, 0 lần gọi Gemini) |
-| `POST` | `/api/sessions/:id/skip` | Bỏ qua câu hỏi chính hiện tại (`0/100`, 0 lần gọi Gemini) |
-| `POST` | `/api/sessions/:id/cancel` | Hủy buổi khi chưa trả lời câu nào (không lưu vào lịch sử/báo cáo) |
-| `POST` | `/api/sessions/:id/finish` | Kết thúc buổi / kết thúc sớm (`M ≥ 1` câu) & tổng hợp điểm |
-| `GET` | `/api/sessions/:id/report` | Trả báo cáo thang `/100`, 2 cột **Làm được / Chưa được**, bản chép lời, lời giải chuẩn và trạng thái chấm (`grading`/`ready`/`ungraded`) |
-| `POST` | `/api/sessions/:id/regrade` | Phục hồi buổi `grading_failed` hoặc chấm lại tối đa 1 lần khi tỷ lệ trích dẫn hợp lệ `< 70%` |
+Nhờ giữ quy trình **Human-in-the-Loop**, mình chủ động cắt bỏ các phần rườm rà và quay về đúng giá trị cốt lõi nhất cho người học: **vào bài nhanh, thấy câu hỏi rõ ràng, tập nói có đồng hồ đếm ngược, bí ở chế độ Ôn tập thì mở ngay Gợi ý hoặc Câu trả lời chi tiết đặt cạnh nhau, xong buổi có báo cáo chỉ rõ chỗ làm được và chỗ cần cải thiện.**
+
+AI giúp đi rất nhanh, nhưng **chính sự chủ động thiết kế spec, kiểm soát từng vòng lặp và dám lược bỏ của con người** mới tạo ra một sản phẩm thực sự gọn và có ích.
 
 ---
 
-## Video người phỏng vấn & Tài nguyên phòng V3
+### Tài liệu lưu vết trong repo
 
-Phòng phỏng vấn V3 đọc cấu hình cảnh từ [`public/scene/manifest.json`](public/scene/manifest.json) và hỗ trợ sẵn **SVG placeholder** (Swiss Editorial Slate) để hoạt động mượt ngay cả khi chưa nạp video thật hoặc khi mạng chậm.
-
-- **Cách thay video thật (intro / outro / ảnh nền phòng):** xem hướng dẫn chi tiết và kịch bản cảnh tại [`public/scene/README.md`](public/scene/README.md).
-- **Script nén video tự động (`≤ 1.8 MB/clip`, 720p H.264 + WebM + poster):** chạy [`scripts/compress-scene-video.ps1`](scripts/compress-scene-video.ps1) bằng FFmpeg.
-- **Giọng đọc câu hỏi:** dùng Web Speech API có sẵn trên trình duyệt (`src/hooks/useSpeechSynthesis.ts`), không tải bất kỳ mô hình 3D/WASM/ONNX nặng nào.
-
----
-
-## Chạy ở máy local
-
-### Yêu cầu
-- **Node.js 20+**
-- Một project **Supabase Cloud** và khóa **Google Gemini API**
-
-### Các bước thiết lập
-
-1. **Clone & cài đặt dependencies**
-
-```bash
-git clone https://github.com/VectorNguyen/fresher-interview-prep.git
-cd fresher-interview-prep
-npm install
-```
-
-2. **Tạo file `.env.local` từ [`.env.example`](.env.example)**
-
-| Biến môi trường | Bắt buộc | Nguồn lấy |
-|---|---|---|
-| `VITE_SUPABASE_URL` | Có | Supabase → Project Settings → API → Project URL |
-| `VITE_SUPABASE_ANON_KEY` | Có | Supabase → Project Settings → API → `anon` key |
-| `SUPABASE_SERVICE_ROLE_KEY` | Có | Supabase → Project Settings → API → `service_role` key (**chỉ dùng ở server**) |
-| `GEMINI_API_KEY` | Có | Google AI Studio (**chỉ dùng ở server**) |
-| `GEMINI_MODEL` | Không | Mặc định `gemini-2.5-flash-lite` |
-| `SUPABASE_DB_URL` | Khi chạy migration CLI | Postgres connection string (chỉ dùng local để chạy `supabase db push`, **không đưa lên Vercel**) |
-| `PLAYWRIGHT_BASE_URL` | Không | URL để chạy Playwright E2E trực tiếp trên bản deploy |
-
-3. **Áp migrations & seed trên Supabase (đúng thứ tự)**
-
-Chạy lần lượt qua Supabase CLI (`npx -y supabase@latest db push --db-url ...`) hoặc Supabase SQL Editor:
-1. [`supabase/migrations/0001_initial_schema.sql`](supabase/migrations/0001_initial_schema.sql)
-2. [`supabase/migrations/0002_rls_policies.sql`](supabase/migrations/0002_rls_policies.sql)
-3. [`supabase/migrations/0003_grants_hardening.sql`](supabase/migrations/0003_grants_hardening.sql)
-4. [`supabase/migrations/0004_v2_schema_skills_modes.sql`](supabase/migrations/0004_v2_schema_skills_modes.sql)
-5. [`supabase/migrations/0005_v2_rls_and_grants.sql`](supabase/migrations/0005_v2_rls_and_grants.sql)
-6. [`supabase/migrations/0006_v3_timed_interview_schema.sql`](supabase/migrations/0006_v3_timed_interview_schema.sql)
-7. [`supabase/seed.sql`](supabase/seed.sql) *(120 câu V1, idempotent)*
-8. [`supabase/seed_v2.sql`](supabase/seed_v2.sql) *(12 kỹ năng + 240 câu chuẩn song ngữ VI+EN, idempotent)*
-
-4. **Cấu hình Supabase Authentication**
-- **URL Configuration:** Đặt Site URL là URL production; thêm Redirect URLs gồm `http://localhost:5173/**`, `https://*.vercel.app/**`, và `https://fresher-interview-prep.vercel.app/**`.
-- **Google OAuth (tùy chọn):** Tạo OAuth Client ID (Web) trên Google Cloud Console với redirect URI `https://<project-ref>.supabase.co/auth/v1/callback`, sau đó nhập Client ID/Secret vào **Supabase → Authentication → Providers → Google**.
-
-5. **Khởi chạy phát triển**
-
-```bash
-npm run dev
-```
-
-Mở http://localhost:5173. Plugin dev trong `vite.config.ts` tự phục vụ đồng thời Frontend và các handler trong `api/`.
+- [`AGENTS.md`](AGENTS.md) — Bộ quy ước làm việc với AI trong toàn bộ dự án
+- [`Bộ prompt SPEC-13 – Ứng dụng luyện phỏng vấn.md`](Bộ%20prompt%20SPEC-13%20–%20Ứng%20dụng%20luyện%20phỏng%20vấn.md) — Bộ prompt chuẩn cho từng giai đoạn
+- [`docs/specs/`](docs/specs/spec-13-v2.md) — Tài liệu đặc tả sản phẩm qua các phiên bản
+- [`docs/ai-log.md`](docs/ai-log.md) — Nhật ký cộng tác AI: ghi lại mọi quyết định, chỉnh sửa và lý do qua từng bước
 
 ---
 
-## Deploy lên Vercel
-
-1. Import repo `VectorNguyen/fresher-interview-prep` trên Vercel với Production Branch là `main`.
-2. Khai báo đầy đủ 4 biến môi trường bắt buộc (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`) và `GEMINI_MODEL` (tùy chọn) cho cả **Production** và **Preview** tại **Project Settings → Environment Variables**, sau đó **Redeploy**.
-3. Kiểm tra **Project Settings → Functions → Fluid Compute = Enabled** (`vercel.json` đã cấu hình `fluid: true` và `maxDuration: 120` cho `api/**/*.ts`); ưu tiên chọn Function Region gần Supabase (ví dụ `sin1`).
-
-> **Lưu ý kỹ thuật đã có unit test bảo vệ chống hồi quy:**
-> - Vercel chạy `api/` dưới dạng **Node ESM không bundle**, nên mọi import tương đối trong `api/` và `shared/` bắt buộc có hậu tố `.js` (`tests/unit/esmImports.test.ts`).
-> - Luật SPA rewrite trong `vercel.json` loại trừ `/api/` (`/((?!api/).*)`) để không chặn `api/sessions/[id]/*` (`tests/unit/vercelConfig.test.ts`).
-> - Toàn bộ stack Avatar 3D/WASM/ONNX đã được gỡ bỏ (`tests/unit/noAvatarDeps.test.ts`) giúp bundle gọn nhẹ và 0 request `.glb`/`.onnx`.
-
----
-
-## Kiểm thử & Đánh giá chất lượng
-
-| Lệnh | Phạm vi kiểm thử | Điều kiện chạy |
-|---|---|---|
-| `npm run lint` | Kiểm tra ESLint toàn bộ mã nguồn | Không cần biến môi trường |
-| `npm run typecheck:api` | Kiểm tra TypeScript riêng cho `api/` + `shared/` | Không cần biến môi trường |
-| `npm run build` | `tsc -b` + đóng gói production bằng Vite | Không cần biến môi trường |
-| `npm test` | 30+ file Unit Test & API Test (Vitest, memory repo) | Không cần biến môi trường |
-| `npm run test:rls` | 11 bài test RLS & bảo mật đáp án V2/V3 bằng JWT thật trên Supabase | Supabase thật trong `.env.local` |
-| `npm run test:e2e` | Kịch bản Playwright E2E toàn luồng V3 + hồi quy V1/V2 | Supabase + Gemini thật (`npx playwright install chromium`) |
-| `npm run eval` | Bộ đánh giá 15 câu trả lời mẫu bằng Gemini thật | `GEMINI_API_KEY` |
-
----
-
-## Tài liệu dự án
-
-- [Thiết kế Phòng phỏng vấn mô phỏng V3 (15 `AC-V3`)](docs/specs/2026-12-06-v3-interview-room-design.md)
-- [Đặc tả sản phẩm V2 (SPEC-13 V2: 24 `AC-V2`)](docs/specs/spec-13-v2.md)
-- [Kịch bản demo V3 (4–5 phút)](docs/demo-guide.md)
-- [Hướng dẫn quay & nén video phòng phỏng vấn](public/scene/README.md)
-- [Nhật ký làm việc với AI](docs/ai-log.md)
+**Tác giả:** Vector Nguyen ([@VectorNguyen](https://github.com/VectorNguyen)) · xây dựng cho sinh viên IT luyện phỏng vấn Intern/Fresher.
