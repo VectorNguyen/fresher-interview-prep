@@ -1,122 +1,187 @@
 <div align="center">
 
-# DevMock — Technical Interview Prep for IT Interns & Freshers
+# 🎤 DevMock
 
-[![Live Demo](https://img.shields.io/badge/Try_Live_Demo-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://fresher-interview-prep.vercel.app)
+### Practice your first tech interview out loud, against the clock.
 
-[Why I Built It](#why-i-built-it) · [Features & Screenshots](#features--screenshots) · [How It Was Built](#how-it-was-built) · [What Evidence Caught](#what-evidence-caught) · [Limitations & Honest Notes](#limitations--honest-notes) · [AI Log](docs/ai-log.md)
+**A web app for IT intern and fresher candidates to rehearse technical interviews: pick a track and skills, answer each question by voice or text under a real time limit, study with hints and model answers in Practice mode, or take a strict Exam that is scored out of 100.**
+
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://fresher-interview-prep.vercel.app)
+[![React](https://img.shields.io/badge/React-19-149ECA?style=for-the-badge&logo=react&logoColor=white)](https://react.dev)
+[![Supabase](https://img.shields.io/badge/Supabase-Auth_+_RLS-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com)
+[![Gemini](https://img.shields.io/badge/Gemini-server_only-4285F4?style=for-the-badge&logo=google&logoColor=white)](https://ai.google.dev)
+
+[**Try it**](https://fresher-interview-prep.vercel.app) · [Features](#-what-it-does) · [How it was built](#-how-it-was-built) · [What the tests caught](#-what-the-tests-caught) · [How it works](#-how-it-works) · [Run it locally](#-getting-started)
+
+[Spec](docs/specs/spec-13-v2.md) · [Plan](docs/plans/spec-13-v2-implementation-plan.md) · [AI log](docs/ai-log.md) · [Demo script](docs/demo-guide.md)
 
 </div>
 
-> **TL;DR:** **DevMock** is a web app that helps IT Intern and Fresher candidates practice technical interviews under real time limits, with side-by-side hints & model answers in Practice mode and strict `/100` scoring in Exam mode. Built with **Human-in-the-Loop SDLC** and AI — I write the specs, define the boundaries, and approve every change while AI handles implementation and testing.
+---
+
+## 💡 The problem
+
+Students preparing for their first intern or fresher interview keep hitting the same three walls:
+
+- **Scattered material.** It is hard to collect focused questions for one track and one skill set.
+- **No feedback loop.** Reading questions silently feels fine until you have to explain a concept out loud with a clock running.
+- **No sense of progress.** Study sessions leave no record, so you never see which points you keep missing.
+
+**DevMock turns that into a timed practice room** with instant feedback and a history you can track.
 
 ---
 
-## Why I Built It
+## 🎮 Try it in a minute
 
-Students preparing for their first Intern or Fresher technical interviews consistently run into three problems:
-
-- **Scattered prep material:** hard to assemble focused questions that match a specific track and skill stack.
-- **No feedback loop:** silently reading questions creates false confidence until you have to explain concepts out loud against a clock.
-- **No visibility into progress:** study sessions go unrecorded, making it unclear which points you covered and which gaps keep repeating.
+1. Open the [**Live Demo**](https://fresher-interview-prep.vercel.app) in Chrome or Edge and sign in with email.
+2. Choose **Frontend · Intern · Practice · 60 seconds** and press start.
+3. After `3–2–1`, answer out loud (or type), then open the model answer.
+4. Run an **Exam** session and look at the `/100` report and the progress chart in History.
 
 ---
 
-## Features & Screenshots
-
-- **Flexible session setup:** 5 tracks (*Frontend, Backend, Fullstack, Mobile, DevOps*), 2 levels (*Intern / Fresher*), 12 core skills plus custom skills (`Flutter`, `Kotlin`, `GraphQL`), bilingual (*Vietnamese / English*), and per-question timers (`30 / 45 / 60s`).
-- **Realistic timed practice:** `3 – 2 – 1` countdown starts automatic voice recording (with instant typing fallback if no mic is available) plus a **read-aloud 🔊** button on every question.
-- **Practice vs. Exam separation:**
-  - **Practice mode:** side-by-side **Show Hint** and **Show Detailed Answer** buttons available right before answering, plus timer pause for low-pressure study.
-  - **Exam mode:** hides all hints and model answers throughout the session and enforces strict timing for honest evaluation.
-- **Actionable `/100` report & history:** breaks down **✔ Covered** vs. **✘ Missed** points with verbatim quotes from your answer, shows the model answer for every question, and charts progress across **Exam** sessions.
+## ✨ What it does
 
 <table>
   <tr>
-    <td width="33%" align="center">
-      <b>Pick track, skills &amp; timer</b><br/>
-      <img src="reviews/v3-issue-80/setup-1440.png" width="100%" alt="Interview session setup screen" />
-    </td>
-    <td width="33%" align="center">
-      <b>Practice: Side-by-side Hint &amp; Full Answer</b><br/>
-      <img src="reviews/v3-issue-79/practice-recording-1440.png" width="100%" alt="DevMock practice room screen" />
-    </td>
-    <td width="33%" align="center">
-      <b>`/100` Report &amp; key-point breakdown</b><br/>
-      <img src="reviews/v3-issue-80/report-1440.png" width="100%" alt="Detailed interview report screen" />
-    </td>
+    <td width="33%" align="center"><b>Pick track, skills &amp; timer</b><br/><img src="reviews/v3-issue-80/setup-1440.png" width="100%" alt="Interview session setup screen" /></td>
+    <td width="33%" align="center"><b>Practice: hint &amp; full answer side by side</b><br/><img src="reviews/v3-issue-79/practice-recording-1440.png" width="100%" alt="Practice room" /></td>
+    <td width="33%" align="center"><b><code>/100</code> report &amp; key points</b><br/><img src="reviews/v3-issue-80/report-1440.png" width="100%" alt="Interview report" /></td>
   </tr>
 </table>
 
----
+### 1. A session that fits your target job
+- 5 tracks (Frontend, Backend, Fullstack, Mobile, DevOps), 2 levels (Intern, Fresher), 12 core skills plus your own (for example `Flutter`, `Kotlin`, `GraphQL`; AI writes those questions and labels them).
+- Vietnamese or English, and 30 / 45 / 60 seconds per question.
 
-## How It Was Built
+### 2. Real time pressure
+- A `3–2–1` countdown starts voice recording automatically; no microphone means you simply type.
+- A read-aloud 🔊 button on every question.
 
-Letting AI build inside a single long chat thread quickly leads to forgotten decisions, silent guesses, and unrequested scope creep. Instead, I acted as **Orchestrator** — keeping specs and plans on disk, handing one scoped task per clean session, and reviewing every change independently before merging.
+### 3. Practice and Exam are really different
+- **Practice:** Show Hint and Show Detailed Answer right next to each other, and a pause button for calm study.
+- **Exam:** no hints, no answers, no pause, no scores until the end, enforced by the server, not just hidden in the UI.
 
-DevMock followed a phase-by-phase prompt playbook ([`prompt playbook`](Bộ%20prompt%20SPEC-13%20–%20Ứng%20dụng%20luyện%20phỏng%20vấn.md)) with explicit project rules ([`AGENTS.md`](AGENTS.md)) and an auditable collaboration log ([`docs/ai-log.md`](docs/ai-log.md)).
-
-### My Role vs. AI
-
-| What I decided (Orchestrator) | What AI executed |
-|---|---|
-| Target users, Practice vs. Exam rules, rubric thresholds, and *out-of-scope* boundaries | Proposed 2–3 options with trade-offs during discovery & spec drafting |
-| Audited early UI drafts against the spec and cut unrequested additions ([UI gap audit](docs/stitch-gap-report.md)) | Implemented scoped issues in clean sessions, then cross-reviewed in separate sessions |
-| Tested live sessions as a candidate and **cut distracting 3D/video experiments** back to a clean timed room | Wrote unit, API, RLS, and E2E tests and generated review artifacts |
-
-### Key Project-Specific Decisions
-
-- **Server-only AI boundary:** Gemini API is called exclusively inside Vercel Serverless Functions (`api/`) — zero API keys or AI calls in the frontend bundle.
-- **Exam integrity enforced at the data layer:** Exam mode does not merely hide hints in the UI — the API returns `403` and Supabase Row Level Security (RLS) restricts access so reference answers cannot be leaked mid-exam.
-- **Verbatim citation verification:** Grading output is validated against the candidate's actual submitted text so feedback quotes what the user truly said instead of hallucinating strengths.
+### 4. A report you can act on
+- A score out of 100 with **covered** vs **missed** points, each quoted word for word from what you actually said.
+- The model answer for every question, and a chart of your Exam scores over time.
 
 ---
 
-## What Evidence Caught
+## 🛠️ How it was built
 
-| Verification Check | Real Issue Caught | Fix |
+Letting AI build in one long chat quickly leads to forgotten decisions, silent guesses and features nobody asked for. I worked **spec-first**: I wrote the specs and boundaries, AI implemented one scoped task per clean session, and I reviewed every change before merging.
+
+| Step | What happened | Output |
 |---|---|---|
-| Security & RLS audit (`PR #91`) | Exam mode could leak hints or model answers if only hidden on the client | Enforced server-side `403` guards + Supabase RLS policies |
-| Live audio testing (`PR #93`) | Browser speech synthesis fell back to a foreign accent on Vietnamese questions | Switched to neural TTS audio and guarded against broken Vietnamese voices |
-| Self-testing as a candidate (`PR #92–#97`) | Earlier 3D avatar and video-backdrop room prototypes looked uncanny and slowed down the study loop | Removed all 3D/video clutter; rebuilt a clean timed room with side-by-side Hint & Detailed Answer buttons |
-| Early UI audit against spec | Early generated UI drafts added unrequested widgets outside MVP scope | Logged and removed every extra element in the [UI gap audit](docs/stitch-gap-report.md) before coding |
+| **1. Discover** | Listed what fresher candidates struggle with, settled the two audiences of each mode, and wrote down what is out of scope. | Goals and anti-goals in the spec |
+| **2. Spec** | Wrote the spec with user stories, Practice vs Exam rules, the 18-point rubric and its conversion to 100, and acceptance criteria; versioned from V1 to V3. | [`docs/specs/`](docs/specs/) |
+| **3. Design** | Prototyped screens, then audited the drafts against the spec and removed every widget nobody asked for. | [UI gap audit](docs/stitch-gap-report.md) |
+| **4. Plan** | Broke the work into scoped issues with dependencies and evidence to collect. | [`docs/plans/`](docs/plans/) |
+| **5. Build** | One issue per clean AI session, one PR each, with project rules in [`AGENTS.md`](AGENTS.md) and a running [AI log](docs/ai-log.md). | Pull requests |
+| **6. Verify** | Unit, API, row-level-security and end-to-end tests, plus a grading eval set; every change reviewed in a separate session. | [`tests/`](tests/) |
+| **7. Use it and cut** | Took the sessions myself as a candidate and removed what hurt focus, including a 3D interviewer and video backdrops. | V3 timed room |
+
+### Who did what
+
+| I decided | AI executed |
+|---|---|
+| Target users, Practice vs Exam rules, rubric thresholds and out-of-scope limits | Proposed 2–3 options with trade-offs while drafting the spec |
+| Audited UI drafts against the spec and cut unrequested additions | Implemented scoped issues in clean sessions, then cross-reviewed in separate sessions |
+| Tested as a real candidate and cut the 3D and video experiments | Wrote unit, API, RLS and end-to-end tests and produced review screenshots |
+
+> I later turned this way of working into a reusable template for building apps with AI: [spec-first-template](https://github.com/VectorNguyen/spec-first-template).
 
 ---
 
-## Limitations & Honest Notes
+## 🐞 What the tests caught
 
-- **No external users yet:** So far, the app has only been tested by myself acting as a candidate — it has not yet been validated with a real cohort of external IT students.
-- **Voice input depends on browser & mic:** Browser voice-to-text (`Web Speech API`) works best on Chromium/Edge with microphone permissions; when no mic is available or on unsupported browsers, candidates type their answers instead.
-- **Free-tier AI quotas:** Grading and read-aloud TTS depend on Gemini API free-tier limits, so heavy burst traffic can hit rate limits.
-- **Passing the spec isn't enough:** Visual experiments (3D interviewer scenes) met their technical criteria, yet actually using them proved they hurt study focus — cutting them back made the app noticeably better.
+| Check | Real issue it caught | Fix |
+|---|---|---|
+| Security and RLS audit (PR #91) | Exam mode could leak hints or model answers if they were only hidden on the client | Server-side `403` guards plus Supabase row-level security |
+| Live audio testing (PR #93) | The browser voice read Vietnamese questions with a foreign accent | Switched to neural text-to-speech and guarded against broken voices |
+| Testing as a candidate (PR #92–#97) | The 3D avatar and video room looked uncanny and slowed study down | Removed them and rebuilt a clean timed room |
+| UI audit against the spec | Generated drafts added widgets outside the MVP | Logged and removed every extra element before coding |
 
 ---
 
-<details>
-<summary><b>Tech Stack · Run Locally · Tests</b></summary>
+## 🧠 How it works
 
-<br/>
-
-**Tech Stack (from `package.json`):** React 19, React Router 7, Vite 6, TypeScript 5.7, Tailwind CSS 3, Zod 4, Supabase (`@supabase/supabase-js` — Auth, PostgreSQL, Row Level Security), Vercel Serverless Functions (`api/`), Gemini API (`@google/genai`), Vitest 5, Playwright.
-
-**Environment variables:** Copy `.env.example` to `.env` and fill in your Supabase public keys (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`) and server-only secrets (`GEMINI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`). Never expose secrets with the `VITE_` prefix.
-
-```bash
-npm install
-npm run dev              # start Vite frontend (use `vercel dev` to run api/ serverless routes locally)
-
-npm run lint             # ESLint check
-npm run typecheck:api    # TypeScript check for api/ serverless functions
-npm test                 # Vitest unit & API tests (Gemini mocked in tests)
-npm run test:rls         # Supabase Row Level Security tests
-npm run test:e2e         # Playwright end-to-end tests
-npm run build            # TypeScript build + Vite production bundle
+```mermaid
+flowchart LR
+  U["Candidate<br/>(browser)"] -->|"voice / text answer"| FE["React SPA<br/>(Vite)"]
+  FE -->|"JWT"| API["Vercel Functions<br/>api/sessions/*"]
+  API -->|"questions, grading,<br/>transcription"| G["Gemini<br/>(server only)"]
+  API --> DB[("Supabase Postgres<br/>+ row-level security")]
+  FE -->|"sign-in"| AUTH["Supabase Auth"]
 ```
 
-**Project docs:** [`AGENTS.md`](AGENTS.md) · [`docs/specs/spec-13-v2.md`](docs/specs/spec-13-v2.md) · [`docs/plans/spec-13-v2-implementation-plan.md`](docs/plans/spec-13-v2-implementation-plan.md) · [`docs/ai-log.md`](docs/ai-log.md)
-
-</details>
+- **AI stays on the server.** Gemini is called only inside Vercel serverless functions; the browser bundle has no AI key.
+- **Exam integrity in the data layer.** The API returns `403` for hints and answers during an Exam, and row-level security blocks direct reads.
+- **Grounded feedback.** Every quote in the report is checked against the candidate's submitted text, so the feedback cannot invent what you said.
+- **Fair timing.** The server records when each question started, so reloading the page never adds time.
 
 ---
 
-**Author:** Vector Nguyen ([@VectorNguyen](https://github.com/VectorNguyen)) · built for IT students preparing for Intern & Fresher interviews.
+## 🧰 Tech stack
+
+| Area | Tools |
+|---|---|
+| App | React 19, React Router 7, TypeScript, Vite 6, Tailwind CSS 3, Zod |
+| Back end | Vercel serverless functions (`api/`) |
+| Data and auth | Supabase (Auth, Postgres, row-level security) |
+| AI | Google Gemini (`@google/genai`): question generation, grading, transcription, text to speech |
+| Quality | Vitest, Playwright, ESLint, a grading eval set |
+
+---
+
+## ✅ Testing
+
+| Kind | What it covers |
+|---|---|
+| **Unit and API** (Vitest) | Session lifecycle, timed answers, grading service, prompt building, handlers (Gemini mocked) |
+| **Row-level security** | Candidates can read only their own sessions; Exam answers stay hidden |
+| **End-to-end** (Playwright) | Sign-in, setup, the timed room, Practice and Exam flows, report and history |
+| **Eval** | Grading quality on a fixed set of answers |
+
+---
+
+## 🚀 Getting started
+
+**Prerequisites:** Node.js 20+, a Supabase project, a Gemini API key.
+
+```bash
+git clone https://github.com/VectorNguyen/fresher-interview-prep.git
+cd fresher-interview-prep
+npm install
+cp .env.example .env     # fill in the values below
+npm run dev              # front end; use `vercel dev` to run the api/ functions too
+```
+
+| Variable | Where it is used |
+|---|---|
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Browser (public) |
+| `GEMINI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Server only; never prefix with `VITE_` |
+
+```bash
+npm run lint && npm run typecheck:api
+npm test              # unit and API tests
+npm run test:rls      # row-level security
+npm run test:e2e      # Playwright
+npm run build
+```
+
+---
+
+## 🧭 Known limits & next steps
+
+- **No outside users yet.** So far only I have used it as a candidate; it still needs a real cohort of students.
+- **Voice depends on the browser.** Speech-to-text works best in Chrome or Edge with a microphone; otherwise candidates type.
+- **Free-tier AI limits.** Grading and read-aloud use the Gemini free tier, so heavy bursts can hit rate limits.
+- **Passing the spec is not enough.** The 3D interviewer met its criteria but hurt focus in real use; cutting it made the app better.
+
+---
+
+## 👤 Author
+
+**Vector Nguyen** · [@VectorNguyen](https://github.com/VectorNguyen). Built for IT students preparing for their first intern and fresher interviews.
